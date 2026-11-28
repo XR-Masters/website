@@ -114,14 +114,19 @@ function main() {
   // the newest N regardless of publish order:
   //   Featured       = newest 2 tagged "featured" -> "Updates & Recent"
   //                    altindaki 2 BUYUK postun gridine (ayri serit yok)
-  //   Post grid      = en yeni 9 news postu (tarihe gore, etiket GEREKMEZ).
+  //   Post grid      = "most-recent" etiketliler ONDE (pin), kalan slotlar en
+  //                    yeni diger news postlariyla 9'a TAMAMLANIR. Etiket tek
+  //                    basina gridi daraltmaz; sadece one tasir.
   //   Media          = newest 2 tagged "media" (prepended to existing cards)
   // A featured/media post also shows in the grid (shows in BOTH).
   const hasSec = (e, s) => Array.isArray(e.sections) && e.sections.includes(s);
   const newsAll = combined.filter((e) => e.category === "news");
   const featured = newsAll.filter((e) => hasSec(e, "featured")).slice(0, 2);
   const media = newsAll.filter((e) => hasSec(e, "media")).slice(0, 2);
-  const postGrid = newsAll.slice(0, 9);   // en yeni 9 news (combined zaten tarihe gore sirali)
+  // Etiketliler one (tarih sirasi korunur), sonra kalan en yeni news -> 9'a tamamla.
+  // newsAll zaten tarihe gore sirali; dedup yok cunku iki liste kesismez.
+  const pinned = newsAll.filter((e) => hasSec(e, "most-recent"));
+  const postGrid = [...pinned, ...newsAll.filter((e) => !hasSec(e, "most-recent"))].slice(0, 9);
   // Customer Success: tur farketmez (news/projects), logosu olanlar.
   const custSuccess = newEntries.filter((e) =>
     e.sections.includes("customer-success") && e.logo);
