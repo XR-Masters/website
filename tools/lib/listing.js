@@ -73,6 +73,22 @@ export function renderCard(post) {
 
 const ARTICLE = /<article class="eael-grid-post[\s\S]*?<\/article>/g;
 
+// Grid container'inin ACILIS div'inden sonraki index -> eslesen </div>'in index'i.
+// Ic ice div'leri sayar. Boylece grid'in BITISINI buluruz; gridden sonra sayfada
+// baska <article>'lar (footer'daki elementor-post widget'lari) olsa da onlara
+// dokunmayiz. (lastIndexOf("</article>") tum dokumanda arayinca grid ile footer
+// arasindaki her seyi yutup sayfayi bozuyordu.)
+function matchingDivEnd(html, openEnd) {
+  const re = /<\/?div\b[^>]*>/g;
+  re.lastIndex = openEnd;
+  let depth = 1, m;
+  while ((m = re.exec(html))) {
+    depth += m[0][1] === "/" ? -1 : 1;
+    if (depth === 0) return m.index;
+  }
+  return -1;
+}
+
 // Panelden gelen yazilarin kartlarini gridin BASINA ekler.
 //
 // Mevcut kartlara DOKUNMUYORUZ. Export'tan gelen kartlarda <picture> ile
@@ -84,8 +100,13 @@ export function prependCards(html, posts, { limit = GRID_SIZE } = {}) {
   if (!open) throw new Error("eael-post-grid container not found");
   const start = open.index + open[0].length;
 
+  // SADECE grid container'inin icinde ara: gridden sonraki </article>'lar
+  // (footer widget'lari) islemi kacirmasin.
+  const gridEnd = matchingDivEnd(html, start);
+  if (gridEnd === -1) throw new Error("grid container close not found");
+
   const END = "</article>";
-  const lastEnd = html.lastIndexOf(END);
+  const lastEnd = html.lastIndexOf(END, gridEnd);
   if (lastEnd < start) throw new Error("no <article> found in grid");
 
   const inner = html.slice(start, lastEnd + END.length);
@@ -113,8 +134,10 @@ export function removeCard(html, slug) {
   const open = GRID_OPEN.exec(html);
   if (!open) return html;
   const start = open.index + open[0].length;
+  const gridEnd = matchingDivEnd(html, start);
+  if (gridEnd === -1) return html;
   const END = "</article>";
-  const lastEnd = html.lastIndexOf(END);
+  const lastEnd = html.lastIndexOf(END, gridEnd);
   if (lastEnd < start) return html;
   const inner = html.slice(start, lastEnd + END.length);
   const kept = (inner.match(ARTICLE) || []).filter((a) => {
