@@ -1052,6 +1052,11 @@ function wrapStyle(css) {
   for (const k in css) span.style[k] = css[k];
   try { range.surroundContents(span); }
   catch { span.appendChild(range.extractContents()); range.insertNode(span); }
+  // Secimin icindeki eski span'larda AYNI ozellik varsa temizle; aksi halde daha
+  // IC (eski) deger dis span'i ezer -> ozellikle KUCULTME ise yaramazdi (nesting).
+  for (const child of span.querySelectorAll("*")) {
+    for (const k in css) if (child.style[k]) child.style[k] = "";
+  }
   sel.removeAllRanges();
   commitRich();
 }
