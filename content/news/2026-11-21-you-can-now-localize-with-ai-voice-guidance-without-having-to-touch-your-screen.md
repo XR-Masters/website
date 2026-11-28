@@ -3,7 +3,7 @@ title: "You Can Now Localize with AI Voice Guidance,Without Having To Touch Your
 date: 2026-11-21
 published: 2026-11-22T13:14:12.223Z
 editor: blocks
-sections: "post, featured, most-recent, customer-success"
+sections: "post, featured, customer-success"
 logo: assets/blog/2026/11/xr-masters_white_orange_transparent.webp
 draft: false
 ---
