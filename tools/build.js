@@ -15,7 +15,7 @@ import { renderPost } from "./lib/render.js";
 import { TYPES, loadTypeAssets } from "./lib/content-types.js";
 import { buildLegacyIndex, sortByDateDesc } from "./lib/legacy.js";
 import { collectPages, buildSitemap, buildRobots } from "./lib/sitemap.js";
-import { prependCards, countCards } from "./lib/listing.js";
+import { rebuildNewsGrid, countCards, GRID_SIZE } from "./lib/listing.js";
 import { fillRecent, fillFeatured, fillMedia, fillCustomerSuccess, ensureCardCss } from "./lib/homepage.js";
 
 const SITE = "site";
@@ -94,19 +94,16 @@ function main() {
   fs.writeFileSync(path.join(GEN, "posts-index.json"),
     JSON.stringify(combined, null, 2), "utf8");
 
-  // Panelden gelen haberleri /news/ gridinin basina ekle. Aksi halde yazi
-  // kendi sayfasini alir ama listede hic gorunmez. Export'tan gelen kartlara
-  // dokunulmaz (bkz. lib/listing.js).
+  // /news/ gridini TUM news postlariyla (tarih sirali) yeniden uretir: ilk
+  // GRID_SIZE gorunur, kalani gizli + client-side "Load More" ile acilir. Statik
+  // sitede EAEL'in admin-ajax "Load More"u calismaz; rebuildNewsGrid onu degistirir.
   const newsPage = path.join(SITE, "news", "index.html");
-  const fresh = newEntries
-    .filter((e) => e.category === "news")
-    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
-  if (fresh.length && fs.existsSync(newsPage)) {
+  const newsList = combined.filter((e) => e.category === "news");  // combined zaten tarihe gore sirali
+  if (newsList.length && fs.existsSync(newsPage)) {
     const before = fs.readFileSync(newsPage, "utf8");
-    const after = prependCards(before, fresh);
+    const after = rebuildNewsGrid(before, newsList);
     if (after !== before) fs.writeFileSync(newsPage, after, "utf8");
-    console.log(`news grid  : ${countCards(after)} kart, `
-      + `${fresh.length} yeni basa eklendi`);
+    console.log(`news grid  : ${countCards(after)} kart (ilk ${GRID_SIZE} gorunur)`);
   }
 
   // Homepage sections are rebuilt from the FULL index by date (newest first);

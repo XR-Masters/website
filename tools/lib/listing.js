@@ -48,7 +48,7 @@ export function renderCard(post) {
     ? `<div class="eael-entry-media"><div class="eael-entry-overlay fade-in">`
       + `<i class="fas fa-long-arrow-alt-right" aria-hidden="true"></i>`
       + `<a href="${escapeHtml(url)}"></a></div><div class="eael-entry-thumbnail ">
-                            <img decoding="async"${post.coverWidth ? ` width="${post.coverWidth}"` : ""}`
+                            <img loading="lazy" decoding="async"${post.coverWidth ? ` width="${post.coverWidth}"` : ""}`
       + `${post.coverHeight ? ` height="${post.coverHeight}"` : ""}`
       + ` src="${escapeHtml(src)}" class="attachment-medium size-medium" alt="">
                             </div>
@@ -145,4 +145,59 @@ export function removeCard(html, slug) {
     return !href || href[1].split("/").pop() !== slug;
   });
   return html.slice(0, start) + kept.join("") + html.slice(lastEnd + END.length);
+}
+
+// --- /news/ gridini TUM postlarla yeniden uretir + client-side "Load More" ---
+//
+// Site statik: WordPress "Load More" butonu admin-ajax.php'ye istek atar, karsilik
+// yok -> buton sonsuza kadar doner ("calismiyor"). Cozum: tum news kartlarini
+// (tarih sirali) gride basariz; ilk `pageSize` gorunur, kalani .xrm-lm-hidden ile
+// gizli. Kendi butonumuz (backend'siz) her tiklamada sonraki `pageSize` karti acar,
+// hepsi acilinca gizlenir. EAEL'in AJAX butonu kaldirilir (artik ise yaramaz).
+const LM_MARK = "<!--xrm-lm-->";
+
+function injectLoadMore(html, pageSize) {
+  // 1) EAEL'in AJAX butonunu kendi client-side butonumuzla degistir (idempotent).
+  if (!html.includes('class="xrm-load-more"')) {
+    const wrapRe = /<div class="eael-load-more-button-wrap">[\s\S]*?<\/div>/;
+    const btn = `<div class="eael-load-more-button-wrap xrm-lm-wrap">`
+      + `<button type="button" class="xrm-load-more">Load More</button></div>`;
+    if (wrapRe.test(html)) html = html.replace(wrapRe, btn);
+  }
+  // 2) CSS + JS bir kez. Gizli kartlari kademeli ac, bitince butonu gizle.
+  if (!html.includes(LM_MARK)) {
+    const block = `${LM_MARK}<style>`
+      + `.xrm-lm-hidden{display:none!important}`
+      + `.xrm-lm-wrap{text-align:center;margin:28px 0}`
+      + `.xrm-load-more{background:#004165;color:#fff;border:0;border-radius:6px;`
+      + `padding:12px 30px;font-size:15px;font-weight:600;cursor:pointer}`
+      + `.xrm-load-more:hover{opacity:.9}`
+      + `</style><script>(function(){`
+      + `var STEP=${pageSize};`
+      + `var btn=document.querySelector(".xrm-load-more");if(!btn)return;`
+      + `function left(){return document.querySelectorAll(".eael-grid-post.xrm-lm-hidden");}`
+      + `function sync(){if(left().length===0)btn.style.display="none";}`
+      + `btn.addEventListener("click",function(){`
+      + `var h=left();for(var i=0;i<STEP&&i<h.length;i++)h[i].classList.remove("xrm-lm-hidden");`
+      + `sync();});sync();})();</script>`;
+    html = html.includes("</body>") ? html.replace("</body>", block + "</body>") : html + block;
+  }
+  return html;
+}
+
+export function rebuildNewsGrid(html, news, { pageSize = GRID_SIZE } = {}) {
+  const open = GRID_OPEN.exec(html);
+  if (!open) return html;                        // grid yoksa dokunma
+  const start = open.index + open[0].length;
+  const gridEnd = matchingDivEnd(html, start);
+  if (gridEnd === -1) return html;
+  const cards = news.map((p, i) => {
+    const c = renderCard(p);
+    // pageSize sonrasini gizle (ilk sayfadan sonrakiler)
+    return i < pageSize
+      ? c
+      : c.replace('class="eael-grid-post ', 'class="eael-grid-post xrm-lm-hidden ');
+  });
+  html = html.slice(0, start) + "\n" + cards.join("") + "\n" + html.slice(gridEnd);
+  return injectLoadMore(html, pageSize);
 }

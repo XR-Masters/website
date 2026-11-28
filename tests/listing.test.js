@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   renderCard, prependCards, countCards, humanDate, GRID_SIZE, removeCard,
+  rebuildNewsGrid,
 } from "../tools/lib/listing.js";
 
 // Gercek sayfanin iskeleti: grid kabi + iki "export" karti.
@@ -130,4 +131,45 @@ test("prependCards: grid kabi yoksa hata", () => {
 test("prependCards: grid bos ise hata (yanlis yere yazmaktansa dur)", () => {
   assert.throws(() => prependCards(page(), [post()]),
     /no <article> found in grid/);
+});
+
+// --- rebuildNewsGrid + client-side Load More ---
+
+// Grid + EAEL "Load More" butonu + gridden SONRA footer article'i (bozulmamali).
+const pageLM = (...cards) =>
+  `<head></head><body>`
+  + `<div class="eael-post-grid eael-post-appender eael-post-appender-abc eael-post-grid-style-two" data-layout-mode="masonry">${cards.join("")}</div></div>`
+  + `<div class="eael-load-more-button-wrap"><button class="eael-load-more-button" data-args="admin-ajax-stuff"><span>Load More</span></button></div>`
+  + `<footer><article class="elementor-post">Ilgili</article></footer></body>`;
+
+const newsList = (n) => Array.from({ length: n }, (_, i) =>
+  post({ slug: `haber-${i}`, title: `Haber ${i}`, id: 1000 + i }));
+
+test("rebuildNewsGrid: tum kartlar basilir, ilk GRID_SIZE gorunur kalani gizli", () => {
+  const out = rebuildNewsGrid(pageLM(), newsList(GRID_SIZE + 4));
+  assert.equal(countCards(out), GRID_SIZE + 4, "tum kartlar gride girmeli");
+  // Kart-ozel say (enjekte CSS/JS de "xrm-lm-hidden" string'i icerir).
+  assert.equal((out.match(/eael-grid-post xrm-lm-hidden/g) || []).length, 4, "pageSize sonrasi gizli");
+  assert.ok(out.includes('class="xrm-load-more"'), "client-side buton eklenmeli");
+  assert.ok(!out.includes('eael-load-more-button"'), "olu EAEL AJAX butonu kalmamali");
+  assert.ok(!out.includes("admin-ajax-stuff"), "EAEL data-args silinmeli");
+  assert.match(out, /elementor-post/, "gridden sonraki footer article KORUNMALI");
+  assert.ok(out.includes("STEP=" + GRID_SIZE), "load-more script pageSize ile");
+});
+
+test("rebuildNewsGrid: pageSize altinda gizli kart/buton olmaz", () => {
+  const out = rebuildNewsGrid(pageLM(), newsList(3));
+  assert.equal(countCards(out), 3);
+  assert.ok(!out.includes("eael-grid-post xrm-lm-hidden"), "hic kart gizli olmamali");
+});
+
+test("rebuildNewsGrid: idempotent (tekrar calismak degistirmez)", () => {
+  const once = rebuildNewsGrid(pageLM(), newsList(GRID_SIZE + 2));
+  const twice = rebuildNewsGrid(once, newsList(GRID_SIZE + 2));
+  assert.equal(twice, once);
+});
+
+test("rebuildNewsGrid: grid yoksa HTML'e dokunmaz", () => {
+  const h = "<body><p>grid yok</p></body>";
+  assert.equal(rebuildNewsGrid(h, newsList(5)), h);
 });

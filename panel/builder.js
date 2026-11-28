@@ -74,7 +74,7 @@ function applyDraft(d) {
   $("bld-logo").value = d.logo || "";
   if (d.logo) { $("bld-logo-thumb").src = thumbUrl(d.logo); $("bld-logo-thumb").hidden = false; }
   const secs = new Set(d.sections || []);
-  for (const c of document.querySelectorAll('input[name="bld-section"]')) c.checked = secs.has(c.value);
+  for (const c of document.querySelectorAll('input[name="bld-section"]')) c.checked = c.disabled || secs.has(c.value);
   page = { slug: d.slug || "", title: d.title || "", blocks: Array.isArray(d.blocks) ? d.blocks : [] };
 }
 function removeDraft(id) { try { localStorage.removeItem(ARCH + id); } catch { /* yoksay */ } }
@@ -1251,7 +1251,7 @@ window.XBuilder = {
         $("bld-logo").value = data.logo || "";
         if (data.logo) { $("bld-logo-thumb").src = thumbUrl(data.logo); $("bld-logo-thumb").hidden = false; }
         const secs = new Set(String(data.sections || "").split(",").map((s) => s.trim()));
-        for (const c of document.querySelectorAll('input[name="bld-section"]')) c.checked = secs.has(c.value);
+        for (const c of document.querySelectorAll('input[name="bld-section"]')) c.checked = c.disabled || secs.has(c.value);
         if (data.editor === "blocks") {
           try { page = { slug, title: data.title || "", blocks: JSON.parse(d.body) }; }
           catch { page = { slug, title: data.title || "", blocks: [] }; }
