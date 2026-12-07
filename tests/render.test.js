@@ -273,6 +273,22 @@ test("[news] Teaser blogu: kart ozeti SADECE bu bloktan gelir", () => {
   assert.match(r2.entry.teaser, /^Govde birinci\./);
 });
 
+test("[news] metin blogu icindeki duz h2 ara baslik: teaser'a girmez", () => {
+  // Word'den yapistirilan icerik: ara baslik h2 olarak TEXT blogunun icinde.
+  const body = JSON.stringify([
+    { type: "text", props: { style: {},
+      html: "<h2>Sharing Our Experience at the ISMAR Tutorial</h2><p>Govde birinci. Govde ikinci.</p>" } },
+  ]);
+  const { html, entry } = renderPost({
+    slug: "ismar-h2", data: { title: "T", date: "2026-03-01", editor: "blocks" }, body,
+  }, ASSETS.news);
+  assert.ok(!entry.teaser.includes("Sharing Our Experience"), "ara baslik teaser'a girmemeli");
+  assert.match(entry.teaser, /^Govde birinci\./);
+  // Baslik sayfada korunur (CSS ile header gorunumu alir).
+  assert.match(html, /<h2>Sharing Our Experience at the ISMAR Tutorial<\/h2>/);
+  assert.match(html, /\.xb-page h2:not\(\.xb-heading\)/, "ara baslik CSS'i gomulmeli");
+});
+
 test("[news] gecersiz blok JSON hata verir", () => {
   assert.throws(() => renderPost(
     { slug: "x", data: { title: "a", date: "2026-03-01", editor: "blocks" }, body: "{bozuk" },

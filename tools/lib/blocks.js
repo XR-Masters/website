@@ -87,7 +87,12 @@ function collectText(blocks, out) {
       continue;
     }
     if (!TEXT_BLOCKS.has(b.type)) continue;
-    const t = richToText(p.html != null && p.html !== "" ? p.html : (p.text ?? p.items ?? ""));
+    // Metin blogunun ICINDEKI h1-h6 (Word'den yapistirilmis ara basliklar) teaser'a
+    // girmemeli: teaser basligi degil GOVDE metnini cekmeli.
+    const raw = p.html != null && p.html !== ""
+      ? String(p.html).replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/gi, " ")
+      : (p.text ?? p.items ?? "");
+    const t = richToText(raw);
     if (t) out.push(t);
   }
 }
@@ -576,6 +581,15 @@ h2.xb-heading{font-size:28px;}
 h3.xb-heading{font-size:21px;}
 h4.xb-heading{font-size:17px;letter-spacing:0;}
 .xb-text{font-size:17px;}
+/* Metin/teaser blogunun ICINE yazilmis (Word'den yapistirilmis) duz h2/h3/h4:
+   class'siz geldikleri icin bicimsiz kaliyordu -> ara BASLIK gorunumu verilir.
+   :not(.xb-heading) ile Heading blogunun kendi kurallari ezilmez; yazarin
+   satir-ici (inline) stili her zaman bunlari gecer. */
+.xb-page h2:not(.xb-heading),.xb-page h3:not(.xb-heading),.xb-page h4:not(.xb-heading){
+font-weight:700;line-height:1.18;color:#004165;margin:24px 0 10px;letter-spacing:-.01em;}
+.xb-page h2:not(.xb-heading){font-size:28px;}
+.xb-page h3:not(.xb-heading){font-size:21px;}
+.xb-page h4:not(.xb-heading){font-size:17px;letter-spacing:0;}
 .xb-teaser{font-size:19px;line-height:1.5;color:#49606f;font-weight:500;margin:0 0 18px;}
 .xb-teaser:first-child{margin-top:0;}
 .xb-quote{border-left:3px solid #FE4F06;padding:2px 0 2px 18px;font-size:20px;line-height:1.5;font-style:italic;color:#334049;}
