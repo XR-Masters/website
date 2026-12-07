@@ -4,7 +4,7 @@
 import { escapeHtml, renderMarkdown, toPlainText } from "./sanitize.js";
 import { assertSafeSlug } from "./slug.js";
 import { getType, underType } from "./content-types.js";
-import { renderBlocks, pageCss, firstImageSrc, firstVideoThumb, videoThumb } from "./blocks.js";
+import { renderBlocks, pageCss, firstImageSrc, firstVideoThumb, videoThumb, firstText } from "./blocks.js";
 
 export const SITE_URL = "https://www.xr-masters.com";
 export const TITLE_SUFFIX = " • VR Masters, LLC (DBA: XR Masters)";
@@ -170,11 +170,6 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
   const title = String(data.title);
   const publishedIso = isoOf(data.date);
   const modifiedIso = data.modified ? isoOf(data.modified) : publishedIso;
-  // SEO aciklamasi: once description, sonra teaser, sonra (markdown ise) govde ozeti.
-  // Blok govde JSON oldugu icin toPlainText(body) uygulanmaz.
-  const description = data.description ? String(data.description)
-    : data.teaser ? String(data.teaser)
-      : data.editor === "blocks" ? "" : toPlainText(body, 160);
   let cover = data.cover ?? null;
   // Foto kapak yoksa ama kapak VIDEO'su varsa: karti/og:image'i video
   // thumbnail'ine dusur (kullanici foto yuklemeden de thumbnail gorsun).
@@ -186,10 +181,11 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
   // Govde iki bicimde: blok editoru (JSON) veya eski markdown. Blok govde ayni
   // GUVENLI renderer'dan gecer ve gercek sablona gomulur (site ile 1:1).
   let contentHtml;
+  let blocks = [];
   if (data.editor === "blocks") {
     let parsed;
     try { parsed = JSON.parse(body); } catch { throw new Error(`${slug}: blocks are not valid JSON`); }
-    const blocks = Array.isArray(parsed) ? parsed : (parsed && parsed.blocks) || [];
+    blocks = Array.isArray(parsed) ? parsed : (parsed && parsed.blocks) || [];
     // Kapak (thumbnail) yoksa govdedeki ILK fotografa dus: haber karti + og:image
     // onu kullanir. Ayri thumbnail yuklendiyse ona dokunmayiz.
     if (!cover) cover = firstImageSrc(blocks);
@@ -206,6 +202,18 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     contentHtml += renderGallery(data.gallery);
   }
   if (!contentHtml.trim()) throw new Error(`${slug}: body is empty`);
+
+  // Teaser (liste/ana sayfa karti): elle girilmemisse govdenin ILK metnini al
+  // (WordPress excerpt gibi). Blok govdede ilk metin blogu, markdown'da ilk paragraf.
+  let teaser = String(data.teaser ?? "").trim();
+  if (!teaser) {
+    teaser = data.editor === "blocks" ? firstText(blocks, 200) : toPlainText(body, 200);
+  }
+  teaser = teaser || null;
+
+  // SEO aciklamasi: once elle girilen description, sonra teaser (artik govdeden
+  // de turetildigi icin blok postlarda da bos kalmaz).
+  const description = data.description ? String(data.description) : (teaser || "");
 
   const jsonld = patchJsonLd(seoGraph, {
     url, title, description, publishedIso, modifiedIso,
@@ -265,8 +273,8 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     html,
     entry: {
       slug, category: type.key, source: "new", id: postId, title, description,
-      // teaser: liste kartinda gosterilen kisa ozet (SEO description'dan ayri).
-      teaser: data.teaser ?? null,
+      // teaser: liste kartinda gosterilen kisa ozet (elle girilmemisse govdeden turetilir).
+      teaser,
       date: publishedIso, modified: modifiedIso,
       // Tam yayin damgasi (varsa): stack sirasi gune degil tam zamana gore.
       published: data.published ?? null,

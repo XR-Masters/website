@@ -180,6 +180,26 @@ test("[news] blok govde gercek sablona gomulur + XSS kacirilir", () => {
   assert.match(html, /<link rel="canonical" href="https:\/\/www\.xr-masters\.com\/blok-post\/">/);
 });
 
+test("[news] teaser elle girilmemisse govdeden turetilir (blok + markdown)", () => {
+  // Blok govde: ilk metin blogunun metni teaser olur (bastaki gorsel atlanir).
+  const body = JSON.stringify([
+    { type: "image", props: { src: "assets/x.webp", style: {} } },
+    { type: "text", props: { text: "Govdenin ilk paragrafi.", style: {} } },
+  ]);
+  const blk = renderPost({
+    slug: "teaser-blok", data: { title: "T", date: "2026-03-01", editor: "blocks" }, body,
+  }, ASSETS.news);
+  assert.equal(blk.entry.teaser, "Govdenin ilk paragrafi.");
+  assert.equal(blk.entry.description, "Govdenin ilk paragrafi.");
+
+  // Markdown govde: ilk metin teaser olur.
+  const md = renderPost({
+    slug: "teaser-md", data: { title: "T", date: "2026-03-01" },
+    body: "Ilk satir metni.\n\nIkinci paragraf.",
+  }, ASSETS.news);
+  assert.match(md.entry.teaser, /^Ilk satir metni\./);
+});
+
 test("[news] gecersiz blok JSON hata verir", () => {
   assert.throws(() => renderPost(
     { slug: "x", data: { title: "a", date: "2026-03-01", editor: "blocks" }, body: "{bozuk" },

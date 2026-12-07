@@ -131,7 +131,6 @@ function enterApp(user) {
   const label = user.name || user.login || "?";
   $("username").textContent = label;
   $("avatar").textContent = label.charAt(0).toUpperCase();
-  $("mode-badge").textContent = "LOCAL MODE";
   fillCategorySelects();
   updateCatHint();
   loadList();

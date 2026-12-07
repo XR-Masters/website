@@ -9,7 +9,7 @@
 //
 // Bagimlilik YOK: saf ES modulu, Node 18+ ve tarayicida calisir (F13).
 
-import { sanitizeRich } from "./richtext.js";
+import { sanitizeRich, richToText } from "./richtext.js";
 
 // ---------- kacirma ----------
 export function esc(s) {
@@ -71,6 +71,28 @@ export function firstImageSrc(blocks) {
     if (u) return /^https?:\/\//i.test(u) ? u : u.replace(/^(?:\.\.\/)+/, "").replace(/^\/+/, "");
   }
   return null;
+}
+
+// Govdenin ILK metnini (duz metin) dondurur: teaser elle girilmemisse
+// WordPress excerpt gibi kullanilir. Metin tasiyan ilk blogu (kolonlar dahil)
+// sirayla arar, bulunca `max` karakterde kirpar; yoksa "".
+const TEXT_BLOCKS = new Set(["text", "heading", "quote", "callout", "bubble", "list"]);
+export function firstText(blocks, max = 200) {
+  for (const b of (Array.isArray(blocks) ? blocks : [])) {
+    if (!b || typeof b !== "object") continue;
+    const p = b.props || {};
+    if (b.type === "columns" && Array.isArray(p.children)) {
+      for (const col of p.children) {
+        const nested = firstText(Array.isArray(col) ? col : [], max);
+        if (nested) return nested;
+      }
+      continue;
+    }
+    if (!TEXT_BLOCKS.has(b.type)) continue;
+    const t = richToText(p.html != null && p.html !== "" ? p.html : (p.text ?? p.items ?? ""));
+    if (t) return t.length <= max ? t : t.slice(0, max - 3).trimEnd() + "...";
+  }
+  return "";
 }
 
 // ---------- kucuk, guvenli satir-ici bicimlendirme ----------
