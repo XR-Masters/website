@@ -72,6 +72,8 @@
       <div class="wp-nav-sep"></div>
       <button class="wp-nav-item wp-nav-cta" data-nav="new">
         <svg class="wp-nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> New Blog Post</button>
+      <button class="wp-nav-item wp-nav-cta" data-nav="new-project">
+        <svg class="wp-nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg> New Project</button>
       <button class="wp-nav-item" data-nav="archive">
         <svg class="wp-nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/></svg> Draft</button>
     </nav>
@@ -326,7 +328,8 @@
                 <input id="bld-cover" class="input mono" placeholder="assets/blog/...">
               </fieldset>
 
-              <fieldset class="cover">
+              <!-- Blog'a ozel: projelerde kategori YOK (proje sadece Projects'te cikar) -->
+              <fieldset class="cover" id="bld-sections-box">
                 <legend>Categories</legend>
                 <div class="checks">
                   <label class="radio"><input type="checkbox" name="bld-section" value="post" checked disabled> News <small class="muted">(always)</small></label>
@@ -338,7 +341,7 @@
                 <small class="muted">Post is the main News list. A post can be in multiple at once.</small>
               </fieldset>
 
-              <fieldset class="cover">
+              <fieldset class="cover" id="bld-logo-box">
                 <legend>Logo (for Customer Success)</legend>
                 <input id="bld-logo-file" type="file" accept="image/*" class="input">
                 <img id="bld-logo-thumb" class="thumb" hidden alt="">

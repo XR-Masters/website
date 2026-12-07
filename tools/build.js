@@ -15,7 +15,7 @@ import { renderPost } from "./lib/render.js";
 import { TYPES, loadTypeAssets } from "./lib/content-types.js";
 import { buildLegacyIndex, sortByDateDesc } from "./lib/legacy.js";
 import { collectPages, buildSitemap, buildRobots } from "./lib/sitemap.js";
-import { rebuildNewsGrid, countCards, GRID_SIZE } from "./lib/listing.js";
+import { rebuildNewsGrid, countCards, GRID_SIZE, rebuildProjectsGrid, countProjectCards } from "./lib/listing.js";
 import { fillRecent, fillFeatured, fillMedia, fillCustomerSuccess, ensureCardCss } from "./lib/homepage.js";
 
 const SITE = "site";
@@ -104,6 +104,17 @@ function main() {
     const after = rebuildNewsGrid(before, newsList);
     if (after !== before) fs.writeFileSync(newsPage, after, "utf8");
     console.log(`news grid  : ${countCards(after)} kart (ilk ${GRID_SIZE} gorunur)`);
+  }
+
+  // /projects/ gridi: TUM projeler (eski /xperiences/ + panelden yeniler) tek
+  // tip kartla, 2 YAN YANA. Loop grid'in ici her build'de indeksten uretilir.
+  const projectsPage = path.join(SITE, "projects", "index.html");
+  const projectList = combined.filter((e) => e.category === "projects");
+  if (projectList.length && fs.existsSync(projectsPage)) {
+    const before = fs.readFileSync(projectsPage, "utf8");
+    const after = rebuildProjectsGrid(before, projectList);
+    if (after !== before) fs.writeFileSync(projectsPage, after, "utf8");
+    console.log(`proj grid  : ${countProjectCards(after)} kart (2 kolon)`);
   }
 
   // Homepage sections are rebuilt from the FULL index by date (newest first);

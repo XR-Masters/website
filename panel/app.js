@@ -293,6 +293,12 @@ for (const b of document.querySelectorAll(".wp-nav-item")) {
     const nav = b.dataset.nav;
     document.body.classList.remove("nav-open");    // dar ekranda menuyu kapat
     if (nav === "new") { setActiveNav("new"); window.XPanel.showBuilder(); return; }
+    // Proje olusturma: ayni builder, kategori Projects'e sabit (Blog kategorileri yok).
+    if (nav === "new-project") {
+      setActiveNav("new-project");
+      window.XPanel.showBuilder(null, "projects");
+      return;
+    }
     if (nav === "archive") { window.XPanel.showArchive(); return; }
     if (nav === "customer-success") {
       // Yerlesim gorunumu: kategori farketmez (Blog+Projects), sections'a gore suz.
@@ -314,7 +320,11 @@ for (const b of document.querySelectorAll(".wp-nav-item")) {
 // builder.js panel gorunumlerini bu kucuk kopru uzerinden yonetir.
 window.XPanel = {
   showList() { sectionFilter = ""; setActiveNav(""); showView("list"); },
-  showBuilder(slug) { setActiveNav("new"); showView("builder"); window.XBuilder?.open(slug); },
+  showBuilder(slug, category) {
+    if (!slug) setActiveNav(category === "projects" ? "new-project" : "new");
+    showView("builder");
+    window.XBuilder?.open(slug, category);
+  },
   showBuilderArchive(id) { setActiveNav("new"); showView("builder"); window.XBuilder?.openArchive(id); },
   showArchive() { setActiveNav("archive"); showView("archive"); window.XBuilder?.renderArchive(); },
   toast,

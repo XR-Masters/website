@@ -2,8 +2,53 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   renderCard, prependCards, countCards, humanDate, GRID_SIZE, removeCard,
-  rebuildNewsGrid,
+  rebuildNewsGrid, rebuildProjectsGrid, countProjectCards, renderProjectCard,
 } from "../tools/lib/listing.js";
+
+// --- /projects/ gridi: tek tip kart, 2 kolon ---
+// Gercek sayfanin iskeleti: loop-grid widget (desktop'ta 1 kolon) + loop container.
+const projPage = (...items) =>
+  `<head></head><div class="elementor-element elementor-element-5e4273df elementor-grid-1 `
+  + `elementor-grid-tablet-2 elementor-widget elementor-widget-loop-grid" data-id="5e4273df">`
+  + `<div class="elementor-loop-container elementor-grid" role="list">${items.join("")}</div>`
+  + `</div>`;
+
+const oldLoopItem = (slug) =>
+  `<div data-elementor-type="loop-item" class="elementor e-loop-item">`
+  + `<a href="/xperiences/${slug}/">eski tile</a></div>`;
+
+const projs = () => ([
+  { slug: "yeni-proje", title: "Yeni Proje", teaser: "Ozet", cover: "assets/x.webp",
+    url: "/xperiences/yeni-proje/" },
+  { slug: "eski-proje", title: "Eski Proje", description: "Eski ozet",
+    cover: "https://site/x.jpg", url: "/xperiences/eski-proje/" },
+]);
+
+test("rebuildProjectsGrid: tum projeler tek tip kart + desktop 2 kolon", () => {
+  const html = rebuildProjectsGrid(projPage(oldLoopItem("eski-proje")), projs());
+  assert.equal(countProjectCards(html), 2, "her proje bir kart");
+  assert.ok(!html.includes('data-elementor-type="loop-item"'), "donmus tile'lar gider");
+  assert.match(html, /elementor-element-5e4273df elementor-grid-2/, "desktop 2 kolon");
+  assert.match(html, /elementor-grid-tablet-2/, "tablet ayari korunur");
+  assert.match(html, /xrm-proj-css/, "kart CSS'i bir kez eklenir");
+  // Tekrar calismak sonucu DEGISTIRMEZ (her build ayni cikti).
+  assert.equal(rebuildProjectsGrid(html, projs()), html, "idempotent olmali");
+});
+
+test("renderProjectCard: XSS kacirilir, kapak yolu kok-mutlak olur", () => {
+  const c = renderProjectCard({
+    slug: "x", title: "<script>alert(1)</script>", teaser: "a & b",
+    cover: "assets/blog/x.webp", url: "/xperiences/x/",
+  });
+  assert.ok(!c.includes("<script>"), "baslik kacirilmali");
+  assert.match(c, /src="\/assets\/blog\/x\.webp"/);
+  assert.match(c, /a &amp; b/);
+});
+
+test("rebuildProjectsGrid: loop container yoksa sayfaya dokunmaz", () => {
+  const plain = "<head></head><div>baska sayfa</div>";
+  assert.equal(rebuildProjectsGrid(plain, [{ slug: "a", title: "A" }]), plain);
+});
 
 // Gercek sayfanin iskeleti: grid kabi + iki "export" karti.
 const legacy = (slug, title) =>

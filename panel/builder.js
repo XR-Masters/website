@@ -867,6 +867,17 @@ async function fillCats() {
   }
 }
 
+// Projeler Blog kategorilerini (Featured/Media/Customer Success...) KULLANMAZ:
+// proje sadece Projects sayfasinda cikar. O yuzden proje modunda kategori ve
+// logo alanlari gizlenir ve yayinlanirken sections BOS gider.
+function isProject() { return $("bld-cat").value === "projects"; }
+function syncCatMode() {
+  const proj = isProject();
+  $("bld-sections-box").hidden = proj;
+  $("bld-logo-box").hidden = proj;
+}
+$("bld-cat").addEventListener("change", syncCatMode);
+
 function postSlug() {
   return $("bld-slug").value.trim() || slugify($("bld-title").value || "");
 }
@@ -895,9 +906,12 @@ function collectPost(draft) {
   if (!title) throw new Error("Title is empty — type in the title field or add a Heading block");
   if (!isSafeSlug(slug)) throw new Error("Invalid slug (a-z, 0-9, hyphens)");
   if (!page.blocks.length) throw new Error("Content is empty — add at least one block");
-  const sections = [...document.querySelectorAll('input[name="bld-section"]:checked')].map((c) => c.value);
+  // Proje: kategori/logo kullanilmaz (proje sadece Projects sayfasinda cikar).
+  const proj = isProject();
+  const sections = proj ? []
+    : [...document.querySelectorAll('input[name="bld-section"]:checked')].map((c) => c.value);
   const cover = $("bld-cover").value.trim() || null;
-  const logo = $("bld-logo").value.trim() || null;
+  const logo = proj ? null : ($("bld-logo").value.trim() || null);
   if (sections.includes("customer-success") && !logo) {
     throw new Error("You must upload a logo for Customer Success");
   }
@@ -1167,6 +1181,7 @@ async function ensurePosts() {
 }
 function finishOpen() {
   updateSlugPrev();
+  syncCatMode();            // proje modunda Blog kategorileri/logo gizli kalsin
   showDocTab("doc");
   renderPalette();
   renderCanvas();
@@ -1244,11 +1259,12 @@ function templateBlocks() {
 
 window.XBuilder = {
   renderArchive,
-  async open(slug) {
+  async open(slug, category) {
     await fillCats();
     await ensurePosts();
     resetEditor();
     clearDoc();
+    if (!slug && category) $("bld-cat").value = category;   // New Project: Projects sabit
     // Yeni post: hazir sablonla acilir. Mevcut postu duzenlerken ASLA sablon koymayiz.
     page = { slug: "", title: "", blocks: slug ? [] : templateBlocks() };
     currentDraftId = slug ? "post-" + slug : "new-" + Date.now().toString(36);

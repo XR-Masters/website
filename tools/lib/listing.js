@@ -185,6 +185,76 @@ function injectLoadMore(html, pageSize) {
   return html;
 }
 
+// --- /projects/ gridi: TUM projeler tek tip kart, 2 YAN YANA ---
+//
+// Sayfa Elementor "loop grid" widget'i: 24 proje donmus loop-item olarak
+// gomuluydu (desktop'ta elementor-grid-1 = TEK kolon) ve panelden eklenen proje
+// listede HIC gorunmuyordu. Burada loop container'in ici indeksten yeniden
+// uretilir: eski /xperiences/ projeleri de yeniler de AYNI kartla cikar.
+//
+// Kolon: widget sinifi elementor-grid-1 -> elementor-grid-2. Tema CSS'inde
+// `.elementor-grid-2 .elementor-grid{grid-template-columns:repeat(2,1fr)}`
+// zaten var -> ekstra CSS'e gerek yok (tablet 2, mobil 1 oldugu gibi kalir).
+const LOOP_OPEN = /<div class="elementor-loop-container elementor-grid"[^>]*>/;
+const PROJ_CSS_MARK = "<!--xrm-proj-css-->";
+
+export function renderProjectCard(post) {
+  const url = escapeHtml(post.url || `/xperiences/${post.slug}/`);
+  const title = escapeHtml(post.title || post.slug);
+  const excerpt = escapeHtml(post.teaser || post.description || "");
+  const src = coverSrc(post.cover);
+  const media = src
+    ? `<a class="xrm-proj-media" href="${url}" tabindex="-1">`
+      + `<img src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async"></a>`
+    : "";
+  return `<div class="xrm-proj e-loop-item" role="listitem">${media}`
+    + `<div class="xrm-proj-body">`
+    + `<h3 class="xrm-proj-title"><a href="${url}">${title}</a></h3>`
+    + (excerpt ? `<p class="xrm-proj-ex">${excerpt}</p>` : "")
+    + `<a class="xrm-proj-more" href="${url}">View Project</a>`
+    + `</div></div>`;
+}
+
+// Kart stilleri bir kez eklenir (isaretli -> idempotent). Yazi tipi/renkler
+// sitenin kendi degerlerinden miras alinir; News kartlariyla ayni dil.
+function ensureProjectCss(html) {
+  if (html.includes(PROJ_CSS_MARK)) return html;
+  const css = `${PROJ_CSS_MARK}<style>`
+    + `.xrm-proj{display:flex;flex-direction:column;background:#fff;`
+    + `border:1px solid #B0B0B0;overflow:hidden;}`
+    + `.xrm-proj-media{display:block;}`
+    + `.xrm-proj-media img{width:100%;height:230px;object-fit:cover;display:block;}`
+    + `.xrm-proj-body{padding:18px 20px 22px;}`
+    + `.xrm-proj-title{margin:0 0 8px;font-size:21px;line-height:1.25;}`
+    + `.xrm-proj-title a{color:#004165;text-decoration:none;}`
+    + `.xrm-proj-title a:hover{color:#0068A3;}`
+    + `.xrm-proj-ex{margin:0 0 14px;font-size:15px;line-height:1.6;color:#5a6b76;}`
+    + `.xrm-proj-more{display:inline-block;color:#0068A3;font-weight:600;`
+    + `font-size:14px;text-decoration:none;}`
+    + `.xrm-proj-more:hover{text-decoration:underline;}`
+    + `</style>`;
+  return html.includes("</head>") ? html.replace("</head>", css + "</head>") : css + html;
+}
+
+export function rebuildProjectsGrid(html, projects) {
+  const open = LOOP_OPEN.exec(html);
+  if (!open) return html;                          // loop grid yoksa dokunma
+  const start = open.index + open[0].length;
+  const end = matchingDivEnd(html, start);
+  if (end === -1) return html;
+  const cards = projects.map(renderProjectCard).join("");
+  html = html.slice(0, start) + "\n" + cards + "\n" + html.slice(end);
+  // Desktop'ta 2 kolon: yalniz loop-grid widget'inin kolon sinifini degistir.
+  html = html.replace(
+    /(<div class="elementor-element elementor-element-\w+ )elementor-grid-1( [^"]*elementor-widget-loop-grid")/,
+    "$1elementor-grid-2$2");
+  return ensureProjectCss(html);
+}
+
+export function countProjectCards(html) {
+  return (html.match(/<div class="xrm-proj e-loop-item"/g) || []).length;
+}
+
 export function rebuildNewsGrid(html, news, { pageSize = GRID_SIZE } = {}) {
   const open = GRID_OPEN.exec(html);
   if (!open) return html;                        // grid yoksa dokunma
