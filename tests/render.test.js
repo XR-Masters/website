@@ -180,24 +180,54 @@ test("[news] blok govde gercek sablona gomulur + XSS kacirilir", () => {
   assert.match(html, /<link rel="canonical" href="https:\/\/www\.xr-masters\.com\/blok-post\/">/);
 });
 
-test("[news] teaser elle girilmemisse govdeden turetilir (blok + markdown)", () => {
-  // Blok govde: ilk metin blogunun metni teaser olur (bastaki gorsel atlanir).
+test("[news] teaser govdeden turetilir: heading atlanir, 3-4 cumle (blok + markdown)", () => {
+  // Blok govde: HEADING (proje basligi) ve gorsel atlanir; govde metninden
+  // ilk 3-4 cumle alinir (5. cumle gelmez).
   const body = JSON.stringify([
+    { type: "heading", props: { text: "Proje Basligi", level: "h2", style: {} } },
     { type: "image", props: { src: "assets/x.webp", style: {} } },
-    { type: "text", props: { text: "Govdenin ilk paragrafi.", style: {} } },
+    { type: "text", props: { text: "Birinci cumle. Ikinci cumle. Ucuncu cumle. Dorduncu cumle. Besinci cumle.", style: {} } },
   ]);
   const blk = renderPost({
     slug: "teaser-blok", data: { title: "T", date: "2026-03-01", editor: "blocks" }, body,
   }, ASSETS.news);
-  assert.equal(blk.entry.teaser, "Govdenin ilk paragrafi.");
-  assert.equal(blk.entry.description, "Govdenin ilk paragrafi.");
+  assert.ok(!blk.entry.teaser.includes("Proje Basligi"), "heading teaser'a girmemeli");
+  assert.match(blk.entry.teaser, /^Birinci cumle\./);
+  assert.ok(blk.entry.teaser.includes("Dorduncu cumle."), "en az 4 cumle alinmali");
+  assert.ok(!blk.entry.teaser.includes("Besinci cumle"), "4'ten fazla cumle alinmamali");
+  assert.equal(blk.entry.description, blk.entry.teaser);
 
-  // Markdown govde: ilk metin teaser olur.
+  // Markdown govde: baslik satiri (#) atlanir, govde cumleleri alinir.
   const md = renderPost({
     slug: "teaser-md", data: { title: "T", date: "2026-03-01" },
-    body: "Ilk satir metni.\n\nIkinci paragraf.",
+    body: "# Proje Basligi\n\nBirinci cumle. Ikinci cumle. Ucuncu cumle.",
   }, ASSETS.news);
-  assert.match(md.entry.teaser, /^Ilk satir metni\./);
+  assert.ok(!md.entry.teaser.includes("Proje Basligi"), "markdown baslik teaser'a girmemeli");
+  assert.match(md.entry.teaser, /^Birinci cumle\./);
+});
+
+test("[news] ilk heading basligi tekrarliyorsa render disi (cift baslik fix)", () => {
+  // Yazar basligi bir de heading blogu olarak eklemis; noktalama/bosluk farki olsa
+  // bile (normalize) ilk heading cikarilir, govde metni kalir.
+  const body = JSON.stringify([
+    { type: "heading", props: { level: "h2", style: {}, html: "My Great Title, Here." } },
+    { type: "text", props: { style: {}, html: "Govde metni burada." } },
+  ]);
+  const { html } = renderPost({
+    slug: "cift-baslik", data: { title: "My Great Title,Here.", date: "2026-03-01", editor: "blocks" }, body,
+  }, ASSETS.news);
+  assert.ok(!/<h2 class="xb-heading"[^>]*>My Great Title/.test(html),
+    "tekrarlayan heading render edilmemeli");
+  assert.match(html, /Govde metni burada\./);
+
+  // Baslikla ESLESMEYEN ilk heading korunur.
+  const body2 = JSON.stringify([
+    { type: "heading", props: { level: "h2", style: {}, html: "Baska Baslik" } },
+  ]);
+  const r2 = renderPost({
+    slug: "ciftd2", data: { title: "Asil Baslik", date: "2026-03-01", editor: "blocks" }, body: body2,
+  }, ASSETS.news);
+  assert.match(r2.html, /<h2 class="xb-heading"[^>]*>Baska Baslik<\/h2>/);
 });
 
 test("[news] gecersiz blok JSON hata verir", () => {

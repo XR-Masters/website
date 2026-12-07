@@ -9,7 +9,7 @@
 //
 // Bagimlilik YOK: saf ES modulu, Node 18+ ve tarayicida calisir (F13).
 
-import { sanitizeRich, richToText } from "./richtext.js";
+import { sanitizeRich, richToText, firstSentences } from "./richtext.js";
 
 // ---------- kacirma ----------
 export function esc(s) {
@@ -73,26 +73,44 @@ export function firstImageSrc(blocks) {
   return null;
 }
 
-// Govdenin ILK metnini (duz metin) dondurur: teaser elle girilmemisse
-// WordPress excerpt gibi kullanilir. Metin tasiyan ilk blogu (kolonlar dahil)
-// sirayla arar, bulunca `max` karakterde kirpar; yoksa "".
-const TEXT_BLOCKS = new Set(["text", "heading", "quote", "callout", "bubble", "list"]);
-export function firstText(blocks, max = 200) {
+// Govdenin ilk GERCEK metnini (ilk 3-4 cumle) dondurur: teaser elle girilmemisse
+// WordPress excerpt gibi kullanilir. HEADING bloklari ATLANIR -- istenen sey
+// projenin basligi degil, govde metni. Metin tasiyan bloklari (kolonlar dahil)
+// SIRAYLA toplar, sonra firstSentences ile kirpar.
+const TEXT_BLOCKS = new Set(["text", "quote", "callout", "bubble", "list"]);
+function collectText(blocks, out) {
   for (const b of (Array.isArray(blocks) ? blocks : [])) {
     if (!b || typeof b !== "object") continue;
     const p = b.props || {};
     if (b.type === "columns" && Array.isArray(p.children)) {
-      for (const col of p.children) {
-        const nested = firstText(Array.isArray(col) ? col : [], max);
-        if (nested) return nested;
-      }
+      for (const col of p.children) collectText(Array.isArray(col) ? col : [], out);
       continue;
     }
     if (!TEXT_BLOCKS.has(b.type)) continue;
     const t = richToText(p.html != null && p.html !== "" ? p.html : (p.text ?? p.items ?? ""));
-    if (t) return t.length <= max ? t : t.slice(0, max - 3).trimEnd() + "...";
+    if (t) out.push(t);
   }
-  return "";
+}
+export function firstText(blocks) {
+  const parts = [];
+  collectText(blocks, parts);
+  return firstSentences(parts.join(" "));
+}
+
+// Govdenin ILK blogu, post basligini (neredeyse) birebir tekrarlayan bir heading
+// ise onu render DISI birak: sablon basligi zaten H1 olarak basiyor, yoksa sayfada
+// baslik IKI kez cikar (yaygin yazar hatasi -- yazar basligi bir de heading blogu
+// olarak ekliyor). Yalnizca ILK blok ve yalnizca baslikla eslesirse.
+function normTitle(s) { return String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
+export function dropTitleHeading(blocks, title) {
+  const list = Array.isArray(blocks) ? blocks : [];
+  const first = list[0];
+  if (first && first.type === "heading") {
+    const p = first.props || {};
+    const text = richToText(p.html != null && p.html !== "" ? p.html : (p.text ?? ""));
+    if (normTitle(text) && normTitle(text) === normTitle(title)) return list.slice(1);
+  }
+  return list;
 }
 
 // ---------- kucuk, guvenli satir-ici bicimlendirme ----------

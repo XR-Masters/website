@@ -4,7 +4,8 @@
 import { escapeHtml, renderMarkdown, toPlainText } from "./sanitize.js";
 import { assertSafeSlug } from "./slug.js";
 import { getType, underType } from "./content-types.js";
-import { renderBlocks, pageCss, firstImageSrc, firstVideoThumb, videoThumb, firstText } from "./blocks.js";
+import { renderBlocks, pageCss, firstImageSrc, firstVideoThumb, videoThumb, firstText, dropTitleHeading } from "./blocks.js";
+import { firstSentences } from "./richtext.js";
 
 export const SITE_URL = "https://www.xr-masters.com";
 export const TITLE_SUFFIX = " • VR Masters, LLC (DBA: XR Masters)";
@@ -186,6 +187,8 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     let parsed;
     try { parsed = JSON.parse(body); } catch { throw new Error(`${slug}: blocks are not valid JSON`); }
     blocks = Array.isArray(parsed) ? parsed : (parsed && parsed.blocks) || [];
+    // Govdedeki ilk heading basligi tekrarliyorsa cikar (cift baslik onlenir).
+    blocks = dropTitleHeading(blocks, data.title);
     // Kapak (thumbnail) yoksa govdedeki ILK fotografa dus: haber karti + og:image
     // onu kullanir. Ayri thumbnail yuklendiyse ona dokunmayiz.
     if (!cover) cover = firstImageSrc(blocks);
@@ -207,7 +210,10 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
   // (WordPress excerpt gibi). Blok govdede ilk metin blogu, markdown'da ilk paragraf.
   let teaser = String(data.teaser ?? "").trim();
   if (!teaser) {
-    teaser = data.editor === "blocks" ? firstText(blocks, 200) : toPlainText(body, 200);
+    teaser = data.editor === "blocks"
+      ? firstText(blocks)
+      // markdown: once basliklari (# ...) at, sonra ilk 3-4 cumleyi al.
+      : firstSentences(toPlainText(String(body).replace(/^#{1,6}\s+.*$/gm, " "), 800));
   }
   teaser = teaser || null;
 

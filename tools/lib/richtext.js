@@ -177,5 +177,17 @@ export function richToText(html) {
     .replace(/\s+/g, " ").trim();
 }
 
+// Teaser icin: duz metinden ilk `count` cumleyi al (en fazla `max` karakter).
+// ponytail: naif cumle bolme (nokta/unlem/soru) -> "Inc." gibi kisaltmalarda
+// erken bolebilir, teaser biraz kisalir; kabul edilebilir, gerekirse gelistir.
+export function firstSentences(text, count = 4, max = 500) {
+  const t = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (!t) return "";
+  const parts = t.match(/[^.!?]+[.!?]+/g);
+  let out = (parts ? parts.slice(0, count).join(" ") : t).trim();
+  if (out.length > max) out = out.slice(0, max - 3).trimEnd() + "...";
+  return out;
+}
+
 export const FONT_CHOICES = FONT_LIST;
 export const SIZE_CHOICES = [12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64];
