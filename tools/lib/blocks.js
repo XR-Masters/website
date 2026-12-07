@@ -553,6 +553,28 @@ export function renderBlock(block, ctx) {
   }
 }
 
+// Doldurulmamis blok: editorde yer tutucu gosterilir ama YAYINDA basilmamalidir
+// (yoksa canli sayfada "Enter a valid YouTube/Vimeo link" gibi editor yazilari
+// cikar). Baslangic sablonu bos bloklarla acildigi icin bu sart.
+export function isEmptyBlock(b) {
+  if (!b || typeof b !== "object") return true;
+  const p = b.props || {};
+  const hasText = () =>
+    richToText(p.html != null && p.html !== "" ? p.html : (p.text ?? p.items ?? "")).trim() !== "";
+  switch (b.type) {
+    case "title": case "heading": case "teaser": case "text":
+    case "quote": case "callout": case "bubble": case "list": case "button":
+      return !hasText();
+    case "image": return !imgSrc(p.src);
+    case "youtube": return !videoEmbed(p.url);
+    case "gallery":
+      return !(Array.isArray(p.images) && p.images.some((im) => im && imgSrc(im.src)));
+    case "slider":
+      return !(Array.isArray(p.slides) && p.slides.some((s) => s && imgSrc(s.src)));
+    default: return false;        // divider/spacer/columns/postlist: bos sayilmaz
+  }
+}
+
 export function renderBlocks(blocks, ctx) {
   const list = Array.isArray(blocks) ? blocks : [];
   return `<div class="xb-page">${list.map((b) => renderBlock(b, ctx)).join("")}</div>`;

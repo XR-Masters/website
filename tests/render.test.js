@@ -289,6 +289,30 @@ test("[news] metin blogu icindeki duz h2 ara baslik: teaser'a girmez", () => {
   assert.match(html, /\.xb-page h2:not\(\.xb-heading\)/, "ara baslik CSS'i gomulmeli");
 });
 
+test("[news] doldurulmamis bloklar yayinda atlanir (sablon artiklari)", () => {
+  // Baslangic sablonu: title+teaser+text dolu, VIDEO ve son TEXT bos birakilmis.
+  const body = JSON.stringify([
+    { type: "title", props: { level: "h1", style: {}, html: "Benim Basligim" } },
+    { type: "teaser", props: { style: {}, html: "Kisa ozet." } },
+    { type: "text", props: { style: {}, html: "Govde." } },
+    { type: "youtube", props: { style: {}, url: "", ratio: "16:9" } },
+    { type: "text", props: { style: {}, text: "" } },
+  ]);
+  const { html } = renderPost({
+    slug: "sablon-artik", data: { title: "Benim Basligim", date: "2026-03-01", editor: "blocks" }, body,
+  }, ASSETS.news);
+  assert.ok(!html.includes("Enter a valid YouTube"), "bos video editor yazisi canliya cikmamali");
+  assert.ok(!/<div class="xb-text"[^>]*><\/div>/.test(html), "bos metin blogu basilmamali");
+  assert.match(html, /Govde\./);
+
+  // Her sey bos -> yayinlanamaz.
+  assert.throws(() => renderPost({
+    slug: "hepsi-bos", data: { title: "T", date: "2026-03-01", editor: "blocks" },
+    body: JSON.stringify([{ type: "text", props: { style: {}, text: "" } },
+      { type: "youtube", props: { style: {}, url: "" } }]),
+  }, ASSETS.news), /empty/i);
+});
+
 test("[news] gecersiz blok JSON hata verir", () => {
   assert.throws(() => renderPost(
     { slug: "x", data: { title: "a", date: "2026-03-01", editor: "blocks" }, body: "{bozuk" },

@@ -1232,6 +1232,19 @@ function archRow(d) {
 }
 $("btn-arch-new").onclick = () => window.XPanel.showBuilder();
 
+// "New Blog Post" baslangic sablonu: hazir iskelet cikar, yazar sadece doldurur.
+// Tamamen DUZENLENEBILIR -- blok silinebilir, eklenebilir, sirasi degisebilir;
+// bu bir kilit degil, sadece her seferinde elle dizmeyi onleyen bir baslangic.
+const NEW_POST_TEMPLATE = ["title", "teaser", "text", "youtube", "text"];
+function templateBlocks() {
+  return NEW_POST_TEMPLATE.map((type) => {
+    // Ornek/placeholder METIN koymuyoruz: doldurulmadan yayinlanirsa "Write here..."
+    // gibi yazilar canli sayfaya cikardi. Bos bloklar yayinda ZATEN atlanir.
+    const props = { ...defaultProps(type), text: "", url: "" };
+    return { id: uid(), type, props };
+  });
+}
+
 window.XBuilder = {
   renderArchive,
   async open(slug) {
@@ -1239,7 +1252,8 @@ window.XBuilder = {
     await ensurePosts();
     resetEditor();
     clearDoc();
-    page = { slug: "", title: "", blocks: [] };
+    // Yeni post: hazir sablonla acilir. Mevcut postu duzenlerken ASLA sablon koymayiz.
+    page = { slug: "", title: "", blocks: slug ? [] : templateBlocks() };
     currentDraftId = slug ? "post-" + slug : "new-" + Date.now().toString(36);
     if (slug) {
       openedSlug = slug;                 // mevcut postu duzenliyoruz

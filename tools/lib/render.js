@@ -4,7 +4,7 @@
 import { escapeHtml, renderMarkdown, toPlainText } from "./sanitize.js";
 import { assertSafeSlug } from "./slug.js";
 import { getType, underType } from "./content-types.js";
-import { renderBlocks, pageCss, firstImageSrc, firstVideoThumb, videoThumb, firstText, takeTitleHeading, teaserBlockText } from "./blocks.js";
+import { renderBlocks, pageCss, firstImageSrc, firstVideoThumb, videoThumb, firstText, takeTitleHeading, teaserBlockText, isEmptyBlock } from "./blocks.js";
 import { firstSentences } from "./richtext.js";
 
 export const SITE_URL = "https://www.xr-masters.com";
@@ -202,7 +202,11 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     // Hala yoksa: govdedeki ILK YouTube blogunun thumbnail'ini kapak yap.
     if (!cover) cover = firstVideoThumb(blocks);
     // blok stilleri icerige gomulur (sablon .xb-* bilmiyor); canvas ile ayni gorunum
-    contentHtml = `<style>${pageCss()}</style>` + renderBlocks(blocks);
+    // Doldurulmamis bloklar YAYINDA atlanir (editor yer tutuculari canliya cikmasin;
+    // baslangic sablonu bos bloklarla acilir). Editor canvas'i etkilenmez.
+    const filled = blocks.filter((b) => !isEmptyBlock(b));
+    if (!filled.length) throw new Error(`${slug}: all blocks are empty — fill in the content`);
+    contentHtml = `<style>${pageCss()}</style>` + renderBlocks(filled);
   } else {
     contentHtml = renderMarkdown(body);
     if (!contentHtml.trim()) throw new Error(`${slug}: body is empty`);
