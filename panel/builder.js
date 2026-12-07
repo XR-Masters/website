@@ -1237,12 +1237,9 @@ $("btn-arch-new").onclick = () => window.XPanel.showBuilder();
 // bu bir kilit degil, sadece her seferinde elle dizmeyi onleyen bir baslangic.
 const NEW_POST_TEMPLATE = ["title", "teaser", "text", "youtube", "text"];
 function templateBlocks() {
-  return NEW_POST_TEMPLATE.map((type) => {
-    // Ornek/placeholder METIN koymuyoruz: doldurulmadan yayinlanirsa "Write here..."
-    // gibi yazilar canli sayfaya cikardi. Bos bloklar yayinda ZATEN atlanir.
-    const props = { ...defaultProps(type), text: "", url: "" };
-    return { id: uid(), type, props };
-  });
+  // Bloklar elle palettten eklenmis gibi gelir: icinde ornek metin DOLU olur
+  // (defaultProps). Bos kalan bloklar (orn. link girilmemis video) yayinda atlanir.
+  return NEW_POST_TEMPLATE.map((type) => ({ id: uid(), type, props: defaultProps(type) }));
 }
 
 window.XBuilder = {
