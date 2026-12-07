@@ -290,9 +290,11 @@ export const TYPES = {
     label: "Text", cat: "text", icon: "¶", inlineEdit: "text",
     fields: [{ k: "text", type: "textarea", label: "Text", def: "Write here. **bold**, *italic*, [link](https://) are supported." }],
   },
-  // Govde ARA basliklari icin (bolum basliklari). Palet sirasi: Title, Teaser, Text.
+  // Heading PALETTEN KALDIRILDI (artik Title + Teaser kullanilir). Tip KORUNUR:
+  // mevcut postlardaki heading bloklari render/edit edilmeye devam eder ve
+  // takeTitleHeading eski postlarin basligini H1'e tasimayi surdurur (geriye donuk).
   heading: {
-    label: "Heading", cat: "text", icon: "H", inlineEdit: "text",
+    label: "Heading", cat: "text", icon: "H", inlineEdit: "text", hidden: true,
     fields: [
       { k: "text", type: "text", label: "Text", def: "Heading" },
       { k: "level", type: "select", label: "Level", opts: ["h1", "h2", "h3", "h4"], def: "h2" },
