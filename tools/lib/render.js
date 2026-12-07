@@ -4,7 +4,7 @@
 import { escapeHtml, renderMarkdown, toPlainText } from "./sanitize.js";
 import { assertSafeSlug } from "./slug.js";
 import { getType, underType } from "./content-types.js";
-import { renderBlocks, pageCss, firstImageSrc, firstVideoThumb, videoThumb, firstText, takeTitleHeading } from "./blocks.js";
+import { renderBlocks, pageCss, firstImageSrc, firstVideoThumb, videoThumb, firstText, takeTitleHeading, teaserBlockText } from "./blocks.js";
 import { firstSentences } from "./richtext.js";
 
 export const SITE_URL = "https://www.xr-masters.com";
@@ -215,7 +215,10 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
 
   // Teaser (liste/ana sayfa karti): elle girilmemisse govdenin ILK metnini al
   // (WordPress excerpt gibi). Blok govdede ilk metin blogu, markdown'da ilk paragraf.
-  let teaser = String(data.teaser ?? "").trim();
+  // Oncelik: (1) TEASER BLOGU varsa yalniz o, (2) elle girilen teaser alani,
+  // (3) govdenin ilk 3-4 cumlesi. Teaser blogu govdede de basilir (alt baslik).
+  let teaser = (data.editor === "blocks" ? teaserBlockText(blocks) : "").trim();
+  if (!teaser) teaser = String(data.teaser ?? "").trim();
   if (!teaser) {
     teaser = data.editor === "blocks"
       ? firstText(blocks)

@@ -97,6 +97,27 @@ export function firstText(blocks) {
   return firstSentences(parts.join(" "));
 }
 
+// Teaser blogunun duz metni (kolonlar dahil ilk teaser blogu). Varsa ana sayfa/
+// liste kartlarindaki ozet SADECE buradan gelir; govde metnine bakilmaz.
+export function teaserBlockText(blocks) {
+  for (const b of (Array.isArray(blocks) ? blocks : [])) {
+    if (!b || typeof b !== "object") continue;
+    const p = b.props || {};
+    if (b.type === "columns" && Array.isArray(p.children)) {
+      for (const col of p.children) {
+        const nested = teaserBlockText(Array.isArray(col) ? col : []);
+        if (nested) return nested;
+      }
+      continue;
+    }
+    if (b.type !== "teaser") continue;
+    const t = richToText(p.html != null && p.html !== "" ? p.html : (p.text ?? ""));
+    // Kart alanina sigsin diye ust sinir; cumle kirpma YOK (yazar ne yazdiysa o).
+    if (t) return t.length <= 500 ? t : t.slice(0, 497).trimEnd() + "...";
+  }
+  return "";
+}
+
 // Govdenin ILK blogu, post basligini (neredeyse) birebir tekrarlayan bir heading
 // ise: onu govdeden CIKAR ve bicimli HTML'ini dondur. Cagiran taraf bunu sablonun
 // BASLIK (H1) yuvasina basar. Boylece (a) baslik iki kez cikmaz, (b) yazar bu
@@ -255,16 +276,27 @@ export const TYPES = {
       { k: "level", type: "select", label: "Level", opts: ["h1", "h2"], def: "h1" },
     ],
   },
+  // Teaser: basligin ALTINDAKI kisa ozet (alt baslik). Sayfada basilir VE
+  // ana sayfa/liste kartlarindaki o kucuk parca BURADAN alinir. Teaser blogu
+  // varsa govde metnine HIC bakilmaz (teaser'in tek kaynagi bu blok).
+  teaser: {
+    label: "Teaser", cat: "text", icon: "≡", inlineEdit: "text",
+    fields: [
+      { k: "text", type: "textarea", label: "Teaser (short summary)",
+        def: "Short summary shown under the title and on cards." },
+    ],
+  },
+  text: {
+    label: "Text", cat: "text", icon: "¶", inlineEdit: "text",
+    fields: [{ k: "text", type: "textarea", label: "Text", def: "Write here. **bold**, *italic*, [link](https://) are supported." }],
+  },
+  // Govde ARA basliklari icin (bolum basliklari). Palet sirasi: Title, Teaser, Text.
   heading: {
     label: "Heading", cat: "text", icon: "H", inlineEdit: "text",
     fields: [
       { k: "text", type: "text", label: "Text", def: "Heading" },
       { k: "level", type: "select", label: "Level", opts: ["h1", "h2", "h3", "h4"], def: "h2" },
     ],
-  },
-  text: {
-    label: "Text", cat: "text", icon: "¶", inlineEdit: "text",
-    fields: [{ k: "text", type: "textarea", label: "Text", def: "Write here. **bold**, *italic*, [link](https://) are supported." }],
   },
   quote: {
     label: "Quote", cat: "text", icon: "❝", inlineEdit: "text",
@@ -406,6 +438,8 @@ export function renderBlock(block, ctx) {
     }
     case "text":
       return `<div class="xb-text${vis}"${sa}>${rich(p, false)}</div>`;
+    case "teaser":
+      return `<div class="xb-teaser${vis}"${sa}>${rich(p, false)}</div>`;
     case "quote": {
       const cite = p.author ? `<cite class="xb-quote-cite">${esc(p.author)}</cite>` : "";
       return `<blockquote class="xb-quote${vis}"${sa}>${rich(p, true)}${cite}</blockquote>`;
@@ -542,6 +576,8 @@ h2.xb-heading{font-size:28px;}
 h3.xb-heading{font-size:21px;}
 h4.xb-heading{font-size:17px;letter-spacing:0;}
 .xb-text{font-size:17px;}
+.xb-teaser{font-size:19px;line-height:1.5;color:#49606f;font-weight:500;margin:0 0 18px;}
+.xb-teaser:first-child{margin-top:0;}
 .xb-quote{border-left:3px solid #FE4F06;padding:2px 0 2px 18px;font-size:20px;line-height:1.5;font-style:italic;color:#334049;}
 .xb-quote-cite{display:block;margin-top:8px;font-style:normal;font-size:14px;font-weight:600;color:#0068A3;}
 .xb-list{padding-left:22px;}.xb-list li{margin:6px 0;}

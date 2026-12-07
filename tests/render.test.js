@@ -248,6 +248,31 @@ test("[news] Title blogu: bicim H1'e tasinir, baslik tek kalir", () => {
   assert.ok(!/xb-heading[^>]*>(?:<span[^>]*>)?Benim Basligim/.test(html), "govdede tekrar olmamali");
 });
 
+test("[news] Teaser blogu: kart ozeti SADECE bu bloktan gelir", () => {
+  const body = JSON.stringify([
+    { type: "title", props: { level: "h1", style: {}, html: "Benim Basligim" } },
+    { type: "teaser", props: { style: {}, html: "Kisa ozet burada." } },
+    { type: "text", props: { style: {}, html: "Govde birinci. Govde ikinci. Govde ucuncu." } },
+  ]);
+  const { html, entry } = renderPost({
+    slug: "teaser-blok-2", data: { title: "Benim Basligim", date: "2026-03-01", editor: "blocks" }, body,
+  }, ASSETS.news);
+  // Kart ozeti = teaser blogu (govde cumleleri DEGIL).
+  assert.equal(entry.teaser, "Kisa ozet burada.");
+  assert.ok(!entry.teaser.includes("Govde"), "govde metni teaser'a karismamali");
+  // Sayfada da basilir (alt baslik).
+  assert.match(html, /<div class="xb-teaser"[^>]*>Kisa ozet burada\.<\/div>/);
+
+  // Teaser blogu YOKSA eski davranis (govdenin ilk cumleleri) korunur.
+  const body2 = JSON.stringify([
+    { type: "text", props: { style: {}, html: "Govde birinci. Govde ikinci." } },
+  ]);
+  const r2 = renderPost({
+    slug: "teaser-yok", data: { title: "T", date: "2026-03-01", editor: "blocks" }, body: body2,
+  }, ASSETS.news);
+  assert.match(r2.entry.teaser, /^Govde birinci\./);
+});
+
 test("[news] gecersiz blok JSON hata verir", () => {
   assert.throws(() => renderPost(
     { slug: "x", data: { title: "a", date: "2026-03-01", editor: "blocks" }, body: "{bozuk" },
