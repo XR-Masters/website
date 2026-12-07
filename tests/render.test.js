@@ -206,19 +206,24 @@ test("[news] teaser govdeden turetilir: heading atlanir, 3-4 cumle (blok + markd
   assert.match(md.entry.teaser, /^Birinci cumle\./);
 });
 
-test("[news] ilk heading basligi tekrarliyorsa render disi (cift baslik fix)", () => {
-  // Yazar basligi bir de heading blogu olarak eklemis; noktalama/bosluk farki olsa
-  // bile (normalize) ilk heading cikarilir, govde metni kalir.
+test("[news] ilk heading basligi tekrarliyorsa bicimi H1'e tasinir (cift baslik fix)", () => {
+  // Yazar basligi bir de heading blogu olarak eklemis ve BICIMLENDIRMIS.
+  // Beklenen: govdede tekrar YOK, bicim (font/boyut) sayfadaki H1'e tasinir.
   const body = JSON.stringify([
-    { type: "heading", props: { level: "h2", style: {}, html: "My Great Title, Here." } },
+    { type: "heading", props: { level: "h2", style: {},
+      html: '<span style="font-size:18px;font-family:Georgia">My Great Title, Here.</span>' } },
     { type: "text", props: { style: {}, html: "Govde metni burada." } },
   ]);
   const { html } = renderPost({
     slug: "cift-baslik", data: { title: "My Great Title,Here.", date: "2026-03-01", editor: "blocks" }, body,
   }, ASSETS.news);
-  assert.ok(!/<h2 class="xb-heading"[^>]*>My Great Title/.test(html),
-    "tekrarlayan heading render edilmemeli");
+  assert.ok(!/<h2 class="xb-heading"[^>]*>(?:<span[^>]*>)?My Great Title/.test(html),
+    "tekrarlayan heading govdede render edilmemeli");
+  // H1 artik bicimli: font-size/font-family H1'in icine girdi.
+  assert.match(html, /<h1 class="entry-title"[^>]*>\s*<span style="font-size:18px;font-family:georgia">My Great Title, Here\.<\/span>/);
   assert.match(html, /Govde metni burada\./);
+  // SEO duz metin kalir (bicim <title>/og'a sizmaz).
+  assert.ok(!/<title>[^<]*<span/.test(html), "<title> duz metin olmali");
 
   // Baslikla ESLESMEYEN ilk heading korunur.
   const body2 = JSON.stringify([
@@ -228,6 +233,19 @@ test("[news] ilk heading basligi tekrarliyorsa render disi (cift baslik fix)", (
     slug: "ciftd2", data: { title: "Asil Baslik", date: "2026-03-01", editor: "blocks" }, body: body2,
   }, ASSETS.news);
   assert.match(r2.html, /<h2 class="xb-heading"[^>]*>Baska Baslik<\/h2>/);
+});
+
+test("[news] Title blogu: bicim H1'e tasinir, baslik tek kalir", () => {
+  const body = JSON.stringify([
+    { type: "title", props: { level: "h1", style: {},
+      html: '<span style="font-size:40px;color:#004165">Benim Basligim</span>' } },
+    { type: "text", props: { style: {}, html: "Govde." } },
+  ]);
+  const { html } = renderPost({
+    slug: "title-blok", data: { title: "Benim Basligim", date: "2026-03-01", editor: "blocks" }, body,
+  }, ASSETS.news);
+  assert.match(html, /<h1 class="entry-title"[^>]*>\s*<span style="font-size:40px;color:#004165">Benim Basligim<\/span>/);
+  assert.ok(!/xb-heading[^>]*>(?:<span[^>]*>)?Benim Basligim/.test(html), "govdede tekrar olmamali");
 });
 
 test("[news] gecersiz blok JSON hata verir", () => {

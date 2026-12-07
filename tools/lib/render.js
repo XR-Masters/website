@@ -4,7 +4,7 @@
 import { escapeHtml, renderMarkdown, toPlainText } from "./sanitize.js";
 import { assertSafeSlug } from "./slug.js";
 import { getType, underType } from "./content-types.js";
-import { renderBlocks, pageCss, firstImageSrc, firstVideoThumb, videoThumb, firstText, dropTitleHeading } from "./blocks.js";
+import { renderBlocks, pageCss, firstImageSrc, firstVideoThumb, videoThumb, firstText, takeTitleHeading } from "./blocks.js";
 import { firstSentences } from "./richtext.js";
 
 export const SITE_URL = "https://www.xr-masters.com";
@@ -183,12 +183,19 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
   // GUVENLI renderer'dan gecer ve gercek sablona gomulur (site ile 1:1).
   let contentHtml;
   let blocks = [];
+  // Sayfadaki H1: varsayilan duz (escape) baslik; govdedeki ilk heading basligi
+  // tekrarliyorsa onun BICIMLI hali (asagida) gecer. <title>/og/JSON-LD her zaman
+  // duz metin basligi kullanir (SEO bozulmaz).
+  let titleHtml = escapeHtml(title);
   if (data.editor === "blocks") {
     let parsed;
     try { parsed = JSON.parse(body); } catch { throw new Error(`${slug}: blocks are not valid JSON`); }
     blocks = Array.isArray(parsed) ? parsed : (parsed && parsed.blocks) || [];
-    // Govdedeki ilk heading basligi tekrarliyorsa cikar (cift baslik onlenir).
-    blocks = dropTitleHeading(blocks, data.title);
+    // Govdedeki ilk heading basligi tekrarliyorsa: govdeden cikar, bicimini
+    // (font/renk/boyut) BASLIK yuvasina tasi -> cift baslik yok, baslik bicimlenebilir.
+    const t = takeTitleHeading(blocks, data.title);
+    blocks = t.blocks;
+    if (t.titleHtml) titleHtml = t.titleHtml;
     // Kapak (thumbnail) yoksa govdedeki ILK fotografa dus: haber karti + og:image
     // onu kullanir. Ayri thumbnail yuklendiyse ona dokunmayiz.
     if (!cover) cover = firstImageSrc(blocks);
@@ -243,7 +250,7 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     JSONLD: jsonLdSafe(jsonld),
     BODY_CLASS: escapeHtml(subSlug(meta.bodyClassRaw)),
     POST_ID: String(postId),
-    ENTRY_TITLE: escapeHtml(title),
+    ENTRY_TITLE: titleHtml,
     ENTRY_CONTENT: contentHtml,
     POST_TITLE_URLENC: encodeURIComponent(title + TITLE_SUFFIX),
     PERMALINK: url,

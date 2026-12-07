@@ -878,7 +878,8 @@ function updateSlugPrev() {
 // Form -> post nesnesi (govde = bloklar JSON, editor: blocks).
 // Baslik alani bossa ilk baslik (yoksa ilk metin) blogundan turet.
 function firstBlockText() {
-  const pick = page.blocks.find((b) => b.type === "heading" && (b.props.html || b.props.text))
+  const pick = page.blocks.find((b) => (b.type === "title" || b.type === "heading")
+      && (b.props.html || b.props.text))
     || page.blocks.find((b) => b.props && (b.props.html || b.props.text));
   if (!pick) return "";
   return (pick.props.html ? richToText(pick.props.html) : String(pick.props.text || "")).trim();

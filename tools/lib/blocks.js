@@ -98,19 +98,27 @@ export function firstText(blocks) {
 }
 
 // Govdenin ILK blogu, post basligini (neredeyse) birebir tekrarlayan bir heading
-// ise onu render DISI birak: sablon basligi zaten H1 olarak basiyor, yoksa sayfada
-// baslik IKI kez cikar (yaygin yazar hatasi -- yazar basligi bir de heading blogu
-// olarak ekliyor). Yalnizca ILK blok ve yalnizca baslikla eslesirse.
+// ise: onu govdeden CIKAR ve bicimli HTML'ini dondur. Cagiran taraf bunu sablonun
+// BASLIK (H1) yuvasina basar. Boylece (a) baslik iki kez cikmaz, (b) yazar bu
+// heading blogunu panelde bicimlendirerek BASLIGIN fontunu/rengini/boyutunu
+// degistirebilir (sablondaki H1 duz metindi, hic stil almiyordu).
+// Yalnizca ILK blok ve yalnizca baslikla eslesirse devreye girer.
 function normTitle(s) { return String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
-export function dropTitleHeading(blocks, title) {
+export function takeTitleHeading(blocks, title) {
   const list = Array.isArray(blocks) ? blocks : [];
   const first = list[0];
-  if (first && first.type === "heading") {
+  if (first && (first.type === "title" || first.type === "heading")) {
     const p = first.props || {};
-    const text = richToText(p.html != null && p.html !== "" ? p.html : (p.text ?? ""));
-    if (normTitle(text) && normTitle(text) === normTitle(title)) return list.slice(1);
+    const raw = p.html != null && p.html !== "" ? p.html : null;
+    const text = richToText(raw != null ? raw : (p.text ?? ""));
+    if (normTitle(text) && normTitle(text) === normTitle(title)) {
+      // Baslik yuvasina SATIR-ICI (inlineOnly) temizlenmis HTML girer: p/h2/li gibi
+      // blok etiketleri H1 icine girmez, stiller beyaz listeden gecer (F4).
+      const html = raw != null ? sanitizeRich(raw, { inlineOnly: true }) : esc(text);
+      return { blocks: list.slice(1), titleHtml: html };
+    }
   }
-  return list;
+  return { blocks: list, titleHtml: null };
 }
 
 // ---------- kucuk, guvenli satir-ici bicimlendirme ----------
@@ -237,6 +245,16 @@ export const CATEGORIES = [
 ];
 
 export const TYPES = {
+  // Sayfa basligi: govdenin EN BASINA konur ve metni post basligiyla ayni olursa
+  // sablonun H1'ine (entry-title) tasinir -> baslik tek cikar ve BICIMI (font,
+  // boyut, renk) buradan degistirilebilir. Render yolu heading ile ayni.
+  title: {
+    label: "Title", cat: "text", icon: "T", inlineEdit: "text",
+    fields: [
+      { k: "text", type: "text", label: "Title text", def: "Page title" },
+      { k: "level", type: "select", label: "Level", opts: ["h1", "h2"], def: "h1" },
+    ],
+  },
   heading: {
     label: "Heading", cat: "text", icon: "H", inlineEdit: "text",
     fields: [
@@ -379,8 +397,11 @@ export function renderBlock(block, ctx) {
   const vis = visibilityClass(style);
 
   switch (type) {
+    // title: ayri palet ogesi, AYNI render (varsayilan seviye h1).
+    case "title":
     case "heading": {
-      const lvl = ["h1", "h2", "h3", "h4"].includes(p.level) ? p.level : "h2";
+      const dfl = type === "title" ? "h1" : "h2";
+      const lvl = ["h1", "h2", "h3", "h4"].includes(p.level) ? p.level : dfl;
       return `<${lvl} class="xb-heading${vis}"${sa}>${rich(p, true)}</${lvl}>`;
     }
     case "text":
