@@ -129,11 +129,15 @@ export function teaserBlockText(blocks) {
 // heading blogunu panelde bicimlendirerek BASLIGIN fontunu/rengini/boyutunu
 // degistirebilir (sablondaki H1 duz metindi, hic stil almiyordu).
 // Yalnizca ILK blok ve yalnizca baslikla eslesirse devreye girer.
+// title/heading'in yaninda TEXT de kabul edilir: yazarlar basligi sik sik normal
+// metin blogunda (buyutulmus/kalin span'larla) yaziyor -> o da baslik sayilir,
+// yoksa sayfada baslik IKI kez cikiyordu (sablon H1 + govdedeki metin blogu).
+const TITLE_CANDIDATES = new Set(["title", "heading", "text"]);
 function normTitle(s) { return String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
 export function takeTitleHeading(blocks, title) {
   const list = Array.isArray(blocks) ? blocks : [];
   const first = list[0];
-  if (first && (first.type === "title" || first.type === "heading")) {
+  if (first && TITLE_CANDIDATES.has(first.type)) {
     const p = first.props || {};
     const raw = p.html != null && p.html !== "" ? p.html : null;
     const text = richToText(raw != null ? raw : (p.text ?? ""));

@@ -313,6 +313,23 @@ test("[news] doldurulmamis bloklar yayinda atlanir (sablon artiklari)", () => {
   }, ASSETS.news), /empty/i);
 });
 
+test("[news] basligi TEXT blogunda yazan post: cift baslik cikmaz (Teos vakasi)", () => {
+  // Gercek vaka: ilk blok title/heading DEGIL, ic ice span+strong'lu TEXT blogu.
+  const body = JSON.stringify([
+    { type: "text", props: { style: {},
+      html: '<span style="font-family:roboto"><strong><span style="font-size:25px">Teos Baslik</span></strong></span>' } },
+    { type: "text", props: { style: {}, html: "Govde metni." } },
+  ]);
+  const { html } = renderPost({
+    slug: "teos", data: { title: "Teos Baslik", date: "2026-03-01", editor: "blocks" }, body,
+  }, ASSETS.news);
+  // Baslik SADECE H1'de, bicimi korunmus halde.
+  assert.match(html, /<h1 class="entry-title"[^>]*>\s*<span[^>]*><strong><span style="font-size:25px">Teos Baslik<\/span>/);
+  assert.ok(!/<div class="xb-text"[^>]*>(?:<span[^>]*>|<strong>)*Teos Baslik/.test(html),
+    "govdede tekrar basilmamali");
+  assert.match(html, /Govde metni\./);
+});
+
 test("[news] gecersiz blok JSON hata verir", () => {
   assert.throws(() => renderPost(
     { slug: "x", data: { title: "a", date: "2026-03-01", editor: "blocks" }, body: "{bozuk" },
