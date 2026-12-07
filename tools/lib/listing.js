@@ -220,11 +220,11 @@ export function renderProjectCard(post) {
 function ensureProjectCss(html) {
   if (html.includes(PROJ_CSS_MARK)) return html;
   const css = `${PROJ_CSS_MARK}<style>`
-    + `.xrm-proj{display:flex;flex-direction:column;background:#fff;`
-    + `border:1px solid #B0B0B0;overflow:hidden;}`
+    // News kartlari gibi CERCEVESIZ: ne border ne arka plan kutusu.
+    + `.xrm-proj{display:flex;flex-direction:column;background:transparent;border:0;}`
     + `.xrm-proj-media{display:block;}`
     + `.xrm-proj-media img{width:100%;height:230px;object-fit:cover;display:block;}`
-    + `.xrm-proj-body{padding:18px 20px 22px;}`
+    + `.xrm-proj-body{padding:14px 0 22px;}`
     + `.xrm-proj-title{margin:0 0 8px;font-size:21px;line-height:1.25;}`
     + `.xrm-proj-title a{color:#004165;text-decoration:none;}`
     + `.xrm-proj-title a:hover{color:#0068A3;}`
