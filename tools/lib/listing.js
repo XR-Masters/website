@@ -156,33 +156,38 @@ export function removeCard(html, slug) {
 // hepsi acilinca gizlenir. EAEL'in AJAX butonu kaldirilir (artik ise yaramaz).
 const LM_MARK = "<!--xrm-lm-->";
 
+// Kendi client-side "Load More" butonumuzun markup'i (hem news hem projects).
+const LM_BUTTON = `<div class="eael-load-more-button-wrap xrm-lm-wrap">`
+  + `<button type="button" class="xrm-load-more">Load More</button></div>`;
+
+// CSS + JS bir kez (isaretli -> idempotent). `itemSelector` hangi kartlarin
+// kademeli acilacagini soyler: news'te .eael-grid-post, projects'te .xrm-proj.
+function injectLoadMoreAssets(html, pageSize, itemSelector) {
+  if (html.includes(LM_MARK)) return html;
+  const block = `${LM_MARK}<style>`
+    + `.xrm-lm-hidden{display:none!important}`
+    + `.xrm-lm-wrap{text-align:center;margin:28px 0}`
+    + `.xrm-load-more{background:#004165;color:#fff;border:0;border-radius:6px;`
+    + `padding:12px 30px;font-size:15px;font-weight:600;cursor:pointer}`
+    + `.xrm-load-more:hover{opacity:.9}`
+    + `</style><script>(function(){`
+    + `var STEP=${pageSize};`
+    + `var btn=document.querySelector(".xrm-load-more");if(!btn)return;`
+    + `function left(){return document.querySelectorAll("${itemSelector}.xrm-lm-hidden");}`
+    + `function sync(){if(left().length===0)btn.style.display="none";}`
+    + `btn.addEventListener("click",function(){`
+    + `var h=left();for(var i=0;i<STEP&&i<h.length;i++)h[i].classList.remove("xrm-lm-hidden");`
+    + `sync();});sync();})();</script>`;
+  return html.includes("</body>") ? html.replace("</body>", block + "</body>") : html + block;
+}
+
 function injectLoadMore(html, pageSize) {
-  // 1) EAEL'in AJAX butonunu kendi client-side butonumuzla degistir (idempotent).
+  // EAEL'in AJAX butonunu kendi client-side butonumuzla degistir (idempotent).
   if (!html.includes('class="xrm-load-more"')) {
     const wrapRe = /<div class="eael-load-more-button-wrap">[\s\S]*?<\/div>/;
-    const btn = `<div class="eael-load-more-button-wrap xrm-lm-wrap">`
-      + `<button type="button" class="xrm-load-more">Load More</button></div>`;
-    if (wrapRe.test(html)) html = html.replace(wrapRe, btn);
+    if (wrapRe.test(html)) html = html.replace(wrapRe, LM_BUTTON);
   }
-  // 2) CSS + JS bir kez. Gizli kartlari kademeli ac, bitince butonu gizle.
-  if (!html.includes(LM_MARK)) {
-    const block = `${LM_MARK}<style>`
-      + `.xrm-lm-hidden{display:none!important}`
-      + `.xrm-lm-wrap{text-align:center;margin:28px 0}`
-      + `.xrm-load-more{background:#004165;color:#fff;border:0;border-radius:6px;`
-      + `padding:12px 30px;font-size:15px;font-weight:600;cursor:pointer}`
-      + `.xrm-load-more:hover{opacity:.9}`
-      + `</style><script>(function(){`
-      + `var STEP=${pageSize};`
-      + `var btn=document.querySelector(".xrm-load-more");if(!btn)return;`
-      + `function left(){return document.querySelectorAll(".eael-grid-post.xrm-lm-hidden");}`
-      + `function sync(){if(left().length===0)btn.style.display="none";}`
-      + `btn.addEventListener("click",function(){`
-      + `var h=left();for(var i=0;i<STEP&&i<h.length;i++)h[i].classList.remove("xrm-lm-hidden");`
-      + `sync();});sync();})();</script>`;
-    html = html.includes("</body>") ? html.replace("</body>", block + "</body>") : html + block;
-  }
-  return html;
+  return injectLoadMoreAssets(html, pageSize, ".eael-grid-post");
 }
 
 // --- /projects/ gridi: TUM projeler tek tip kart, 2 YAN YANA ---
@@ -236,14 +241,33 @@ function ensureProjectCss(html) {
   return html.includes("</head>") ? html.replace("</head>", css + "</head>") : css + html;
 }
 
-export function rebuildProjectsGrid(html, projects) {
+// Sayfada ilk anda kac proje gorunur. Eski sayfa da 24'luk sayfalara boluyordu
+// (Elementor loop grid, data-max-page=3); o hissi koruruz.
+export const PROJECT_PAGE_SIZE = 24;
+
+// Elementor'un AJAX "Load More" bolgesi: spinner + anchor + buton + mesaj.
+// Statik sitede bu AJAX calismaz (eski sayfada kalan 28 proje erisilemiyordu),
+// bu yuzden TUM bolge kendi client-side butonumuzla degistirilir.
+const PROJ_LM_REGION =
+  /<span class="e-load-more-spinner">[\s\S]*?<div class="e-load-more-message"><\/div>/;
+
+export function rebuildProjectsGrid(html, projects, { pageSize = PROJECT_PAGE_SIZE } = {}) {
   const open = LOOP_OPEN.exec(html);
   if (!open) return html;                          // loop grid yoksa dokunma
   const start = open.index + open[0].length;
   const end = matchingDivEnd(html, start);
   if (end === -1) return html;
-  const cards = projects.map(renderProjectCard).join("");
+  // pageSize sonrasi gizli baslar; Load More kademeli acar.
+  const cards = projects.map((p, i) => {
+    const c = renderProjectCard(p);
+    return i < pageSize ? c : c.replace('class="xrm-proj ', 'class="xrm-proj xrm-lm-hidden ');
+  }).join("");
   html = html.slice(0, start) + "\n" + cards + "\n" + html.slice(end);
+  // Elementor'un AJAX butonunu kendi butonumuzla degistir (idempotent).
+  if (!html.includes('class="xrm-load-more"') && PROJ_LM_REGION.test(html)) {
+    html = html.replace(PROJ_LM_REGION, LM_BUTTON);
+  }
+  html = injectLoadMoreAssets(html, pageSize, ".xrm-proj");
   // Desktop'ta 2 kolon: yalniz loop-grid widget'inin kolon sinifini degistir.
   html = html.replace(
     /(<div class="elementor-element elementor-element-\w+ )elementor-grid-1( [^"]*elementor-widget-loop-grid")/,
@@ -251,8 +275,9 @@ export function rebuildProjectsGrid(html, projects) {
   return ensureProjectCss(html);
 }
 
+// Gizli kartlarda sinif "xrm-proj xrm-lm-hidden e-loop-item" olur -> prefix'e bak.
 export function countProjectCards(html) {
-  return (html.match(/<div class="xrm-proj e-loop-item"/g) || []).length;
+  return (html.match(/<div class="xrm-proj[ "]/g) || []).length;
 }
 
 export function rebuildNewsGrid(html, news, { pageSize = GRID_SIZE } = {}) {

@@ -11,7 +11,13 @@ const projPage = (...items) =>
   `<head></head><div class="elementor-element elementor-element-5e4273df elementor-grid-1 `
   + `elementor-grid-tablet-2 elementor-widget elementor-widget-loop-grid" data-id="5e4273df">`
   + `<div class="elementor-loop-container elementor-grid" role="list">${items.join("")}</div>`
-  + `</div>`;
+  // Elementor'un AJAX load-more bolgesi (statikte calismaz, degistirilir)
+  + `<span class="e-load-more-spinner"><svg></svg></span>`
+  + `<div class="e-load-more-anchor" data-page="1" data-max-page="3"></div>`
+  + `<div class="e-loop__load-more elementor-button-wrapper">`
+  + `<a class="elementor-button" role="button">Load More</a></div>`
+  + `<div class="e-load-more-message"></div>`
+  + `</div><body></body>`;
 
 const oldLoopItem = (slug) =>
   `<div data-elementor-type="loop-item" class="elementor e-loop-item">`
@@ -43,6 +49,24 @@ test("renderProjectCard: XSS kacirilir, kapak yolu kok-mutlak olur", () => {
   assert.ok(!c.includes("<script>"), "baslik kacirilmali");
   assert.match(c, /src="\/assets\/blog\/x\.webp"/);
   assert.match(c, /a &amp; b/);
+});
+
+test("rebuildProjectsGrid: ilk pageSize gorunur, kalani Load More ile acilir", () => {
+  const many = Array.from({ length: 5 }, (_, i) => ({
+    slug: `p${i}`, title: `P${i}`, teaser: "t", url: `/xperiences/p${i}/`,
+  }));
+  const html = rebuildProjectsGrid(projPage(oldLoopItem("x")), many, { pageSize: 2 });
+  assert.equal(countProjectCards(html), 5, "tum projeler sayfada");
+  // Yalniz KART siniflarini say (CSS kurali ve JS'teki gecisler degil).
+  assert.equal((html.match(/<div class="xrm-proj xrm-lm-hidden/g) || []).length, 3,
+    "ilk 2 gorunur, kalan 3 gizli");
+  // Elementor'un AJAX bolgesi (spinner/anchor/mesaj) kendi butonumuzla degisti.
+  assert.ok(!html.includes("e-load-more-anchor"), "AJAX capasi kalkmali");
+  assert.ok(!html.includes("e-load-more-spinner"), "spinner kalkmali");
+  assert.match(html, /class="xrm-load-more"/, "kendi butonumuz eklenmeli");
+  assert.match(html, /querySelectorAll\("\.xrm-proj\.xrm-lm-hidden"\)/, "JS proje kartlarini acmali");
+  // Tekrar calismak degistirmemeli.
+  assert.equal(rebuildProjectsGrid(html, many, { pageSize: 2 }), html, "idempotent");
 });
 
 test("rebuildProjectsGrid: loop container yoksa sayfaya dokunmaz", () => {
