@@ -89,11 +89,30 @@ export function buildLegacyIndex(dir = POSTS_DIR, { marker = DEFAULT_MARKER } = 
 // "published" tam yayin damgasidir (panel postunda ISO zaman); "date" sadece
 // GUN. Ayni gun birden fazla featured/media/post olunca damga ile dogru
 // "en yeni ustte" (stack) sirasi cikar; damgasiz legacy postlar gune gore.
+// Sira: (1) GUN -> `date` alanindan (yazarin panelden degistirdigi deger),
+// (2) ayni gun icinde `published` tam damgasi (yoksa date'in saati),
+// (3) slug.
+//
+// Onemli: eskiden birincil anahtar `published || date` idi. `published` ilk
+// yayinda konup DUZENLEMEDE KORUNDUGU icin panelden tarihi degistirmek sirayi
+// HIC degistirmiyordu (10/11/12 tarihli postlardan birini 13 yapinca yine ayni
+// yerde kaliyordu). Artik gun daima `date`'ten gelir -> tarih degisince post
+// sirada hak ettigi yere tasinir; `published` yalniz AYNI GUN icinde ayirir.
+function dayOf(p) {
+  const raw = String(p.date || p.published || "");
+  const t = Date.parse(raw.slice(0, 10));         // gun hassasiyeti
+  return Number.isNaN(t) ? -Infinity : t;
+}
+function stampOf(p) {
+  const t = Date.parse(p.published || p.date || "");
+  return Number.isNaN(t) ? -Infinity : t;
+}
 export function sortByDateDesc(posts) {
-  const stamp = (p) => Date.parse(p.published || p.date || "") || -Infinity;
   return [...posts].sort((a, b) => {
-    const ta = stamp(a), tb = stamp(b);
-    if (tb !== ta) return tb - ta;
+    const da = dayOf(a), db = dayOf(b);
+    if (db !== da) return db - da;
+    const sa = stampOf(a), sb = stampOf(b);
+    if (sb !== sa) return sb - sa;
     return a.slug.localeCompare(b.slug);
   });
 }

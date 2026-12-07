@@ -109,6 +109,34 @@ test("sortByDateDesc: published'li panel postu, damgasiz legacy'nin ustunde (ayn
   assert.equal(sorted[0].slug, "panel", "damgali olan daha yeni sayilir");
 });
 
+test("sortByDateDesc: tarih degisince sira degisir (published sabit kalsa bile)", () => {
+  // Gercek vaka: 3 post 10/11/12 tarihli. 1. postun tarihi 13 yapilinca listede
+  // en uste gelmeli (eskiden published birincil anahtar oldugu icin KALIYORDU).
+  const mk = (slug, date, published) => ({ slug, date, published });
+  const before = sortByDateDesc([
+    mk("p1", "2026-12-10", "2026-12-10T09:00:00Z"),
+    mk("p2", "2026-12-11", "2026-12-11T09:00:00Z"),
+    mk("p3", "2026-12-12", "2026-12-12T09:00:00Z"),
+  ]);
+  assert.deepEqual(before.map((p) => p.slug), ["p3", "p2", "p1"]);
+
+  // p1'in TARIHI 13 oldu; published ilk yayin damgasi olarak AYNI kaldi.
+  const after = sortByDateDesc([
+    mk("p1", "2026-12-13", "2026-12-10T09:00:00Z"),
+    mk("p2", "2026-12-11", "2026-12-11T09:00:00Z"),
+    mk("p3", "2026-12-12", "2026-12-12T09:00:00Z"),
+  ]);
+  assert.deepEqual(after.map((p) => p.slug), ["p1", "p3", "p2"], "p1 en uste gelmeli");
+
+  // Geriye almak da calisir: p1'i 09 yapinca en alta iner.
+  const back = sortByDateDesc([
+    mk("p1", "2026-12-09", "2026-12-10T09:00:00Z"),
+    mk("p2", "2026-12-11", "2026-12-11T09:00:00Z"),
+    mk("p3", "2026-12-12", "2026-12-12T09:00:00Z"),
+  ]);
+  assert.deepEqual(back.map((p) => p.slug), ["p3", "p2", "p1"], "p1 en alta inmeli");
+});
+
 test("sortByDateDesc: girdiyi degistirmez", () => {
   const input = [
     { slug: "a", date: "2014-01-01T00:00:00+00:00" },
