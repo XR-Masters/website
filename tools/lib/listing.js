@@ -157,27 +157,62 @@ export function removeCard(html, slug) {
 const LM_MARK = "<!--xrm-lm-->";
 
 // Kendi client-side "Load More" butonumuzun markup'i (hem news hem projects).
+//
+// DIKKAT (gercek tarayici testiyle bulundu): sayfadaki WP Rocket "Delay
+// JavaScript" scripti hem EventTarget.addEventListener'i sarmaliyor (click
+// dinleyicilerini kuyruga aliyor) hem de INLINE onclick'i soküp
+// onclick="return false" + data-rocket-onclick'e tasiyor. Statik export'ta
+// Rocket'in yukleyicisi 404 verdigi icin ikisi de geri yuklenmiyordu -> buton
+// olu kaliyordu. Cozum: butona HTML'de handler KOYMA; calisma zamaninda
+// onclick PROPERTY'si atanir (Rocket oraya dokunmuyor).
 const LM_BUTTON = `<div class="eael-load-more-button-wrap xrm-lm-wrap">`
   + `<button type="button" class="xrm-load-more">Load More</button></div>`;
 
 // CSS + JS bir kez (isaretli -> idempotent). `itemSelector` hangi kartlarin
 // kademeli acilacagini soyler: news'te .eael-grid-post, projects'te .xrm-proj.
+const LM_END = "<!--/xrm-lm-->";
+
+// Onceki build'in blogunu her zaman SILER, sonra guncelini koyar: boylece eski
+// (bozuk addEventListener'li) blok tasiyan sayfalar kendiliginden duzelir ve
+// tekrar build byte-ayni sonuc verir. Tum bosluk isaret bolgesinin ICINDE.
+function stripLm(html) {
+  const a = html.indexOf(LM_MARK);
+  if (a === -1) return html;
+  const b = html.indexOf(LM_END, a);
+  if (b === -1) return html;
+  return html.slice(0, a) + html.slice(b + LM_END.length);
+}
+
 function injectLoadMoreAssets(html, pageSize, itemSelector) {
-  if (html.includes(LM_MARK)) return html;
+  html = stripLm(html);
+  // Onceki build'lerden kalan butonlari normalize et (Rocket'in soktugu
+  // onclick="return false" / data-rocket-onclick kalintilarini da temizler).
+  html = html.replace(/<button type="button" class="xrm-load-more"[^>]*>/g,
+    '<button type="button" class="xrm-load-more">');
   const block = `${LM_MARK}<style>`
     + `.xrm-lm-hidden{display:none!important}`
     + `.xrm-lm-wrap{text-align:center;margin:28px 0}`
     + `.xrm-load-more{background:#004165;color:#fff;border:0;border-radius:6px;`
     + `padding:12px 30px;font-size:15px;font-weight:600;cursor:pointer}`
     + `.xrm-load-more:hover{opacity:.9}`
-    + `</style><script>(function(){`
-    + `var STEP=${pageSize};`
-    + `var btn=document.querySelector(".xrm-load-more");if(!btn)return;`
-    + `function left(){return document.querySelectorAll("${itemSelector}.xrm-lm-hidden");}`
-    + `function sync(){if(left().length===0)btn.style.display="none";}`
-    + `btn.addEventListener("click",function(){`
-    + `var h=left();for(var i=0;i<STEP&&i<h.length;i++)h[i].classList.remove("xrm-lm-hidden");`
-    + `sync();});sync();})();</script>`;
+    + `</style><script>`
+    + `function xrmLmLeft(){return document.querySelectorAll("${itemSelector}.xrm-lm-hidden");}`
+    + `function xrmLoadMore(btn){`
+    + `var h=xrmLmLeft();for(var i=0;i<${pageSize}&&i<h.length;i++)h[i].classList.remove("xrm-lm-hidden");`
+    + `if(xrmLmLeft().length===0&&btn)btn.style.display="none";}`
+    // Rocket'in "delay JS" katmani addEventListener'i, inline onclick'i VE onclick
+    // property'sini kuyruga aliyor; kuyrugu ancak kullanici etkilesiminde
+    // bosaltiyor -> kullanicinin ILK tiklamasi yutuluyordu ("buton calismiyor").
+    // Cozum: sayfa yuklenirken Rocket'in bekledigi etkilesim olaylarini kendimiz
+    // tetikleyip kuyrugu HEMEN bosalttiriyoruz, sonra handler'i bagliyoruz.
+    + `(function(){`
+    + `try{["mousedown","mousemove","keydown","touchstart","wheel"].forEach(function(t){`
+    + `window.dispatchEvent(new Event(t,{bubbles:true}));`
+    + `document.dispatchEvent(new Event(t,{bubbles:true}));});}catch(e){}`
+    + `var b=document.querySelector(".xrm-load-more");if(!b)return;`
+    + `b.onclick=function(){xrmLoadMore(b);return false;};`
+    + `if(xrmLmLeft().length===0)b.style.display="none";})();`
+    + `</script>${LM_END}`;
   return html.includes("</body>") ? html.replace("</body>", block + "</body>") : html + block;
 }
 

@@ -69,6 +69,33 @@ test("rebuildProjectsGrid: ilk pageSize gorunur, kalani Load More ile acilir", (
   assert.equal(rebuildProjectsGrid(html, many, { pageSize: 2 }), html, "idempotent");
 });
 
+// Load More baglamasi: sayfadaki WP Rocket "delay JS" katmani addEventListener'i,
+// inline onclick'i ve onclick property'sini kuyruga aliyor; kuyrugu ancak
+// kullanici etkilesiminde bosaltiyordu -> ILK tiklama yutuluyordu. Bu yuzden
+// (a) addEventListener KULLANILMAZ, (b) acilista Rocket'in bekledigi olaylar
+// tetiklenir, (c) handler onclick property'si ile baglanir.
+test("Load More: addEventListener yok, Rocket kuyrugu acilista bosaltilir", () => {
+  const html = rebuildProjectsGrid(projPage(), [
+    { slug: "a", title: "A", url: "/xperiences/a/" },
+    { slug: "b", title: "B", url: "/xperiences/b/" },
+  ], { pageSize: 1 });
+  assert.ok(!html.includes("addEventListener"), "addEventListener kullanilmamali (Rocket sarmaliyor)");
+  assert.match(html, /b\.onclick=function\(\)/, "onclick property ile baglanmali");
+  assert.match(html, /\["mousedown","mousemove","keydown","touchstart","wheel"\]/,
+    "Rocket'in bekledigi olaylar acilista tetiklenmeli");
+  assert.match(html, /dispatchEvent\(new Event\(t/, "olaylar dispatch edilmeli");
+  assert.ok(!/<button[^>]*onclick="/.test(html), "HTML'de inline onclick olmamali (Rocket soküyor)");
+});
+
+test("Load More: onceki build'in blogu silinip guncel konur (kendini onarir)", () => {
+  // Eski/bozuk blok tasiyan sayfa: strip + yeniden ekleme ile duzelir ve
+  // tekrar build byte-ayni sonuc verir.
+  const once = rebuildProjectsGrid(projPage(), [{ slug: "a", title: "A", url: "/xperiences/a/" }]);
+  const twice = rebuildProjectsGrid(once, [{ slug: "a", title: "A", url: "/xperiences/a/" }]);
+  assert.equal(twice, once, "tekrar build fark uretmemeli");
+  assert.equal((once.match(/<!--xrm-lm-->/g) || []).length, 1, "blok bir kez durmali");
+});
+
 test("rebuildProjectsGrid: loop container yoksa sayfaya dokunmaz", () => {
   const plain = "<head></head><div>baska sayfa</div>";
   assert.equal(rebuildProjectsGrid(plain, [{ slug: "a", title: "A" }]), plain);
@@ -223,7 +250,8 @@ test("rebuildNewsGrid: tum kartlar basilir, ilk GRID_SIZE gorunur kalani gizli",
   assert.ok(!out.includes('eael-load-more-button"'), "olu EAEL AJAX butonu kalmamali");
   assert.ok(!out.includes("admin-ajax-stuff"), "EAEL data-args silinmeli");
   assert.match(out, /elementor-post/, "gridden sonraki footer article KORUNMALI");
-  assert.ok(out.includes("STEP=" + GRID_SIZE), "load-more script pageSize ile");
+  assert.ok(out.includes(`i<${GRID_SIZE}&&`), "load-more script pageSize ile");
+  assert.match(out, /querySelectorAll\("\.eael-grid-post\.xrm-lm-hidden"\)/, "news kartlarini acmali");
 });
 
 test("rebuildNewsGrid: pageSize altinda gizli kart/buton olmaz", () => {
