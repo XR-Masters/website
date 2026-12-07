@@ -594,13 +594,28 @@ export function pageCss({ editor = false } = {}) {
     : "";
   return `${editBorders}
 .xb-page{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;color:#2b2f31;line-height:1.7;font-size:17px;}
+/* BLOK ARASI BOSLUK -- TEK STANDART (10px). Daha once ucu uc uste biniyordu:
+   blogun kendi 10px'i + basligin 24px ust bosluk + blok ICINDEKI <p>/<ul> icin
+   kuralimiz olmadigi icin WordPress TEMASININ p margin'i (~25px). Sonuc cok
+   acik araliklardi. Artik govde icindeki p/ul/ol da ayni 10px'i kullanir
+   (bizim <style> icerigin icinde, tema CSS'inden SONRA geldigi icin kazanir).
+   Daha fazla bosluk isteyen blok: Advanced sekmesindeki Margin top/bottom. */
 .xb-page>*{margin:0 0 10px;padding:2px 16px;}
 .xb-page>.xb-cols{border:0;padding:0;}
 .xb-col>*{padding:14px 16px;}
 .xb-page>*:first-child{margin-top:0;}
-.xb-page a:not(.xb-button):not(.xb-post){color:#0068A3;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px;}
-.xb-page a:not(.xb-button):not(.xb-post):hover{color:#004165;}
-.xb-heading{font-weight:700;line-height:1.18;color:#004165;margin:24px 0 10px;letter-spacing:-.01em;}
+.xb-page p,.xb-page ul,.xb-page ol{margin:0 0 10px;}
+.xb-page p:last-child,.xb-page ul:last-child,.xb-page ol:last-child{margin-bottom:0;}
+/* LINKLER HER ZAMAN MAVI. Word'den yapistirilan icerikte link metni genelde
+   kendi INLINE rengi olan bir <span> icinde geliyor (orn. koyu gri) ve linkin
+   rengini eziyordu -> link duz metin gibi gorunuyordu. Inline style'i yalnizca
+   !important gecebilir; bu yuzden link ve ICINDEKI tum ogeler zorla mavi. */
+.xb-page a:not(.xb-button):not(.xb-post),
+.xb-page a:not(.xb-button):not(.xb-post) *{color:#0068A3!important;}
+.xb-page a:not(.xb-button):not(.xb-post){text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px;}
+.xb-page a:not(.xb-button):not(.xb-post):hover,
+.xb-page a:not(.xb-button):not(.xb-post):hover *{color:#004165!important;}
+.xb-heading{font-weight:700;line-height:1.18;color:#004165;margin:16px 0 6px;letter-spacing:-.01em;}
 .xb-heading:first-child{margin-top:0;}
 h1.xb-heading{font-size:38px;letter-spacing:-.02em;}
 h2.xb-heading{font-size:28px;}
@@ -612,11 +627,12 @@ h4.xb-heading{font-size:17px;letter-spacing:0;}
    :not(.xb-heading) ile Heading blogunun kendi kurallari ezilmez; yazarin
    satir-ici (inline) stili her zaman bunlari gecer. */
 .xb-page h2:not(.xb-heading),.xb-page h3:not(.xb-heading),.xb-page h4:not(.xb-heading){
-font-weight:700;line-height:1.18;color:#004165;margin:24px 0 10px;letter-spacing:-.01em;}
+font-weight:700;line-height:1.18;color:#004165;margin:16px 0 6px;letter-spacing:-.01em;}
+.xb-page>*>h2:first-child,.xb-page>*>h3:first-child,.xb-page>*>h4:first-child{margin-top:0;}
 .xb-page h2:not(.xb-heading){font-size:28px;}
 .xb-page h3:not(.xb-heading){font-size:21px;}
 .xb-page h4:not(.xb-heading){font-size:17px;letter-spacing:0;}
-.xb-teaser{font-size:19px;line-height:1.5;color:#49606f;font-weight:500;margin:0 0 18px;}
+.xb-teaser{font-size:19px;line-height:1.5;color:#49606f;font-weight:500;margin:0 0 10px;}
 .xb-teaser:first-child{margin-top:0;}
 .xb-quote{border-left:3px solid #FE4F06;padding:2px 0 2px 18px;font-size:20px;line-height:1.5;font-style:italic;color:#334049;}
 .xb-quote-cite{display:block;margin-top:8px;font-style:normal;font-size:14px;font-weight:600;color:#0068A3;}

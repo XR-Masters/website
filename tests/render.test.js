@@ -330,6 +330,20 @@ test("[news] basligi TEXT blogunda yazan post: cift baslik cikmaz (Teos vakasi)"
   assert.match(html, /Govde metni\./);
 });
 
+test("[news] blok CSS'i: standart bosluk + link mavi zorlanir", () => {
+  const body = JSON.stringify([
+    { type: "text", props: { style: {},
+      html: '<a href="https://x.com"><span style="color:rgb(38,38,38)">Link</span></a>' } },
+  ]);
+  const { html } = renderPost({
+    slug: "css-kontrol", data: { title: "T", date: "2026-03-01", editor: "blocks" }, body,
+  }, ASSETS.news);
+  // Govde icindeki p/ul/ol tema margin'i yerine bizim standart boslugu kullanir.
+  assert.match(html, /\.xb-page p,\.xb-page ul,\.xb-page ol\{margin:0 0 10px;\}/);
+  // Link ICINDEKI span'in inline rengi ezilir (link mavi kalir).
+  assert.match(html, /\.xb-page a:not\(\.xb-button\):not\(\.xb-post\) \*\{color:#0068A3!important;\}/);
+});
+
 test("[news] gecersiz blok JSON hata verir", () => {
   assert.throws(() => renderPost(
     { slug: "x", data: { title: "a", date: "2026-03-01", editor: "blocks" }, body: "{bozuk" },
