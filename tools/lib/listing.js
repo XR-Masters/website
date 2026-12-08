@@ -208,6 +208,19 @@ function injectLoadMoreAssets(html) {
   html = html.replace(/<body[^>]*>/, (m) => m + LM_TOGGLE);
 
   const block = `${LM_MARK}<style>`
+    // ASIL SORUN BUYDU: EAEL'in masonry duzeni kartlari position:absolute ile
+    // yerlestiriyor ve kabin yuksekligini JS ile hesapliyor. Statik export'ta o
+    // JS (eael-post-grid.min.js) YOK -> kap 2163px'te sabit kaliyor, "Load More"
+    // ile acilan kartlar kabin disina tasip alttaki bolumlerin (Interoperability
+    // seridi, Media Coverage) USTUNE biniyordu: buton calisiyor ama sayfa
+    // bozuk gorunuyordu. Grid'i gercek CSS grid'e ceviriyoruz: icerik kadar
+    // buyur, JS gerekmez, tasma olmaz.
+    + `.eael-post-grid{display:grid!important;grid-template-columns:repeat(3,1fr);`
+    + `gap:24px;height:auto!important;position:static!important;}`
+    + `.eael-post-grid>.eael-grid-post{position:static!important;width:auto!important;`
+    + `left:auto!important;top:auto!important;transform:none!important;margin:0!important;}`
+    + `@media(max-width:1024px){.eael-post-grid{grid-template-columns:repeat(2,1fr);}}`
+    + `@media(max-width:600px){.eael-post-grid{grid-template-columns:1fr;}}`
     // Checkbox gorunmez ama ODAKLANABILIR kalir (klavye ile Space ile acilir).
     + `.xrm-lm-t{position:absolute;width:1px;height:1px;opacity:0;margin:0;padding:0;border:0}`
     // Kartlar yalnizca checkbox KAPALIYKEN gizli; acilinca kendi stillerine doner
@@ -284,33 +297,30 @@ function ensureProjectCss(html) {
   return html.includes("</head>") ? html.replace("</head>", css + "</head>") : css + html;
 }
 
-// Sayfada ilk anda kac proje gorunur. Eski sayfa da 24'luk sayfalara boluyordu
-// (Elementor loop grid, data-max-page=3); o hissi koruruz.
-export const PROJECT_PAGE_SIZE = 24;
-
 // Elementor'un AJAX "Load More" bolgesi: spinner + anchor + buton + mesaj.
 // Statik sitede bu AJAX calismaz (eski sayfada kalan 28 proje erisilemiyordu),
 // bu yuzden TUM bolge kendi client-side butonumuzla degistirilir.
 const PROJ_LM_REGION =
   /<span class="e-load-more-spinner">[\s\S]*?<div class="e-load-more-message"><\/div>/;
 
-export function rebuildProjectsGrid(html, projects, { pageSize = PROJECT_PAGE_SIZE } = {}) {
+// Projects sayfasinda "Load More" YOK: tum projeler dogrudan gorunur.
+//
+// Neden: bu sayfada hicbir tiklamanin VARSAYILAN EYLEMI calismiyor -- gercek
+// fare tiklamasi da sentetik cb.click() de checkbox'i cevirmiyor (sayfadaki bir
+// katman click'i iptal ediyor). CSS kuralinin kendisi dogru: checkbox elle
+// isaretlenince 54 kartin hepsi aciliyor, yani kullanici onu ceviremiyor.
+// Calismayan bir buton yerine 54 kartlik portfolyoyu tek sayfada gosteriyoruz.
+// (News sayfasinda ayni toggle UC tarayicida da CALISIYOR; orada duruyor.)
+export function rebuildProjectsGrid(html, projects) {
   const open = LOOP_OPEN.exec(html);
   if (!open) return html;                          // loop grid yoksa dokunma
   const start = open.index + open[0].length;
   const end = matchingDivEnd(html, start);
   if (end === -1) return html;
-  // pageSize sonrasi gizli baslar; Load More kademeli acar.
-  const cards = projects.map((p, i) => {
-    const c = renderProjectCard(p);
-    return i < pageSize ? c : c.replace('class="xrm-proj ', 'class="xrm-proj xrm-lm-hidden ');
-  }).join("");
+  const cards = projects.map(renderProjectCard).join("");
   html = html.slice(0, start) + "\n" + cards + "\n" + html.slice(end);
-  // Elementor'un AJAX butonunu kendi butonumuzla degistir (idempotent).
-  if (!html.includes('class="xrm-load-more"') && PROJ_LM_REGION.test(html)) {
-    html = html.replace(PROJ_LM_REGION, LM_BUTTON);
-  }
-  html = injectLoadMoreAssets(html);
+  // Elementor'un olu AJAX load-more bolgesini (spinner+anchor+buton+mesaj) kaldir.
+  html = html.replace(PROJ_LM_REGION, "");
   // Desktop'ta 2 kolon: yalniz loop-grid widget'inin kolon sinifini degistir.
   html = html.replace(
     /(<div class="elementor-element elementor-element-\w+ )elementor-grid-1( [^"]*elementor-widget-loop-grid")/,

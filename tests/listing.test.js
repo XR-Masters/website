@@ -30,17 +30,6 @@ const projs = () => ([
     cover: "https://site/x.jpg", url: "/xperiences/eski-proje/" },
 ]);
 
-test("rebuildProjectsGrid: tum projeler tek tip kart + desktop 2 kolon", () => {
-  const html = rebuildProjectsGrid(projPage(oldLoopItem("eski-proje")), projs());
-  assert.equal(countProjectCards(html), 2, "her proje bir kart");
-  assert.ok(!html.includes('data-elementor-type="loop-item"'), "donmus tile'lar gider");
-  assert.match(html, /elementor-element-5e4273df elementor-grid-2/, "desktop 2 kolon");
-  assert.match(html, /elementor-grid-tablet-2/, "tablet ayari korunur");
-  assert.match(html, /xrm-proj-css/, "kart CSS'i bir kez eklenir");
-  // Tekrar calismak sonucu DEGISTIRMEZ (her build ayni cikti).
-  assert.equal(rebuildProjectsGrid(html, projs()), html, "idempotent olmali");
-});
-
 test("renderProjectCard: XSS kacirilir, kapak yolu kok-mutlak olur", () => {
   const c = renderProjectCard({
     slug: "x", title: "<script>alert(1)</script>", teaser: "a & b",
@@ -51,51 +40,46 @@ test("renderProjectCard: XSS kacirilir, kapak yolu kok-mutlak olur", () => {
   assert.match(c, /a &amp; b/);
 });
 
-test("rebuildProjectsGrid: ilk pageSize gorunur, kalani Load More ile acilir", () => {
-  const many = Array.from({ length: 5 }, (_, i) => ({
-    slug: `p${i}`, title: `P${i}`, teaser: "t", url: `/xperiences/p${i}/`,
-  }));
-  const html = rebuildProjectsGrid(projPage(oldLoopItem("x")), many, { pageSize: 2 });
-  assert.equal(countProjectCards(html), 5, "tum projeler sayfada");
-  // Yalniz KART siniflarini say (CSS kurali ve JS'teki gecisler degil).
-  assert.equal((html.match(/<div class="xrm-proj xrm-lm-hidden/g) || []).length, 3,
-    "ilk 2 gorunur, kalan 3 gizli");
-  // Elementor'un AJAX bolgesi (spinner/anchor/mesaj) kendi butonumuzla degisti.
-  assert.ok(!html.includes("e-load-more-anchor"), "AJAX capasi kalkmali");
+test("rebuildProjectsGrid: TUM projeler tek tip kart, gizli kart yok", () => {
+  // Projects sayfasinda Load More YOK: o sayfada hicbir tiklamanin varsayilan
+  // eylemi calismiyor (checkbox cevrilemiyor), bu yuzden hepsi dogrudan gorunur.
+  const html = rebuildProjectsGrid(projPage(oldLoopItem("eski-proje")), projs());
+  assert.equal(countProjectCards(html), 2, "her proje bir kart");
+  assert.ok(!html.includes("xrm-lm-hidden"), "hicbir kart gizlenmemeli");
+  assert.ok(!html.includes("xrm-load-more"), "Load More butonu olmamali");
+  assert.ok(!html.includes('data-elementor-type="loop-item"'), "donmus tile'lar gider");
+  assert.ok(!html.includes("e-load-more-anchor"), "Elementor'un olu AJAX bolgesi kalkmali");
   assert.ok(!html.includes("e-load-more-spinner"), "spinner kalkmali");
-  assert.match(html, /class="xrm-load-more"/, "kendi butonumuz eklenmeli");
-  // Tekrar calismak degistirmemeli.
-  assert.equal(rebuildProjectsGrid(html, many, { pageSize: 2 }), html, "idempotent");
+  assert.match(html, /elementor-element-5e4273df elementor-grid-2/, "desktop 2 kolon");
+  assert.match(html, /elementor-grid-tablet-2/, "tablet ayari korunur");
+  assert.match(html, /xrm-proj-css/, "kart CSS'i bir kez eklenir");
+  assert.equal(rebuildProjectsGrid(html, projs()), html, "idempotent olmali");
 });
 
-// Load More JAVASCRIPTSIZ olmali: bu sayfalarda WP Rocket'in "delay JS" katmani
-// (addEventListener/inline onclick/onclick property'sini kuyruga aliyor) ve
-// EAEL'in olu admin-ajax handler'i her JS baglamasini sabote ediyordu.
+// /news/ Load More JAVASCRIPTSIZ olmali: o sayfada WP Rocket'in "delay JS"
+// katmani (addEventListener/inline onclick/onclick property'sini kuyruga aliyor)
+// ve EAEL'in olu admin-ajax handler'i her JS baglamasini sabote ediyordu.
 // Saf CSS (gizli checkbox + label) ikisinden de etkilenmez -- SOZLESME BUDUR.
-test("Load More: JS kullanmaz, gizli checkbox + label ile acilir", () => {
-  const html = rebuildProjectsGrid(projPage(), [
-    { slug: "a", title: "A", url: "/xperiences/a/" },
-    { slug: "b", title: "B", url: "/xperiences/b/" },
-  ], { pageSize: 1 });
-  assert.ok(!html.includes("addEventListener"), "JS baglamasi olmamali");
-  assert.ok(!/<button[^>]*class="xrm-load-more"/.test(html), "buton degil label kullanilmali");
-  assert.match(html, /<input type="checkbox" id="xrm-lm-t"/, "gizli checkbox eklenmeli");
-  assert.match(html, /<label for="xrm-lm-t" class="xrm-load-more">Load More<\/label>/, "label buton");
-  assert.match(html, /\.xrm-lm-t:not\(:checked\) ~ \* \.xrm-lm-hidden\{display:none!important\}/,
+test("Load More (news): JS kullanmaz, gizli checkbox + label ile acilir", () => {
+  const out = rebuildNewsGrid(pageLM(), newsList(GRID_SIZE + 4));
+  assert.ok(!out.includes("addEventListener"), "JS baglamasi olmamali");
+  assert.ok(!out.includes("<script>"), "script enjekte edilmemeli");
+  assert.match(out, /<input type="checkbox" id="xrm-lm-t"/, "gizli checkbox eklenmeli");
+  assert.match(out, /<label for="xrm-lm-t" class="xrm-load-more">Load More<\/label>/, "label buton");
+  assert.match(out, /\.xrm-lm-t:not\(:checked\) ~ \* \.xrm-lm-hidden\{display:none!important\}/,
     "kartlar yalniz checkbox kapaliyken gizlenmeli");
-  assert.match(html, /\.xrm-lm-t:checked ~ \* \.xrm-lm-wrap\{display:none!important\}/,
+  assert.match(out, /\.xrm-lm-t:checked ~ \* \.xrm-lm-wrap\{display:none!important\}/,
     "acilinca buton gizlenmeli");
-  // Checkbox body'nin BASINDA olmali ki kardes (~) secici kartlara ulassin.
-  assert.match(html, /<body[^>]*><input type="checkbox" id="xrm-lm-t"/, "checkbox body basinda");
+  assert.match(out, /<body[^>]*><input type="checkbox" id="xrm-lm-t"/, "checkbox body basinda");
 });
 
-test("Load More: onceki build'in blogu silinip guncel konur (kendini onarir)", () => {
-  // Eski/bozuk blok tasiyan sayfa: strip + yeniden ekleme ile duzelir ve
-  // tekrar build byte-ayni sonuc verir.
-  const once = rebuildProjectsGrid(projPage(), [{ slug: "a", title: "A", url: "/xperiences/a/" }]);
-  const twice = rebuildProjectsGrid(once, [{ slug: "a", title: "A", url: "/xperiences/a/" }]);
+test("Load More (news): onceki build'in blogu silinip guncel konur", () => {
+  const once = rebuildNewsGrid(pageLM(), newsList(GRID_SIZE + 2));
+  const twice = rebuildNewsGrid(once, newsList(GRID_SIZE + 2));
   assert.equal(twice, once, "tekrar build fark uretmemeli");
   assert.equal((once.match(/<!--xrm-lm-->/g) || []).length, 1, "blok bir kez durmali");
+  assert.equal((once.match(/<input type="checkbox" id="xrm-lm-t"/g) || []).length, 1, "checkbox bir kez");
+  assert.equal((once.match(/<label for="xrm-lm-t"/g) || []).length, 1, "label bir kez");
 });
 
 test("rebuildProjectsGrid: loop container yoksa sayfaya dokunmaz", () => {
