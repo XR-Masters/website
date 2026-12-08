@@ -62,6 +62,20 @@ function css() {
     // 8'den fazla oge olunca kaydirma cubugu: menu uzamaz.
     + `.xrm-sol-menu::-webkit-scrollbar{width:8px}`
     + `.xrm-sol-menu::-webkit-scrollbar-thumb{background:#c7d3db;border-radius:4px}`
+    // MOBIL: dokunmatikte :hover yok -> hamburger menude liste ACIK durur
+    // (girintili alt liste). Yoksa telefonda solution'lara hic ulasilamiyordu.
+    + `@media(max-width:1024px){`
+    // Mobil panelde <li> YATAY flex: liste basligin yanina/altina kayiyordu.
+    // Blok yapinca baslik ve liste alt alta diziliyor.
+    + `.e-n-menu-heading>.e-n-menu-item:has(.xrm-sol-menu){display:block!important;width:100%}`
+    // Elementor'un mobil paneli SEFFAF: sayfa icerigi listenin arasindan
+    // goruluyordu -> listeye kendi opak zeminini veriyoruz.
+    + `.xrm-sol-menu{display:block;position:relative;top:auto;left:auto;z-index:2;max-height:none;`
+    + `overflow:visible;min-width:0;margin:2px 10px 10px;padding:6px 0 6px 12px;`
+    + `background:#fff;border:0;border-left:3px solid #6EC1E4;border-radius:0;`
+    + `box-shadow:0 2px 10px rgba(0,0,0,.08)}`
+    + `.xrm-sol-menu a{padding:9px 12px;font-size:14px;white-space:normal;color:#004165}`
+    + `}`
     + `</style>${CSS_END}`;
 }
 
