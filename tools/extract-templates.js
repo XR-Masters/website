@@ -25,6 +25,16 @@ const TYPES = {
     articleRe: /<article id="post-\d+" class="(wpbf-post-layout-default[^"]*)"/,
     articleOut: '<article id="post-{{POST_ID}}" class="{{ARTICLE_CLASS}}"',
   },
+  // Solutions: sayfalar tamamen OZEL Elementor tasarimlari -- ortak bir
+  // "baslik + icerik" yuvasi yok. Bu yuzden sablon, sayfanin KABUGUNU (head,
+  // ust menu, footer) alir ve wp-post bolgesinin ICINI kendi solution
+  // duzenimizle (hero + icerik) degistirir. Blog'dan tamamen ayri gorunum.
+  solutions: {
+    dir: path.join("site", "solution"),
+    requireBodyClass: "single-solution",
+    region: /<div\s+data-elementor-type="wp-post"[^>]*>/,   // ici degistirilir
+    titleRe: null, contentOpenRe: null, articleRe: null,
+  },
   projects: {
     dir: path.join("site", "xperiences"),
     // Elementor: heading-title widget + theme-post-content widget
@@ -39,6 +49,40 @@ const TYPES = {
     wrapperRe: /(<div  data-elementor-type="single-post" data-elementor-id="\d+" class=")([^"]*)(")/,
   },
 };
+
+// Solution sayfasinin KENDI duzeni (blog'dan tamamen ayri): koyu hero seridi
+// (baslik + ozet + kapak gorseli) ve altinda genis icerik alani. Yazi tipi ve
+// renkler sitenin kurumsal paletinden (#004165 / #0068A3 / #FE4F06).
+const SOLUTION_LAYOUT = `
+<style>
+.xrm-sol-hero{background:linear-gradient(135deg,#013453 0%,#004165 55%,#0068A3 100%);color:#fff;padding:64px 24px 72px}
+.xrm-sol-hero-in{max-width:1180px;margin:0 auto;display:flex;gap:48px;align-items:center;flex-wrap:wrap}
+.xrm-sol-hero-txt{flex:1 1 420px;min-width:300px}
+.xrm-sol-kicker{display:inline-block;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#6EC1E4;font-weight:700;margin-bottom:14px}
+.xrm-sol-hero .xrm-sol-title{display:block;font-size:46px;line-height:1.1;font-weight:800;margin:0 0 18px;letter-spacing:-.02em;color:#fff}
+.xrm-sol-teaser{font-size:19px;line-height:1.6;color:#d6e6f1;margin:0 0 26px;max-width:620px}
+.xrm-sol-hero a.xrm-sol-cta{display:inline-block;background:#FE4F06;color:#fff!important;text-decoration:none;font-weight:700;font-size:15px;padding:14px 32px;border-radius:8px}
+.xrm-sol-hero a.xrm-sol-cta:hover{opacity:.92;color:#fff!important}
+.xrm-sol-hero-img{flex:1 1 380px;min-width:280px}
+.xrm-sol-hero-img img{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 18px 44px rgba(0,0,0,.28)}
+.xrm-sol-body{max-width:860px;margin:0 auto;padding:56px 24px 72px}
+@media(max-width:860px){.xrm-sol-hero .xrm-sol-title{font-size:33px}.xrm-sol-hero{padding:44px 20px 50px}}
+</style>
+<section class="xrm-sol-hero">
+  <div class="xrm-sol-hero-in">
+    <div class="xrm-sol-hero-txt">
+      <span class="xrm-sol-kicker">XR Masters Solution</span>
+      <h1 class="xrm-sol-title" itemprop="headline">{{ENTRY_TITLE}}</h1>
+      <p class="xrm-sol-teaser">{{TEASER}}</p>
+      <a class="xrm-sol-cta" href="/#contact">Let's Discover Your Potential</a>
+    </div>
+    {{HERO_IMAGE}}
+  </div>
+</section>
+<section class="xrm-sol-body entry-content">
+{{ENTRY_CONTENT}}
+</section>
+`;
 
 function ownCss(html) {
   return [...new Set([...html.matchAll(/post-(\d+)\.css/g)].map((m) => m[1]))]
@@ -59,8 +103,7 @@ const REQUIRED = (cfg) => [
   ["modified", /<meta property="article:modified_time" content="[^"]*"/],
   ["json-ld", /<script type="application\/ld\+json"[^>]*>/],
   ["body class", /<body class="[^"]*"/],
-  ["h1", cfg.titleRe],
-  ["icerik kabi", cfg.contentOpenRe],
+  ...(cfg.region ? [["wp-post bolgesi", cfg.region]] : [["h1", cfg.titleRe], ["icerik kabi", cfg.contentOpenRe]]),
   ...(cfg.articleRe ? [["article", cfg.articleRe]] : []),
 ];
 
@@ -116,6 +159,26 @@ function extract(typeName) {
     return m;
   };
 
+  // Solutions: once GOVDEYI degistir. Kaynak sayfanin ozel icerigi fazladan
+  // og:image/meta tasiyor; bolgeyi bastan atinca head yamalari tek eslesme bulur.
+  if (cfg.region) {
+    // Kabugu koru, wp-post bolgesinin ICINI kendi solution duzenimizle degistir.
+    const m = cfg.region.exec(html);
+    if (!m) throw new Error(`[${typeName}] wp-post bolgesi bulunamadi`);
+    const start = m.index + m[0].length;
+    let depth = 1, end = -1;
+    const tags = /<\/?div\b[^>]*>/g;
+    tags.lastIndex = start;
+    let t;
+    while ((t = tags.exec(html))) {
+      depth += t[0][1] === "/" ? -1 : 1;
+      if (depth === 0) { end = t.index; break; }
+    }
+    if (end === -1) throw new Error(`[${typeName}] wp-post kapanisi bulunamadi`);
+    applied.push({ name: "wp-post govdesi", chars: end - start });
+    html = html.slice(0, start) + SOLUTION_LAYOUT + html.slice(end);
+  }
+
   // --- ortak head bolgeleri ---
   replaceOne("title", /<title>[\s\S]*?<\/title>/, "<title>{{HEAD_TITLE}}</title>");
   replaceOne("canonical", /<link rel="canonical" href="[^"]*"\s*\/?>/,
@@ -128,9 +191,21 @@ function extract(typeName) {
     '<meta property="og:description" content="{{DESCRIPTION}}">');
   replaceOne("og:url", /<meta property="og:url" content="[^"]*"\s*\/?>/,
     '<meta property="og:url" content="{{CANONICAL}}">');
-  replaceOne("og:image blok",
-    /<meta property="og:image" content="[^"]*"\s*\/?>\s*(?:<meta property="og:image:(?:width|height)" content="[^"]*"\s*\/?>\s*)*/,
-    "{{OG_IMAGE_META}}\n");
+  const OG_IMG = /<meta property="og:image" content="[^"]*"\s*\/?>\s*(?:<meta property="og:image:(?:width|height)" content="[^"]*"\s*\/?>\s*)*/;
+  if (cfg.region) {
+    // Solution sayfalarinin head'inde SEO eklentisi sayfadaki tum gorselleri
+    // og:image olarak listeliyor (5 adet). Ilki placeholder olur, kalanlar
+    // silinir: her solution kendi kapagini kullansin.
+    const first = OG_IMG.exec(html);
+    if (!first) throw new Error(`[${typeName}] og:image bulunamadi`);
+    html = html.slice(0, first.index) + "{{OG_IMAGE_META}}\n"
+      + html.slice(first.index + first[0].length);
+    html = html.replace(
+      /<meta property="og:image(?::(?:width|height))?" content="[^"]*"\s*\/?>\s*/g, "");
+    applied.push({ name: "og:image blok", chars: first[0].length });
+  } else {
+    replaceOne("og:image blok", OG_IMG, "{{OG_IMAGE_META}}\n");
+  }
   replaceOne("published", /<meta property="article:published_time" content="[^"]*"\s*\/?>/,
     '<meta property="article:published_time" content="{{PUBLISHED_TIME}}">');
   replaceOne("modified", /<meta property="article:modified_time" content="[^"]*"\s*\/?>/,
@@ -144,6 +219,17 @@ function extract(typeName) {
 
   const bodyM = replaceOne("body class", /<body class="([^"]*)"/,
     '<body class="{{BODY_CLASS}}"');
+
+  // Breadcrumb'in SON ogesi kaynak sayfanin basligini tasiyordu (orn. projects
+  // sablonunda "Castrol Product Visualization"): her sayfa kendi basligini
+  // gostersin diye placeholder'a cevrilir.
+  const crumbRe = /(class="wpbf-breadcrumb wpbf-breadcrumb-last"><span itemprop="item"><span itemprop="name">)[^<]*(<\/span>)/;
+  const crumb = crumbRe.exec(html);
+  if (crumb) {
+    html = html.slice(0, crumb.index) + crumb[1] + "{{ENTRY_TITLE}}" + crumb[2]
+      + html.slice(crumb.index + crumb[0].length);
+    applied.push({ name: "breadcrumb basligi", chars: crumb[0].length });
+  }
 
   let articleClassRaw = null;
   if (cfg.articleRe) {
@@ -159,6 +245,8 @@ function extract(typeName) {
       + html.slice(w.index + w[0].length);
     applied.push({ name: "elementor sarmalayici", chars: w[0].length });
   }
+
+  if (!cfg.region) {
 
   replaceOne("h1", cfg.titleRe, cfg.titleOut);
 
@@ -179,6 +267,7 @@ function extract(typeName) {
   }
   applied.push({ name: "govde", chars: bodyEnd - afterOpen });
   html = html.slice(0, afterOpen) + "\n{{ENTRY_CONTENT}}\n" + html.slice(bodyEnd);
+  }
 
   // --- gizli per-post izleri ---
   if (/<link rel="alternate" title="JSON"/.test(html)) {
@@ -232,7 +321,8 @@ for (const name of Object.keys(TYPES)) {
   console.log(`  ortak CSS : ${r.src.commonCss || "(yok)"}  `
     + `(${r.src.poolSize}/${r.src.total} sayfa ayni kumede)`);
   console.log(`  template  : ${r.size.toLocaleString()} krk, ${r.applied.length} bolge`);
-  console.log(`  govde     : ${r.applied.find((a) => a.name === "govde").chars.toLocaleString()} krk`);
+  const body = r.applied.find((a) => a.name === "govde" || a.name === "wp-post govdesi");
+  console.log(`  govde     : ${body.chars.toLocaleString()} krk`);
   console.log(`  kalan iz  : postid=${r.leftover.postId}x slug=${r.leftover.slug}x`);
   console.log(`  placeholder: ${r.leftover.placeholders.length} cesit`);
   if (r.leftover.postId || r.leftover.slug) {

@@ -258,6 +258,11 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     BODY_CLASS: escapeHtml(subSlug(meta.bodyClassRaw)),
     POST_ID: String(postId),
     ENTRY_TITLE: titleHtml,
+    // Solution sablonunun hero alani: kisa ozet + kapak gorseli (varsa).
+    TEASER: escapeHtml(teaser || ""),
+    HERO_IMAGE: cover
+      ? `<div class="xrm-sol-hero-img"><img src="${escapeHtml(coverPaths(cover).relative)}" alt=""></div>`
+      : "",
     ENTRY_CONTENT: contentHtml,
     POST_TITLE_URLENC: encodeURIComponent(title + TITLE_SUFFIX),
     PERMALINK: url,

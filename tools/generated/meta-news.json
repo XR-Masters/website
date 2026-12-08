@@ -1,7 +1,7 @@
 {
   "type": "news",
   "sourceSlug": "ar-car-app-live-on-stores",
-  "sourceSha": "aacb5e7cce42",
+  "sourceSha": "3a29a5fd5eca",
   "sourcePostId": "2133",
   "commonOwnCss": null,
   "poolSize": 183,
@@ -55,6 +55,10 @@
       "chars": 301
     },
     {
+      "name": "breadcrumb basligi",
+      "chars": 128
+    },
+    {
       "name": "article etiketi",
       "chars": 305
     },
@@ -92,9 +96,9 @@
       "{{MODIFIED_TIME}}",
       "{{JSONLD}}",
       "{{BODY_CLASS}}",
+      "{{ENTRY_TITLE}}",
       "{{POST_ID}}",
       "{{ARTICLE_CLASS}}",
-      "{{ENTRY_TITLE}}",
       "{{ENTRY_CONTENT}}",
       "{{POST_TITLE_URLENC}}",
       "{{PERMALINK}}"

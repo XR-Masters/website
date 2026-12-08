@@ -1,7 +1,7 @@
 {
   "type": "projects",
   "sourceSlug": "castrol-product-visualization",
-  "sourceSha": "0b8ae960d471",
+  "sourceSha": "8df5228ec1d5",
   "sourcePostId": "8230",
   "commonOwnCss": "7864",
   "poolSize": 50,
@@ -55,6 +55,10 @@
       "chars": 344
     },
     {
+      "name": "breadcrumb basligi",
+      "chars": 125
+    },
+    {
       "name": "elementor sarmalayici",
       "chars": 192
     },
@@ -88,8 +92,8 @@
       "{{MODIFIED_TIME}}",
       "{{JSONLD}}",
       "{{BODY_CLASS}}",
-      "{{WRAPPER_CLASS}}",
       "{{ENTRY_TITLE}}",
+      "{{WRAPPER_CLASS}}",
       "{{ENTRY_CONTENT}}",
       "{{POST_ID}}",
       "{{POST_TITLE_URLENC}}",

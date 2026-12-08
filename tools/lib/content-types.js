@@ -28,9 +28,11 @@ export const TYPES = {
     label: "Solutions",
     sitePath: "solution",
     contentDir: path.join("content", "solutions"),
-    template: "template-news.html",
-    seoGraph: "seo-graph-news.json",
-    meta: "meta-news.json",
+    // KENDI sablonu: solution sayfasinin kabugu + bize ait hero/icerik duzeni
+    // (blog gorunumunden tamamen ayri). extract-templates.js uretir.
+    template: "template-solutions.html",
+    seoGraph: "seo-graph-solutions.json",
+    meta: "meta-solutions.json",
     legacyMarker: null,
     // /solution/ altindaki ESKI WordPress sayfalari (MyGeoVerse TR/EN, Brands,
     // Events) indekse ALINMAZ: menude 4 kez MyGeoVerse cikiyordu. Sayfalar
