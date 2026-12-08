@@ -69,22 +69,22 @@ test("rebuildProjectsGrid: ilk pageSize gorunur, kalani Load More ile acilir", (
   assert.equal(rebuildProjectsGrid(html, many, { pageSize: 2 }), html, "idempotent");
 });
 
-// Load More baglamasi: sayfadaki WP Rocket "delay JS" katmani addEventListener'i,
-// inline onclick'i ve onclick property'sini kuyruga aliyor; kuyrugu ancak
-// kullanici etkilesiminde bosaltiyordu -> ILK tiklama yutuluyordu. Bu yuzden
-// (a) addEventListener KULLANILMAZ, (b) acilista Rocket'in bekledigi olaylar
-// tetiklenir, (c) handler onclick property'si ile baglanir.
-test("Load More: addEventListener yok, Rocket kuyrugu acilista bosaltilir", () => {
+// Load More baglamasi: sayfadaki WP Rocket "delay JS" katmani AYNI realm'deki
+// addEventListener'i, inline onclick'i VE onclick property'sini ele geciriyor;
+// kuyrugu statik export'ta bosaltmadigi icin buton oluyordu. Cozum: gizli bir
+// iframe'in (yamalanmamis) realm'inden alinan addEventListener ile baglamak.
+test("Load More: baglama iframe realm'inden pristine addEventListener ile", () => {
   const html = rebuildProjectsGrid(projPage(), [
     { slug: "a", title: "A", url: "/xperiences/a/" },
     { slug: "b", title: "B", url: "/xperiences/b/" },
   ], { pageSize: 1 });
-  assert.ok(!html.includes("addEventListener"), "addEventListener kullanilmamali (Rocket sarmaliyor)");
-  assert.match(html, /b\.onclick=function\(\)/, "onclick property ile baglanmali");
-  assert.match(html, /\["mousedown","mousemove","keydown","touchstart","wheel"\]/,
-    "Rocket'in bekledigi olaylar acilista tetiklenmeli");
-  assert.match(html, /dispatchEvent\(new Event\(t/, "olaylar dispatch edilmeli");
+  assert.match(html, /f\.contentWindow\.EventTarget\.prototype\.addEventListener/,
+    "iframe realm'inden pristine addEventListener alinmali");
+  assert.match(html, /ael\.call\(b,"click"/, "handler o fonksiyonla baglanmali");
+  assert.match(html, /if\(!ok\)b\.onclick=function\(\)/, "iframe yolu basarisizsa yedek baglama");
   assert.ok(!/<button[^>]*onclick="/.test(html), "HTML'de inline onclick olmamali (Rocket soküyor)");
+  // Rocket depolanan olayi yeniden oynatinca tek tiklama iki sayfa acmasin.
+  assert.match(html, /if\(now-xrmLmT<400\)return/, "debounce olmali");
 });
 
 test("Load More: onceki build'in blogu silinip guncel konur (kendini onarir)", () => {

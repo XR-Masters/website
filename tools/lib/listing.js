@@ -197,7 +197,11 @@ function injectLoadMoreAssets(html, pageSize, itemSelector) {
     + `.xrm-load-more:hover{opacity:.9}`
     + `</style><script>`
     + `function xrmLmLeft(){return document.querySelectorAll("${itemSelector}.xrm-lm-hidden");}`
-    + `function xrmLoadMore(btn){`
+    // Rocket bazen depoladigi click olayini AKTIVASYONDAN sonra yeniden
+    // oynatiyor -> handler tek tiklamada iki kez kosup iki kat kart aciyordu.
+    // Kisa debounce ile tek tiklama = tek sayfa.
+    + `var xrmLmT=0;`
+    + `function xrmLoadMore(btn){var now=Date.now();if(now-xrmLmT<400)return;xrmLmT=now;`
     + `var h=xrmLmLeft();for(var i=0;i<${pageSize}&&i<h.length;i++)h[i].classList.remove("xrm-lm-hidden");`
     + `if(xrmLmLeft().length===0&&btn)btn.style.display="none";}`
     // Rocket'in "delay JS" katmani addEventListener'i, inline onclick'i VE onclick
@@ -205,12 +209,28 @@ function injectLoadMoreAssets(html, pageSize, itemSelector) {
     // bosaltiyor -> kullanicinin ILK tiklamasi yutuluyordu ("buton calismiyor").
     // Cozum: sayfa yuklenirken Rocket'in bekledigi etkilesim olaylarini kendimiz
     // tetikleyip kuyrugu HEMEN bosalttiriyoruz, sonra handler'i bagliyoruz.
-    + `(function(){`
-    + `try{["mousedown","mousemove","keydown","touchstart","wheel"].forEach(function(t){`
-    + `window.dispatchEvent(new Event(t,{bubbles:true}));`
-    + `document.dispatchEvent(new Event(t,{bubbles:true}));});}catch(e){}`
-    + `var b=document.querySelector(".xrm-load-more");if(!b)return;`
-    + `b.onclick=function(){xrmLoadMore(b);return false;};`
+    // DIKKAT: olay WINDOW uzerine dispatch EDILMEZ. Rocket'in handler'i
+    // event.composedPath()[0].getRootNode() cagiriyor; window'da getRootNode
+    // olmadigi icin handler cokuyor, kendi listener'ini tuketiyor ve kuyruk HIC
+    // bosalmiyordu (canli news sayfasinda tam bu oluyordu). Gercek bir ELEMAN
+    // (body) uzerinden bubbles:true ile gonderince hem getRootNode var hem olay
+    // document/window dinleyicilerine kadar cikiyor.
+    // BAGLAMA (Rocket'tan bagimsiz, deterministik):
+    // Rocket ayni realm'deki EventTarget.prototype.addEventListener'i, inline
+    // onclick'i VE onclick property'sini ele geciriyor; hangi yolu denesek
+    // handler'i kuyruga aliyor ve statik export'ta kuyrugu bosaltmiyor.
+    // Gizli bir iframe KENDI realm'ini getirir ve oradaki prototip Rocket
+    // tarafindan yamalanmamistir -> o bozulmamis addEventListener'i ana
+    // sayfanin butonuna cagiriyoruz (ayni origin oldugu icin izinli).
+    // iframe kaldirilmaz: fonksiyon referansi onun realm'ine bagli.
+    + `(function(){var b=document.querySelector(".xrm-load-more");if(!b)return;`
+    + `var ok=false;try{var f=document.createElement("iframe");`
+    + `f.setAttribute("aria-hidden","true");f.style.cssText="display:none;width:0;height:0;border:0";`
+    + `(document.body||document.documentElement).appendChild(f);`
+    + `var ael=f.contentWindow.EventTarget.prototype.addEventListener;`
+    + `ael.call(b,"click",function(){xrmLoadMore(b);});ok=true;}catch(e){}`
+    // Yedek: iframe yolu calismazsa property ataması (Rocket aktifse 1. tiklama yutulur).
+    + `if(!ok)b.onclick=function(){xrmLoadMore(b);return false;};`
     + `if(xrmLmLeft().length===0)b.style.display="none";})();`
     + `</script>${LM_END}`;
   return html.includes("</body>") ? html.replace("</body>", block + "</body>") : html + block;
