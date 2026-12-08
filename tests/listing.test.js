@@ -60,17 +60,29 @@ test("rebuildProjectsGrid: TUM projeler tek tip kart, gizli kart yok", () => {
 // katmani (addEventListener/inline onclick/onclick property'sini kuyruga aliyor)
 // ve EAEL'in olu admin-ajax handler'i her JS baglamasini sabote ediyordu.
 // Saf CSS (gizli checkbox + label) ikisinden de etkilenmez -- SOZLESME BUDUR.
-test("Load More (news): JS kullanmaz, gizli checkbox + label ile acilir", () => {
-  const out = rebuildNewsGrid(pageLM(), newsList(GRID_SIZE + 4));
+test("Load More (news): JS yok, her adimda GRID_SIZE kart acilir", () => {
+  // 9 + 2 parti (9 + 5) -> 2 toggle/label beklenir.
+  const out = rebuildNewsGrid(pageLM(), newsList(GRID_SIZE * 2 + 5));
   assert.ok(!out.includes("addEventListener"), "JS baglamasi olmamali");
   assert.ok(!out.includes("<script>"), "script enjekte edilmemeli");
-  assert.match(out, /<input type="checkbox" id="xrm-lm-t"/, "gizli checkbox eklenmeli");
-  assert.match(out, /<label for="xrm-lm-t" class="xrm-load-more">Load More<\/label>/, "label buton");
-  assert.match(out, /\.xrm-lm-t:not\(:checked\) ~ \* \.xrm-lm-hidden\{display:none!important\}/,
-    "kartlar yalniz checkbox kapaliyken gizlenmeli");
-  assert.match(out, /\.xrm-lm-t:checked ~ \* \.xrm-lm-wrap\{display:none!important\}/,
-    "acilinca buton gizlenmeli");
-  assert.match(out, /<body[^>]*><input type="checkbox" id="xrm-lm-t"/, "checkbox body basinda");
+  // Her EK parti icin bir checkbox + bir label.
+  assert.equal((out.match(/<input type="checkbox" id="xrm-lm-\d+"/g) || []).length, 2, "2 toggle");
+  assert.equal((out.match(/<label for="xrm-lm-\d+"/g) || []).length, 2, "2 label");
+  // Ilk GRID_SIZE kart partisiz (hep gorunur), kalanlar parti sinifli.
+  assert.equal((out.match(/eael-grid-post xrm-b1 /g) || []).length, GRID_SIZE, "1. parti 9 kart");
+  assert.equal((out.match(/eael-grid-post xrm-b2 /g) || []).length, 5, "2. parti kalan 5 kart");
+  // CSS sozlesmesi: parti yalniz kendi toggle'i isaretliyken gorunur,
+  // siradaki label ancak oncekinden sonra cikar, sonunda buton gizlenir.
+  assert.match(out, /#xrm-lm-1:not\(:checked\) ~ \* \.xrm-b1\{display:none!important\}/);
+  assert.match(out, /#xrm-lm-1:not\(:checked\) ~ \* \.xrm-l2\{display:none!important\}/);
+  assert.match(out, /#xrm-lm-2:checked ~ \* \.xrm-lm-wrap\{display:none!important\}/);
+  assert.match(out, /<body[^>]*><input type="checkbox" id="xrm-lm-1"/, "toggle'lar body basinda");
+});
+
+test("Load More (news): GRID_SIZE'dan az post varsa buton hic cikmaz", () => {
+  const out = rebuildNewsGrid(pageLM(), newsList(GRID_SIZE - 2));
+  assert.ok(!out.includes("xrm-load-more"), "acilacak parti yoksa buton olmamali");
+  assert.ok(!out.includes('id="xrm-lm-1"'), "toggle da olmamali");
 });
 
 test("Load More (news): onceki build'in blogu silinip guncel konur", () => {
@@ -78,8 +90,7 @@ test("Load More (news): onceki build'in blogu silinip guncel konur", () => {
   const twice = rebuildNewsGrid(once, newsList(GRID_SIZE + 2));
   assert.equal(twice, once, "tekrar build fark uretmemeli");
   assert.equal((once.match(/<!--xrm-lm-->/g) || []).length, 1, "blok bir kez durmali");
-  assert.equal((once.match(/<input type="checkbox" id="xrm-lm-t"/g) || []).length, 1, "checkbox bir kez");
-  assert.equal((once.match(/<label for="xrm-lm-t"/g) || []).length, 1, "label bir kez");
+  assert.equal((once.match(/<input type="checkbox" id="xrm-lm-1"/g) || []).length, 1, "toggle bir kez");
 });
 
 test("rebuildProjectsGrid: loop container yoksa sayfaya dokunmaz", () => {
@@ -230,20 +241,20 @@ const newsList = (n) => Array.from({ length: n }, (_, i) =>
 test("rebuildNewsGrid: tum kartlar basilir, ilk GRID_SIZE gorunur kalani gizli", () => {
   const out = rebuildNewsGrid(pageLM(), newsList(GRID_SIZE + 4));
   assert.equal(countCards(out), GRID_SIZE + 4, "tum kartlar gride girmeli");
-  // Kart-ozel say (enjekte CSS/JS de "xrm-lm-hidden" string'i icerir).
-  assert.equal((out.match(/eael-grid-post xrm-lm-hidden/g) || []).length, 4, "pageSize sonrasi gizli");
-  assert.ok(out.includes('class="xrm-load-more"'), "client-side buton eklenmeli");
+  // Ilk GRID_SIZE kart partisiz; kalan 4 kart 1. partide (xrm-b1).
+  assert.equal((out.match(/eael-grid-post xrm-b1 /g) || []).length, 4, "kalanlar 1. partide");
+  assert.match(out, /class="xrm-load-more xrm-l1"/, "buton (label) eklenmeli");
   assert.ok(!out.includes('eael-load-more-button"'), "olu EAEL AJAX butonu kalmamali");
   assert.ok(!out.includes("admin-ajax-stuff"), "EAEL data-args silinmeli");
   assert.match(out, /elementor-post/, "gridden sonraki footer article KORUNMALI");
   assert.ok(!out.includes("<script>"), "load-more JS'siz olmali (Rocket/EAEL sabote ediyordu)");
-  assert.match(out, /<input type="checkbox" id="xrm-lm-t"/, "CSS toggle eklenmeli");
+  assert.match(out, /<input type="checkbox" id="xrm-lm-1"/, "CSS toggle eklenmeli");
 });
 
 test("rebuildNewsGrid: pageSize altinda gizli kart/buton olmaz", () => {
   const out = rebuildNewsGrid(pageLM(), newsList(3));
   assert.equal(countCards(out), 3);
-  assert.ok(!out.includes("eael-grid-post xrm-lm-hidden"), "hic kart gizli olmamali");
+  assert.ok(!out.includes("eael-grid-post xrm-b"), "hic kart partilenmemeli");
 });
 
 test("rebuildNewsGrid: idempotent (tekrar calismak degistirmez)", () => {

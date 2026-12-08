@@ -9,9 +9,8 @@
 
 import { escapeHtml } from "./sanitize.js";
 
-// Gridde kac kart durur. 10, sayfadaki WordPress ayarindan geliyor
-// (data-args: posts_per_page=10).
-export const GRID_SIZE = 10;
+// Her adimda kac kart gosterilir. 9 = 3 kolon x 3 satir (grid tam dolar).
+export const GRID_SIZE = 9;
 
 const GRID_OPEN = /<div class="eael-post-grid eael-post-appender[^"]*"[^>]*>/;
 
@@ -174,13 +173,17 @@ const LM_MARK = "<!--xrm-lm-->";
 // admin-ajax.php istegi atiyor. JS ile baglanan her yol bu ikisiyle yarisiyordu.
 // Checkbox'a hicbiri dokunamaz: tarayici :checked ile kartlari acar, kod yok.
 //
-// Isleyis: body'nin BASINA gizli bir checkbox konur; CSS "checked DEGILKEN
-// gizle" kuralini uygular. Label butona benzetilir, tiklaninca checkbox doner
-// ve kalan kartlar gorunur; buton kendini gizler.
-const LM_TOGGLE_ID = "xrm-lm-t";
-const LM_BUTTON = `<div class="xrm-lm-wrap">`
-  + `<label for="${LM_TOGGLE_ID}" class="xrm-load-more">Load More</label></div>`;
-const LM_TOGGLE = `<input type="checkbox" id="${LM_TOGGLE_ID}" class="xrm-lm-t" aria-label="Load more">`;
+// KADEMELI yukleme: kartlar GRID_SIZE'lik partilere bolunur (xrm-b1, xrm-b2...).
+// Her parti icin body'nin basinda bir checkbox, buton yuvasinda bir label vardir;
+// CSS ayni anda yalniz SIRADAKI label'i gosterir. Tiklama -> o partinin checkbox'i
+// doner -> sadece o 9 kart acilir ve bir sonraki label gorunur.
+const LM_TOGGLE_ID = (k) => `xrm-lm-${k}`;
+const lmToggles = (n) => Array.from({ length: n }, (_, i) =>
+  `<input type="checkbox" id="${LM_TOGGLE_ID(i + 1)}" class="xrm-lm-t" aria-label="Load more">`).join("");
+const lmButton = (n) => `<div class="xrm-lm-wrap">`
+  + Array.from({ length: n }, (_, i) =>
+    `<label for="${LM_TOGGLE_ID(i + 1)}" class="xrm-load-more xrm-l${i + 1}">Load More</label>`).join("")
+  + `</div>`;
 
 // CSS + JS bir kez (isaretli -> idempotent). `itemSelector` hangi kartlarin
 // kademeli acilacagini soyler: news'te .eael-grid-post, projects'te .xrm-proj.
@@ -197,53 +200,82 @@ function stripLm(html) {
   return html.slice(0, a) + html.slice(b + LM_END.length);
 }
 
-function injectLoadMoreAssets(html) {
+function injectLoadMoreAssets(html, batches) {
   html = stripLm(html);
-  // Onceki build'lerden kalan JS tabanli buton/sarmalayici kalintilarini temizle.
-  html = html.replace(/<div class="eael-load-more-button-wrap xrm-lm-wrap">/g, '<div class="xrm-lm-wrap">');
-  html = html.replace(/<button type="button" class="xrm-load-more"[^>]*>Load More<\/button>/g,
-    `<label for="${LM_TOGGLE_ID}" class="xrm-load-more">Load More</label>`);
-  html = html.replace(new RegExp(`<input type="checkbox" id="${LM_TOGGLE_ID}"[^>]*>`, "g"), "");
-  // Checkbox body'nin BASINA: CSS kardes (~) seciciyle tum kartlara ulasir.
-  html = html.replace(/<body[^>]*>/, (m) => m + LM_TOGGLE);
+  // Onceki build'lerden kalan buton/sarmalayici ve toggle kalintilarini temizle.
+  // Eski buton yuvasini kaldirirken yerine ISARET birak: ikinci build'de buton
+  // yeniden ayni yere konur (yoksa buton bir daha hic eklenmezdi).
+  html = html.replace(/<div class="(?:eael-load-more-button-wrap )?xrm-lm-wrap">[\s\S]*?<\/div>/g,
+    GRID_CLOSE_MARK);
+  html = html.replace(/<input type="checkbox" id="xrm-lm-\d+"[^>]*>/g, "");
+  if (batches < 1) return html;                 // acilacak parti yok -> buton da yok
+
+  // Toggle'lar body'nin BASINDA: CSS kardes (~) seciciyle tum kartlara ulasir.
+  html = html.replace(/<body[^>]*>/, (m) => m + lmToggles(batches));
+  // Buton yuvasi gridden SONRA (eski EAEL buton yerine) konur.
+  html = html.replace(GRID_CLOSE_MARK, lmButton(batches));
+
+  let steps = "";
+  for (let k = 1; k <= batches; k++) {
+    // k. parti yalnizca k. checkbox isaretliyse gorunur.
+    steps += `#xrm-lm-${k}:not(:checked) ~ * .xrm-b${k}{display:none!important}`;
+    // Kullanilan label gizlenir; sonraki label ancak oncekinden sonra gorunur.
+    steps += `#xrm-lm-${k}:checked ~ * .xrm-l${k}{display:none!important}`;
+    if (k > 1) steps += `#xrm-lm-${k - 1}:not(:checked) ~ * .xrm-l${k}{display:none!important}`;
+  }
+  // Son parti de acilinca buton yuvasi tamamen gizlenir.
+  steps += `#xrm-lm-${batches}:checked ~ * .xrm-lm-wrap{display:none!important}`;
 
   const block = `${LM_MARK}<style>`
     // ASIL SORUN BUYDU: EAEL'in masonry duzeni kartlari position:absolute ile
     // yerlestiriyor ve kabin yuksekligini JS ile hesapliyor. Statik export'ta o
-    // JS (eael-post-grid.min.js) YOK -> kap 2163px'te sabit kaliyor, "Load More"
-    // ile acilan kartlar kabin disina tasip alttaki bolumlerin (Interoperability
-    // seridi, Media Coverage) USTUNE biniyordu: buton calisiyor ama sayfa
-    // bozuk gorunuyordu. Grid'i gercek CSS grid'e ceviriyoruz: icerik kadar
-    // buyur, JS gerekmez, tasma olmaz.
+    // JS (eael-post-grid.min.js) YOK -> kap sabit yukseklikte kaliyor, acilan
+    // kartlar alttaki bolumlerin USTUNE biniyordu. Gercek CSS grid: icerik
+    // kadar buyur, JS gerekmez, tasma olmaz.
     + `.eael-post-grid{display:grid!important;grid-template-columns:repeat(3,1fr);`
     + `gap:24px;height:auto!important;position:static!important;}`
     + `.eael-post-grid>.eael-grid-post{position:static!important;width:auto!important;`
     + `left:auto!important;top:auto!important;transform:none!important;margin:0!important;}`
     + `@media(max-width:1024px){.eael-post-grid{grid-template-columns:repeat(2,1fr);}}`
     + `@media(max-width:600px){.eael-post-grid{grid-template-columns:1fr;}}`
-    // Checkbox gorunmez ama ODAKLANABILIR kalir (klavye ile Space ile acilir).
+    // Checkbox gorunmez ama ODAKLANABILIR kalir (klavyeyle Space ile acilir).
     + `.xrm-lm-t{position:absolute;width:1px;height:1px;opacity:0;margin:0;padding:0;border:0}`
-    // Kartlar yalnizca checkbox KAPALIYKEN gizli; acilinca kendi stillerine doner
-    // (display'i geri yazmadigimiz icin flex/grid duzeni bozulmaz).
-    + `.xrm-lm-t:not(:checked) ~ * .xrm-lm-hidden{display:none!important}`
-    // Hepsi acilinca buton kendini gizler.
-    + `.xrm-lm-t:checked ~ * .xrm-lm-wrap{display:none!important}`
     + `.xrm-lm-wrap{text-align:center;margin:28px 0}`
     + `.xrm-load-more{display:inline-block;background:#004165;color:#fff;border:0;`
     + `border-radius:6px;padding:12px 30px;font-size:15px;font-weight:600;cursor:pointer}`
     + `.xrm-load-more:hover{opacity:.9}`
     + `.xrm-lm-t:focus-visible ~ * .xrm-load-more{outline:3px solid #6EC1E4;outline-offset:2px}`
+    + steps
     + `</style>${LM_END}`;
   return html.includes("</body>") ? html.replace("</body>", block + "</body>") : html + block;
 }
 
-function injectLoadMore(html, pageSize) {
-  // EAEL'in AJAX butonunu kendi client-side butonumuzla degistir (idempotent).
-  if (!html.includes('class="xrm-load-more"')) {
-    const wrapRe = /<div class="eael-load-more-button-wrap">[\s\S]*?<\/div>/;
-    if (wrapRe.test(html)) html = html.replace(wrapRe, LM_BUTTON);
-  }
-  return injectLoadMoreAssets(html);
+// EAEL'in olu AJAX buton yuvasini kaldirip yerine kendi isaretimizi birakir;
+// injectLoadMoreAssets butonu oraya koyar.
+const GRID_CLOSE_MARK = "<!--xrm-lm-btn-->";
+function replaceEaelButton(html) {
+  const wrapRe = /<div class="eael-load-more-button-wrap">[\s\S]*?<\/div>/;
+  return wrapRe.test(html) ? html.replace(wrapRe, GRID_CLOSE_MARK) : html;
+}
+
+export function rebuildNewsGrid(html, news, { pageSize = GRID_SIZE } = {}) {
+  const open = GRID_OPEN.exec(html);
+  if (!open) return html;                        // grid yoksa dokunma
+  const start = open.index + open[0].length;
+  const gridEnd = matchingDivEnd(html, start);
+  if (gridEnd === -1) return html;
+  // Ilk pageSize kart hep gorunur; kalanlar pageSize'lik PARTILERE bolunur
+  // (xrm-b1, xrm-b2...). Her "Load More" tiklamasi yalniz siradaki partiyi acar.
+  const cards = news.map((p, i) => {
+    const c = renderCard(p);
+    if (i < pageSize) return c;
+    const batch = Math.floor((i - pageSize) / pageSize) + 1;
+    return c.replace('class="eael-grid-post ', `class="eael-grid-post xrm-b${batch} `);
+  });
+  const batches = Math.max(0, Math.ceil((news.length - pageSize) / pageSize));
+  html = html.slice(0, start) + "\n" + cards.join("") + "\n" + html.slice(gridEnd);
+  html = replaceEaelButton(html);
+  return injectLoadMoreAssets(html, batches);
 }
 
 // --- /projects/ gridi: TUM projeler tek tip kart, 2 YAN YANA ---
@@ -331,21 +363,4 @@ export function rebuildProjectsGrid(html, projects) {
 // Gizli kartlarda sinif "xrm-proj xrm-lm-hidden e-loop-item" olur -> prefix'e bak.
 export function countProjectCards(html) {
   return (html.match(/<div class="xrm-proj[ "]/g) || []).length;
-}
-
-export function rebuildNewsGrid(html, news, { pageSize = GRID_SIZE } = {}) {
-  const open = GRID_OPEN.exec(html);
-  if (!open) return html;                        // grid yoksa dokunma
-  const start = open.index + open[0].length;
-  const gridEnd = matchingDivEnd(html, start);
-  if (gridEnd === -1) return html;
-  const cards = news.map((p, i) => {
-    const c = renderCard(p);
-    // pageSize sonrasini gizle (ilk sayfadan sonrakiler)
-    return i < pageSize
-      ? c
-      : c.replace('class="eael-grid-post ', 'class="eael-grid-post xrm-lm-hidden ');
-  });
-  html = html.slice(0, start) + "\n" + cards.join("") + "\n" + html.slice(gridEnd);
-  return injectLoadMore(html, pageSize);
 }
