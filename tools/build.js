@@ -16,6 +16,7 @@ import { TYPES, loadTypeAssets } from "./lib/content-types.js";
 import { buildLegacyIndex, sortByDateDesc } from "./lib/legacy.js";
 import { collectPages, buildSitemap, buildRobots } from "./lib/sitemap.js";
 import { rebuildNewsGrid, countCards, GRID_SIZE, rebuildProjectsGrid, countProjectCards } from "./lib/listing.js";
+import { injectSolutionsDropdown, LEGACY_SOLUTIONS } from "./lib/nav.js";
 import { fillRecent, fillFeatured, fillMedia, fillCustomerSuccess, ensureCardCss } from "./lib/homepage.js";
 
 const SITE = "site";
@@ -37,6 +38,15 @@ function readMarkdown(dir) {
     out.push({ file, slug, data, body });
   }
   return out;
+}
+
+// site/ altindaki TUM .html dosyalari (nav her sayfada var).
+function* allHtmlFiles(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) yield* allHtmlFiles(p);
+    else if (e.name.endsWith(".html")) yield p;
+  }
 }
 
 function main() {
@@ -115,6 +125,18 @@ function main() {
     const after = rebuildProjectsGrid(before, projectList);
     if (after !== before) fs.writeFileSync(projectsPage, after, "utf8");
     console.log(`proj grid  : ${countProjectCards(after)} kart (2 kolon)`);
+  }
+
+  // Nav'daki Solutions acilir menusu: sayfalarin HEPSINE (nav her sayfada var).
+  // Isaretli + idempotent; her build pristine dosyadan yeniden uretir.
+  {
+    let touched = 0;
+    for (const file of allHtmlFiles(SITE)) {
+      const before = fs.readFileSync(file, "utf8");
+      const after = injectSolutionsDropdown(before, LEGACY_SOLUTIONS);
+      if (after !== before) { fs.writeFileSync(file, after, "utf8"); touched++; }
+    }
+    console.log(`nav menu   : ${LEGACY_SOLUTIONS.length} solution, ${touched} sayfa`);
   }
 
   // Homepage sections are rebuilt from the FULL index by date (newest first);
