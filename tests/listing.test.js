@@ -64,27 +64,29 @@ test("rebuildProjectsGrid: ilk pageSize gorunur, kalani Load More ile acilir", (
   assert.ok(!html.includes("e-load-more-anchor"), "AJAX capasi kalkmali");
   assert.ok(!html.includes("e-load-more-spinner"), "spinner kalkmali");
   assert.match(html, /class="xrm-load-more"/, "kendi butonumuz eklenmeli");
-  assert.match(html, /querySelectorAll\("\.xrm-proj\.xrm-lm-hidden"\)/, "JS proje kartlarini acmali");
   // Tekrar calismak degistirmemeli.
   assert.equal(rebuildProjectsGrid(html, many, { pageSize: 2 }), html, "idempotent");
 });
 
-// Load More baglamasi: sayfadaki WP Rocket "delay JS" katmani AYNI realm'deki
-// addEventListener'i, inline onclick'i VE onclick property'sini ele geciriyor;
-// kuyrugu statik export'ta bosaltmadigi icin buton oluyordu. Cozum: gizli bir
-// iframe'in (yamalanmamis) realm'inden alinan addEventListener ile baglamak.
-test("Load More: baglama iframe realm'inden pristine addEventListener ile", () => {
+// Load More JAVASCRIPTSIZ olmali: bu sayfalarda WP Rocket'in "delay JS" katmani
+// (addEventListener/inline onclick/onclick property'sini kuyruga aliyor) ve
+// EAEL'in olu admin-ajax handler'i her JS baglamasini sabote ediyordu.
+// Saf CSS (gizli checkbox + label) ikisinden de etkilenmez -- SOZLESME BUDUR.
+test("Load More: JS kullanmaz, gizli checkbox + label ile acilir", () => {
   const html = rebuildProjectsGrid(projPage(), [
     { slug: "a", title: "A", url: "/xperiences/a/" },
     { slug: "b", title: "B", url: "/xperiences/b/" },
   ], { pageSize: 1 });
-  assert.match(html, /f\.contentWindow\.EventTarget\.prototype\.addEventListener/,
-    "iframe realm'inden pristine addEventListener alinmali");
-  assert.match(html, /ael\.call\(b,"click"/, "handler o fonksiyonla baglanmali");
-  assert.match(html, /if\(!ok\)b\.onclick=function\(\)/, "iframe yolu basarisizsa yedek baglama");
-  assert.ok(!/<button[^>]*onclick="/.test(html), "HTML'de inline onclick olmamali (Rocket soküyor)");
-  // Rocket depolanan olayi yeniden oynatinca tek tiklama iki sayfa acmasin.
-  assert.match(html, /if\(now-xrmLmT<400\)return/, "debounce olmali");
+  assert.ok(!html.includes("addEventListener"), "JS baglamasi olmamali");
+  assert.ok(!/<button[^>]*class="xrm-load-more"/.test(html), "buton degil label kullanilmali");
+  assert.match(html, /<input type="checkbox" id="xrm-lm-t"/, "gizli checkbox eklenmeli");
+  assert.match(html, /<label for="xrm-lm-t" class="xrm-load-more">Load More<\/label>/, "label buton");
+  assert.match(html, /\.xrm-lm-t:not\(:checked\) ~ \* \.xrm-lm-hidden\{display:none!important\}/,
+    "kartlar yalniz checkbox kapaliyken gizlenmeli");
+  assert.match(html, /\.xrm-lm-t:checked ~ \* \.xrm-lm-wrap\{display:none!important\}/,
+    "acilinca buton gizlenmeli");
+  // Checkbox body'nin BASINDA olmali ki kardes (~) secici kartlara ulassin.
+  assert.match(html, /<body[^>]*><input type="checkbox" id="xrm-lm-t"/, "checkbox body basinda");
 });
 
 test("Load More: onceki build'in blogu silinip guncel konur (kendini onarir)", () => {
@@ -250,8 +252,8 @@ test("rebuildNewsGrid: tum kartlar basilir, ilk GRID_SIZE gorunur kalani gizli",
   assert.ok(!out.includes('eael-load-more-button"'), "olu EAEL AJAX butonu kalmamali");
   assert.ok(!out.includes("admin-ajax-stuff"), "EAEL data-args silinmeli");
   assert.match(out, /elementor-post/, "gridden sonraki footer article KORUNMALI");
-  assert.ok(out.includes(`i<${GRID_SIZE}&&`), "load-more script pageSize ile");
-  assert.match(out, /querySelectorAll\("\.eael-grid-post\.xrm-lm-hidden"\)/, "news kartlarini acmali");
+  assert.ok(!out.includes("<script>"), "load-more JS'siz olmali (Rocket/EAEL sabote ediyordu)");
+  assert.match(out, /<input type="checkbox" id="xrm-lm-t"/, "CSS toggle eklenmeli");
 });
 
 test("rebuildNewsGrid: pageSize altinda gizli kart/buton olmaz", () => {
