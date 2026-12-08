@@ -31,7 +31,12 @@ export const TYPES = {
     template: "template-news.html",
     seoGraph: "seo-graph-news.json",
     meta: "meta-news.json",
-    legacyMarker: null,                     // kendi klasorunde, suzmeye gerek yok
+    legacyMarker: null,
+    // /solution/ altindaki ESKI WordPress sayfalari (MyGeoVerse TR/EN, Brands,
+    // Events) indekse ALINMAZ: menude 4 kez MyGeoVerse cikiyordu. Sayfalar
+    // silinmedi, adresleriyle erisilir; menude yalniz panelden yonetilen
+    // XR Masters solution'lari durur.
+    skipLegacy: true,
   },
   projects: {
     key: "projects",

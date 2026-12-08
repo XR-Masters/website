@@ -93,6 +93,7 @@ function main() {
   // birlesik index: eski WordPress + panelden gelenler
   const legacy = [];
   for (const type of Object.values(TYPES)) {
+    if (type.skipLegacy) continue;          // bkz. content-types: solutions
     const dir = path.join(SITE, type.sitePath);
     if (!fs.existsSync(dir)) continue;
     for (const p of buildLegacyIndex(dir, { marker: type.legacyMarker })) {
