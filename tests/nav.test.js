@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { injectSolutionsDropdown, LEGACY_SOLUTIONS, VISIBLE_ITEMS } from "../tools/lib/nav.js";
+import { injectSolutionsDropdown, solutionItems, VISIBLE_ITEMS } from "../tools/lib/nav.js";
+
+// Menu icerik indeksinden beslenir (panelden yayinlanan solution otomatik girer).
+const ITEMS = [
+  { title: "AI Powered Avatars", url: "/solution/ai-powered-avatars/" },
+  { title: "MyGeoVerse", url: "https://www.mygeoverse.com/" },
+  { title: "AR Way Finding", url: "/solution/ar-way-finding/" },
+];
 
 // Gercek nav iskeleti (Elementor e-n-menu): Solutions ogesi emekli sayfaya linkli.
 const page = () =>
@@ -14,9 +21,9 @@ const page = () =>
   + `</ul></body>`;
 
 test("dropdown: Solutions ogesine menu eklenir, emekli sayfaya link kalkar", () => {
-  const out = injectSolutionsDropdown(page());
+  const out = injectSolutionsDropdown(page(), ITEMS);
   assert.match(out, /<ul class="xrm-sol-menu">/, "menu eklenmeli");
-  assert.equal((out.match(/<li><a /g) || []).length, LEGACY_SOLUTIONS.length, "7 oge");
+  assert.equal((out.match(/<li><a /g) || []).length, ITEMS.length, "her solution bir oge");
   // Emekli sayfaya giden nav linki DUSER (sayfa silinmez, tam adresle girilebilir).
   assert.ok(!out.includes('href="/our-solutions-2-2/"') || !/e-n-menu-title-container" href="\/our-solutions-2-2\//.test(out),
     "nav basligi artik emekli sayfaya gitmemeli");
@@ -27,7 +34,7 @@ test("dropdown: Solutions ogesine menu eklenir, emekli sayfaya link kalkar", () 
 });
 
 test("dropdown: JS yok, saf CSS hover (Rocket/EAEL sabote edemesin)", () => {
-  const out = injectSolutionsDropdown(page());
+  const out = injectSolutionsDropdown(page(), ITEMS);
   assert.ok(!out.includes("<script>"), "script enjekte edilmemeli");
   assert.ok(!out.includes("addEventListener"), "JS baglamasi olmamali");
   assert.match(out, /\.e-n-menu-item:hover \.xrm-sol-menu,\.xrm-sol-menu:hover\{display:block\}/);
@@ -50,12 +57,25 @@ test("dropdown: XSS kacirilir", () => {
 });
 
 test("dropdown: tekrar calismak degistirmez (idempotent)", () => {
-  const once = injectSolutionsDropdown(page());
-  assert.equal(injectSolutionsDropdown(once), once, "ikinci gecis fark uretmemeli");
+  const once = injectSolutionsDropdown(page(), ITEMS);
+  assert.equal(injectSolutionsDropdown(once, ITEMS), once, "ikinci gecis fark uretmemeli");
   assert.equal((once.match(/<ul class="xrm-sol-menu">/g) || []).length, 1, "menu bir kez");
 });
 
 test("dropdown: Solutions nav'i olmayan sayfaya dokunmaz", () => {
   const plain = "<head></head><body><p>baska sayfa</p></body>";
-  assert.equal(injectSolutionsDropdown(plain), plain);
+  assert.equal(injectSolutionsDropdown(plain, ITEMS), plain);
+});
+
+test("solutionItems: indeksten yalniz solutions kayitlari menuye girer", () => {
+  const items = solutionItems([
+    { category: "news", slug: "haber", title: "Haber" },
+    { category: "solutions", slug: "ar-way-finding", title: "AR Way Finding", url: "/solution/ar-way-finding/" },
+    { category: "projects", slug: "proje", title: "Proje" },
+    { category: "solutions", slug: "yeni", title: "Yeni" },     // url yoksa turetilir
+  ]);
+  assert.deepEqual(items, [
+    { title: "AR Way Finding", url: "/solution/ar-way-finding/" },
+    { title: "Yeni", url: "/solution/yeni/" },
+  ]);
 });

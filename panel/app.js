@@ -299,6 +299,11 @@ for (const b of document.querySelectorAll(".wp-nav-item")) {
       window.XPanel.showBuilder(null, "projects");
       return;
     }
+    if (nav === "new-solution") {
+      setActiveNav("new-solution");
+      window.XPanel.showBuilder(null, "solutions");
+      return;
+    }
     if (nav === "archive") { window.XPanel.showArchive(); return; }
     if (nav === "customer-success") {
       // Yerlesim gorunumu: kategori farketmez (Blog+Projects), sections'a gore suz.
@@ -321,7 +326,10 @@ for (const b of document.querySelectorAll(".wp-nav-item")) {
 window.XPanel = {
   showList() { sectionFilter = ""; setActiveNav(""); showView("list"); },
   showBuilder(slug, category) {
-    if (!slug) setActiveNav(category === "projects" ? "new-project" : "new");
+    if (!slug) {
+      setActiveNav(category === "projects" ? "new-project"
+        : category === "solutions" ? "new-solution" : "new");
+    }
     showView("builder");
     window.XBuilder?.open(slug, category);
   },

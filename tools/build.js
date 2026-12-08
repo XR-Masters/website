@@ -16,7 +16,7 @@ import { TYPES, loadTypeAssets } from "./lib/content-types.js";
 import { buildLegacyIndex, sortByDateDesc } from "./lib/legacy.js";
 import { collectPages, buildSitemap, buildRobots } from "./lib/sitemap.js";
 import { rebuildNewsGrid, countCards, GRID_SIZE, rebuildProjectsGrid, countProjectCards } from "./lib/listing.js";
-import { injectSolutionsDropdown, LEGACY_SOLUTIONS } from "./lib/nav.js";
+import { injectSolutionsDropdown, solutionItems } from "./lib/nav.js";
 import { fillRecent, fillFeatured, fillMedia, fillCustomerSuccess, ensureCardCss } from "./lib/homepage.js";
 
 const SITE = "site";
@@ -128,15 +128,17 @@ function main() {
   }
 
   // Nav'daki Solutions acilir menusu: sayfalarin HEPSINE (nav her sayfada var).
-  // Isaretli + idempotent; her build pristine dosyadan yeniden uretir.
+  // Liste INDEKSTEN gelir -> panelden yeni solution yayinlaninca menuye kendiligeinden
+  // eklenir. Isaretli + idempotent; her build pristine dosyadan yeniden uretir.
   {
+    const solutions = solutionItems(combined);
     let touched = 0;
     for (const file of allHtmlFiles(SITE)) {
       const before = fs.readFileSync(file, "utf8");
-      const after = injectSolutionsDropdown(before, LEGACY_SOLUTIONS);
+      const after = injectSolutionsDropdown(before, solutions);
       if (after !== before) { fs.writeFileSync(file, after, "utf8"); touched++; }
     }
-    console.log(`nav menu   : ${LEGACY_SOLUTIONS.length} solution, ${touched} sayfa`);
+    console.log(`nav menu   : ${solutions.length} solution, ${touched} sayfa`);
   }
 
   // Homepage sections are rebuilt from the FULL index by date (newest first);

@@ -15,19 +15,14 @@ const CSS_MARK = "<!--xrm-nav-->";
 const CSS_END = "<!--/xrm-nav-->";
 const MENU_RE = /<ul class="xrm-sol-menu">[\s\S]*?<\/ul>/g;
 
-// Ana sayfadaki "OUR SOLUTIONS AT A GLANCE" bolumundeki 7 solution.
-// Kendi sayfalari YOK: ikisi MyGeoVerse'e, kalani emekli genel bakis sayfasina
-// gider. Panelden gercek solution sayfasi yayinlandikca liste oradan buyur.
-export const LEGACY_SOLUTIONS = [
-  { title: "AI Powered Avatars", url: "/our-solutions-2-2/" },
-  { title: "MyGeoVerse", url: "https://www.mygeoverse.com/" },
-  { title: "AR Way Finding", url: "/our-solutions-2-2/" },
-  { title: "Custom XR Projects", url: "/our-solutions-2-2/" },
-  { title: "Events", url: "/our-solutions-2-2/" },
-  { title: "Testbed & Academy Partnerships",
-    url: "https://www.mygeoverse.com/platform/mygeoverse-testbed-program/" },
-  { title: "AR Live Presentations", url: "/our-solutions-2-2/" },
-];
+// Menu artik ICERIK INDEKSINDEN beslenir: panelden bir solution yayinlandiginda
+// kendiliginden listeye girer (ayri bir yer guncellemeye gerek yok).
+// solutionItems, posts-index.json'daki solutions kayitlarini menu ogesine cevirir.
+export function solutionItems(entries) {
+  return (Array.isArray(entries) ? entries : [])
+    .filter((e) => e && e.category === "solutions")
+    .map((e) => ({ title: e.title || e.slug, url: e.url || `/solution/${e.slug}/` }));
+}
 
 // Menude ayni anda kac oge gorunur; fazlasi KAYDIRILIR (menu buyumez).
 export const VISIBLE_ITEMS = 8;
@@ -82,9 +77,9 @@ function strip(html) {
 // gitmez) ve basligin hemen ardina menuyu koyar.
 const SOL_HREF = /\s*href="(?:https:\/\/www\.xr-masters\.com)?\/our-solutions-2-2\/"/;
 
-export function injectSolutionsDropdown(html, items = LEGACY_SOLUTIONS) {
+export function injectSolutionsDropdown(html, items) {
   html = strip(html);
-  if (!items.length) return html;
+  if (!Array.isArray(items) || !items.length) return html;
 
   // Menunun yeri ISARETLE tutulur. Ilk gecis href'i dusurup isareti birakir;
   // sonraki build'lerde href artik yok, isaret sayesinde menu yine ayni yere

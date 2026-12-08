@@ -20,6 +20,19 @@ export const TYPES = {
     // 'single-post' var, sayfada 'page-id-...' var.
     legacyMarker: "single-post",
   },
+  // Solutions: kendi klasorunde (/solution/<slug>/), gorunum NEWS sablonuyla
+  // ayni (kullanici istegi: "news gibi olsun"). Bu yuzden news'in sablon/seo/meta
+  // dosyalari yeniden kullanilir -- ayrica cikarim yapmaya gerek yok.
+  solutions: {
+    key: "solutions",
+    label: "Solutions",
+    sitePath: "solution",
+    contentDir: path.join("content", "solutions"),
+    template: "template-news.html",
+    seoGraph: "seo-graph-news.json",
+    meta: "meta-news.json",
+    legacyMarker: null,                     // kendi klasorunde, suzmeye gerek yok
+  },
   projects: {
     key: "projects",
     label: "Projects",

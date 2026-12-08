@@ -870,7 +870,8 @@ async function fillCats() {
 // Projeler Blog kategorilerini (Featured/Media/Customer Success...) KULLANMAZ:
 // proje sadece Projects sayfasinda cikar. O yuzden proje modunda kategori ve
 // logo alanlari gizlenir ve yayinlanirken sections BOS gider.
-function isProject() { return $("bld-cat").value === "projects"; }
+// Projects ve Solutions, Blog kategorilerini (Featured/Media/CS) KULLANMAZ.
+function isProject() { return $("bld-cat").value !== "news"; }
 function syncCatMode() {
   const proj = isProject();
   $("bld-sections-box").hidden = proj;
