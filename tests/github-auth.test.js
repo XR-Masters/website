@@ -90,7 +90,8 @@ test("authorizeUrl: clientId yoksa hata", () => {
 test("oturum: olustur, oku, sil", () => {
   const u = { id: ALLOWED[0].id, login: ALLOWED[0].login, name: "Test" };
   const { token, expiresIn } = createSession(u);
-  assert.match(token, /^[0-9a-f]{64}$/);
+  // Imzali token: <base64url govde>.<base64url imza>
+  assert.match(token, /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
   assert.equal(expiresIn, 8 * 60 * 60);
   const s = readSession(token);
   assert.equal(s.login, ALLOWED[0].login);
@@ -109,4 +110,26 @@ test("oturum: allowlist'te olmayan id ile oturum okunamaz", () => {
   // Birisi listeden cikarilirsa, acik oturumu da gecersiz olmali.
   const { token } = createSession({ id: 4242, login: "disaridan", name: "X" });
   assert.equal(readSession(token), null);
+});
+
+// Oturumlar artik IMZALI token: sunucu her deploy'da yeniden basliyordu ve
+// bellekteki oturumlar silinince herkes cikiyordu ("F5 -> tekrar giris").
+test("oturum: sunucu yeniden baslayinca DUSMEZ", async () => {
+  process.env.SESSION_SECRET = "test-gizli-anahtar";
+  const a = await import("../tools/lib/github-auth.js?restart=a");
+  const b = await import("../tools/lib/github-auth.js?restart=b");   // "yeni surec"
+  const { token } = a.createSession({ id: ALLOWED[0].id, login: ALLOWED[0].login });
+  const s = b.readSession(token);
+  assert.ok(s, "yeniden baslayan sunucu ayni oturumu kabul etmeli");
+  assert.equal(s.login, ALLOWED[0].login);
+});
+
+test("oturum: oynanmis token reddedilir", () => {
+  const { token } = createSession({ id: ALLOWED[0].id, login: ALLOWED[0].login });
+  const mac = token.split(".")[1];
+  const sahteGovde = Buffer.from(JSON.stringify({
+    id: 999999, login: "saldirgan", expires: Date.now() + 1e6,
+  })).toString("base64url");
+  assert.equal(readSession(`${sahteGovde}.${mac}`), null, "imza tutmayan token gecmemeli");
+  assert.equal(readSession(token.slice(0, -2) + "xx"), null, "bozuk imza gecmemeli");
 });

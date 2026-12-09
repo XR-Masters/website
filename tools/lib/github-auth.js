@@ -9,6 +9,8 @@
 // allowlist hem lokal dev-server'da hem ileride bir Pages Function'da
 // kullanilabilir.
 
+import { createHmac, timingSafeEqual } from "node:crypto";
+
 // --- kimler girebilir ---
 //
 // IKI KISI, UC HESAP: Ali'nin iki GitHub hesabi var. Hesap eklemek/cikarmak
@@ -99,52 +101,74 @@ export async function fetchGitHubUser(accessToken) {
 
 // --- oturumlar ---
 //
-// ponytail: bellekte Map. Dev-server tek surecte calistigi icin yeterli;
-// sunucu yeniden baslayinca herkes tekrar giris yapar. Panel bir gun
-// Workers'a tasinirsa burasi KV veya imzali (stateless) token olmali.
-const SESSIONS = new Map();
+// IMZALI (stateless) token: oturum bilgisi token'in ICINDE durur ve HMAC ile
+// imzalanir. Sebebi: sunucu her deploy'da yeniden basliyor; oturumlar bellekte
+// (veya container icindeki bir dosyada) tutulunca HER deploy'dan sonra herkes
+// cikiyordu ("F5 -> tekrar giris"). Imzali token sunucu durumuna bagli degil,
+// yeniden baslatmayi atlatir.
+//
+// Iptal (logout / allowlist'ten cikarma) icin kucuk bir REVOKE listesi var;
+// ayrica her okumada ALLOWED_IDS kontrolu yapilir, yani erisim her an kesilebilir.
+const REVOKED = new Set();
 const TTL_MS = 8 * 60 * 60 * 1000;          // 8 saat
 
+// Imza anahtari: ortamdan gelir. Yoksa (lokal gelistirme) surece ozel rastgele
+// anahtar -> lokalde yeniden baslatinca cikis olur, uretimde olmaz.
+const SECRET = process.env.SESSION_SECRET
+  || process.env.GITHUB_CLIENT_SECRET
+  || randomToken(32);
+
+const b64u = (buf) => Buffer.from(buf).toString("base64url");
+
+function sign(data) {
+  return createHmac("sha256", SECRET).update(data).digest("base64url");
+}
+
 export function createSession(user) {
-  const token = randomToken(32);
-  SESSIONS.set(token, {
+  const payload = {
     id: user.id,
     login: user.login,
     name: user.name || personFor(user.id) || user.login,
     avatar: user.avatar ?? null,
     expires: Date.now() + TTL_MS,
-  });
-  return { token, expiresIn: TTL_MS / 1000 };
+  };
+  const body = b64u(JSON.stringify(payload));
+  return { token: `${body}.${sign(body)}`, expiresIn: TTL_MS / 1000 };
 }
 
 export function readSession(token) {
-  const s = SESSIONS.get(String(token || ""));
-  if (!s) return null;
-  if (s.expires < Date.now()) {
-    SESSIONS.delete(token);
-    return null;
-  }
-  // Allowlist'ten cikarilan biri, oturumu acikken de erisimi kaybetsin.
-  if (!ALLOWED_IDS.has(s.id)) {
-    SESSIONS.delete(token);
-    return null;
-  }
+  const raw = String(token || "");
+  if (!raw || REVOKED.has(raw)) return null;
+  const dot = raw.lastIndexOf(".");
+  if (dot < 1) return null;
+  const body = raw.slice(0, dot), mac = raw.slice(dot + 1);
+  const want = sign(body);
+  // Sabit zamanli karsilastirma: imza sizdirmasin.
+  if (mac.length !== want.length
+    || !timingSafeEqual(Buffer.from(mac), Buffer.from(want))) return null;
+  let s;
+  try { s = JSON.parse(Buffer.from(body, "base64url").toString("utf8")); }
+  catch { return null; }
+  if (!s || typeof s !== "object") return null;
+  if (!(s.expires > Date.now())) return null;
+  // Allowlist'ten cikarilan biri, token'i gecerliyken de erisimi kaybetsin.
+  if (!ALLOWED_IDS.has(s.id)) return null;
   return s;
 }
 
 export function destroySession(token) {
-  return SESSIONS.delete(String(token || ""));
+  const raw = String(token || "");
+  if (!raw || !readSession(raw)) return false;
+  REVOKED.add(raw);
+  return true;
 }
 
-// Oturumlari disa/ice aktar (dev-server bunlari diske yazarak yeniden
-// baslatmada oturumun silinmesini onler). fs BURADA yok: tasinabilirlik korunur.
 export function dumpSessions() {
-  return [...SESSIONS.entries()];
+  // Durum yok (imzali token); yalniz iptal edilenler tasinir.
+  return [...REVOKED];
 }
-export function loadSessions(entries) {
-  if (!Array.isArray(entries)) return;
-  const now = Date.now();
-  for (const [token, s] of entries) {
-    if (s && s.expires > now && ALLOWED_IDS.has(s.id)) SESSIONS.set(token, s);
+export function loadSessions(list) {
+  for (const t of (Array.isArray(list) ? list : [])) {
+    if (typeof t === "string") REVOKED.add(t);
   }
 }
