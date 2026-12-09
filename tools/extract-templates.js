@@ -68,8 +68,17 @@ const SOLUTION_LAYOUT = `
 .xrm-sol-hero a.xrm-sol-cta{display:inline-block;background:#FE4F06;color:#fff!important;text-decoration:none;font-weight:700;font-size:15px;padding:14px 32px;border-radius:8px}
 .xrm-sol-hero a.xrm-sol-cta:hover{opacity:.92;color:#fff!important}
 .xrm-sol-hero-img{flex:1 1 380px;min-width:280px}
+.xrm-sol-hero-img:empty{display:none}
 .xrm-sol-hero-img img{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 18px 44px rgba(0,0,0,.28)}
-.xrm-sol-body{max-width:860px;margin:0 auto;padding:56px 24px 72px}
+.xrm-sol-body{max-width:820px;margin:0 auto;padding:56px 24px 76px;font-size:18px;line-height:1.8;color:#33424c}
+.xrm-sol-body p{margin:0 0 20px;font-size:18px;line-height:1.8;color:#33424c}
+.xrm-sol-body h2{font-size:27px;line-height:1.25;font-weight:700;color:#004165;margin:38px 0 14px;letter-spacing:-.01em}
+.xrm-sol-body h3{font-size:21px;font-weight:700;color:#004165;margin:30px 0 12px}
+.xrm-sol-body ul,.xrm-sol-body ol{margin:0 0 20px;padding-left:24px}
+.xrm-sol-body li{margin:0 0 9px}
+.xrm-sol-body img{max-width:100%;height:auto;border-radius:12px;display:block;margin:28px 0}
+.xrm-sol-body a{color:#0068A3}
+.xrm-sol-body>*:first-child{margin-top:0}
 @media(max-width:860px){.xrm-sol-hero .xrm-sol-title{font-size:33px}.xrm-sol-hero{padding:44px 20px 50px}}
 </style>
 <section class="xrm-sol-hero">
