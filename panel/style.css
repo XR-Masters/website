@@ -542,12 +542,15 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
   position: relative;
   width: 1200px;
   max-width: none;
-  background-color: #fff;
+  /* Matematik defteri (ruitjespapier) gorunumu: ince mavi kareler + her
+     100px'te koyu cizgi -> tuvalin icinde oldugun ve blogun nereye hizalandigi
+     bir bakista belli olur. */
+  background-color: #fbfdff;
   background-image:
-    linear-gradient(#e6edf3 1px, transparent 1px),
-    linear-gradient(90deg, #e6edf3 1px, transparent 1px),
-    linear-gradient(#c8d6e1 1px, transparent 1px),
-    linear-gradient(90deg, #c8d6e1 1px, transparent 1px);
+    linear-gradient(#cfe0ee 1px, transparent 1px),
+    linear-gradient(90deg, #cfe0ee 1px, transparent 1px),
+    linear-gradient(#9dbfd8 1px, transparent 1px),
+    linear-gradient(90deg, #9dbfd8 1px, transparent 1px);
   background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
   border: 1px solid #cfd9e1;
   box-shadow: 0 2px 14px rgba(0, 0, 0, .07);
