@@ -23,6 +23,8 @@ import { isSafeSlug, assertSafeSlug } from "./lib/slug.js";
 import { renderPost } from "./lib/render.js";
 import { removeCard } from "./lib/listing.js";
 import { TYPES, getType, loadTypeAssets, underType } from "./lib/content-types.js";
+// Eski WP projelerini panelde duzenlenebilir yapmak icin icerik aktarimi.
+import { importLegacyPost } from "./lib/import-legacy.js";
 import {
   ALLOWED, isAllowed, randomToken, authorizeUrl, exchangeCode, fetchGitHubUser,
   createSession, readSession, destroySession, dumpSessions, loadSessions,
@@ -418,9 +420,15 @@ async function api(req, res, url) {
         }
       }
     }
+    // Eski WordPress PROJELERI de duzenlenebilir: markdown kaynagi yoksa
+    // sayfanin icerigi acilista bloklara cevrilir (bkz. import-legacy.js).
+    // Yalniz projects icin; news/solutions eskisi gibi kalir.
+    for (const p of index) {
+      if (p.category === "projects" && p.source === "legacy") editable.push(p.slug);
+    }
     return json(res, 200, {
       posts: [...drafts, ...index.map((p) => ({ ...p, draft: false }))],
-      editable,
+      editable: [...new Set(editable)],
     });
   }
 
@@ -429,6 +437,29 @@ async function api(req, res, url) {
     if (!isSafeSlug(seg[1])) return json(res, 400, { error: "Invalid slug" });
     const hit = findContent(seg[1]);
     if (!hit) {
+      // Eski WordPress PROJESI: sayfayi okuyup icerigini bloklara cevir ->
+      // panelde duzenlenebilir olur, metin/gorsel/video kaybolmaz.
+      const type = TYPES.projects;
+      const page = path.join(SITE, type.sitePath, seg[1], "index.html");
+      if (fs.existsSync(page)) {
+        const html = fs.readFileSync(page, "utf8");
+        const idxFile = path.join(GEN, "posts-index.json");
+        const idx = fs.existsSync(idxFile) ? JSON.parse(fs.readFileSync(idxFile, "utf8")) : [];
+        const meta = idx.find((e) => e.slug === seg[1]) || {};
+        const imported = importLegacyPost(html, {
+          title: meta.title || seg[1],
+          date: (meta.date || new Date().toISOString()).slice(0, 10),
+          cover: meta.cover || null,
+        });
+        return json(res, 200, {
+          slug: seg[1], category: "projects",
+          data: { ...imported.data, teaser: meta.teaser || meta.description || "" },
+          body: imported.body,
+          file: null,
+          rev: null,                  // kaynak dosya yok: cakisma kontrolu yok
+          imported: true,             // panel bilgilendirsin
+        });
+      }
       return json(res, 404, {
         error: "This content comes from WordPress and has no markdown source. "
           + "To edit it, recreate it from the panel.",
