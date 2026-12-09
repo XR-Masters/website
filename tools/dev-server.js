@@ -120,6 +120,14 @@ function saveSessions() {
 // Icerik dosyasinin SURUMU: ayni anda iki kisi duzenlerse biri otekini
 // sessizce ezmesin diye kullanilir (iyimser kilit). Panel postu acarken bu
 // degeri alir, kaydederken geri yollar; dosya o arada degistiyse 409 doner.
+// Panel dosyalari her deploy'da TEKIL adresle servis edilir (?v=BUILD).
+// Sunucu zaten no-store gonderiyor ama tarayici/ara katman eski app.js,
+// builder.js veya style.css'i tutabiliyordu -> panelde degisiklikler
+// gorunmuyordu. Adres degisince eski kopya kullanilamaz.
+const BUILD = crypto.createHash("sha1")
+  .update(String(process.env.RAILWAY_GIT_COMMIT_SHA || "") + Date.now())
+  .digest("hex").slice(0, 8);
+
 function revOf(text) {
   return crypto.createHash("sha1").update(String(text)).digest("hex").slice(0, 12);
 }
@@ -632,6 +640,30 @@ const server = http.createServer(async (req, res) => {
     if (rel === "/") rel = "/index.html";
     const f = safeJoin(PANEL, rel);
     if (!f) { res.writeHead(403); res.end("403"); return; }
+    if (rel === "/index.html") {
+      // Varlik adreslerine yapi kimligi ekle -> eski cache'li kopya kullanilmaz.
+      const html = fs.readFileSync(f, "utf8")
+        .replace(/(src|href)="((?:app|builder)\.js|style\.css)"/g, `$1="$2?v=${BUILD}"`);
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+        "Pragma": "no-cache",
+        "Expires": "0",
+      });
+      return res.end(html);
+    }
+    if (rel.endsWith(".js")) {
+      // Modul importlari da sürumlenir: builder.js yenilense bile icindeki
+      // "/lib/blocks.js" eski cache'ten gelebiliyordu.
+      const js = fs.readFileSync(f, "utf8")
+        .replace(/from "\/lib\/([\w.-]+\.js)"/g, `from "/lib/$1?v=${BUILD}"`);
+      res.writeHead(200, {
+        "Content-Type": "text/javascript; charset=utf-8",
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+        "Pragma": "no-cache",
+      });
+      return res.end(js);
+    }
     return serveFile(res, f);
   }
 
