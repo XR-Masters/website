@@ -8,6 +8,7 @@ import { loadTypeAssets, getType, TYPES, underType } from "../tools/lib/content-
 const ASSETS = {
   news: loadTypeAssets("news"),
   projects: loadTypeAssets("projects"),
+  solutions: loadTypeAssets("solutions"),
 };
 
 const post = (over = {}) => ({
@@ -476,4 +477,30 @@ test("patchJsonLd: WebPage yoksa hata", () => {
     publishedIso: "2026-01-01T00:00:00+00:00",
     modifiedIso: "2026-01-01T00:00:00+00:00",
   }), /WebPage node not found/);
+});
+
+// Solutions: sablondaki ust serit BOSTUR (bloklar uzerine konabilsin diye),
+// bu yuzden baslik GOVDEDEN CIKARILMAZ -- tuvale konan bir bloktur.
+test("[solutions] baslik blogu tuvalde KALIR (serit bos)", () => {
+  const body = JSON.stringify([
+    { type: "title", props: { html: "AR Way Finding", pos: { x: 60, y: 30, w: 700, h: 70 } } },
+    { type: "text", props: { html: "Govde", pos: { x: 60, y: 280, w: 560, h: 120 } } },
+  ]);
+  const { html } = renderPost({
+    slug: "sol-tuval", data: { title: "AR Way Finding", date: "2026-12-09", editor: "blocks" }, body,
+  }, ASSETS.solutions);
+  assert.match(html, /<div class="xrm-sol-band"><\/div>/, "ust serit bos olmali");
+  assert.match(html, /xb-heading[^>]*>AR Way Finding/, "baslik blogu tuvalde kalmali");
+  const abs = [...html.matchAll(/<div class="xb-abs" style="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(abs.length, 2, "iki blok da konumlu");
+  assert.match(abs[0], /top:30px/, "baslik seridin uzerinde durabilir");
+});
+
+test("[solutions] markdown icerikte baslik sablonda degil, biz basariz", () => {
+  const { html } = renderPost({
+    slug: "sol-md", data: { title: "Events", date: "2026-12-09", teaser: "Kisa ozet" },
+    body: "Govde metni.",
+  }, ASSETS.solutions);
+  assert.match(html, /<div class="xrm-sol-head"><h1 itemprop="headline">Events<\/h1>/);
+  assert.match(html, /<p>Kisa ozet<\/p>/);
 });

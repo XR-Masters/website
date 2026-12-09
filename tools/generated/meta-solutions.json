@@ -1,7 +1,7 @@
 {
   "type": "solutions",
   "sourceSlug": "mygeoverse",
-  "sourceSha": "76c1cfb2ea48",
+  "sourceSha": "fe0e161a96f3",
   "sourcePostId": "8457",
   "commonOwnCss": "8457",
   "poolSize": 1,
@@ -85,7 +85,7 @@
   ],
   "leftover": {
     "postId": 4,
-    "slug": 6,
+    "slug": 5,
     "placeholders": [
       "{{HEAD_TITLE}}",
       "{{CANONICAL}}",
@@ -97,8 +97,6 @@
       "{{JSONLD}}",
       "{{BODY_CLASS}}",
       "{{ENTRY_TITLE}}",
-      "{{TEASER}}",
-      "{{HERO_IMAGE}}",
       "{{ENTRY_CONTENT}}",
       "{{POST_ID}}",
       "{{POST_TITLE_URLENC}}",

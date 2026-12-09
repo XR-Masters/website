@@ -193,9 +193,14 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     blocks = Array.isArray(parsed) ? parsed : (parsed && parsed.blocks) || [];
     // Govdedeki ilk heading basligi tekrarliyorsa: govdeden cikar, bicimini
     // (font/renk/boyut) BASLIK yuvasina tasi -> cift baslik yok, baslik bicimlenebilir.
-    const t = takeTitleHeading(blocks, data.title);
-    blocks = t.blocks;
-    if (t.titleHtml) titleHtml = t.titleHtml;
+    //
+    // SOLUTIONS HARIC: orada sablon govdede H1 basmaz; baslik yazarin tuvale
+    // koydugu BLOKTUR. Cikarirsak sayfadan baslik tamamen kaybolurdu.
+    if (type.key !== "solutions") {
+      const t = takeTitleHeading(blocks, data.title);
+      blocks = t.blocks;
+      if (t.titleHtml) titleHtml = t.titleHtml;
+    }
     // Kapak (thumbnail) yoksa govdedeki ILK fotografa dus: haber karti + og:image
     // onu kullanir. Ayri thumbnail yuklendiyse ona dokunmayiz.
     if (!cover) cover = firstImageSrc(blocks);
@@ -233,6 +238,15 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
       : firstSentences(toPlainText(String(body).replace(/^#{1,6}\s+.*$/gm, " "), 800));
   }
   teaser = teaser || null;
+
+  // Solution sablonunda ustteki serit BOS (bloklar oraya konabilsin diye).
+  // Akis (markdown) iceriginde basligi/ozeti BIZ basariz; yoksa o sayfalarda
+  // hic baslik kalmazdi. Tuval (blok) iceriginde baslik bir BLOKTUR.
+  if (type.key === "solutions" && data.editor !== "blocks") {
+    contentHtml = `<div class="xrm-sol-head"><h1 itemprop="headline">${titleHtml}</h1>`
+      + (teaser ? `<p>${escapeHtml(teaser)}</p>` : "")
+      + `</div><div class="xrm-sol-body entry-content">${contentHtml}</div>`;
+  }
 
   // SEO aciklamasi: once elle girilen description, sonra teaser (artik govdeden
   // de turetildigi icin blok postlarda da bos kalmaz).

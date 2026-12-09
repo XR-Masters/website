@@ -59,18 +59,18 @@ const TYPES = {
 // renkler sitenin kurumsal paletinden (#004165 / #0068A3 / #FE4F06).
 const SOLUTION_LAYOUT = `
 <style>
-.xrm-sol-hero{background:linear-gradient(135deg,#013453 0%,#004165 55%,#0068A3 100%);color:#fff;padding:64px 24px 72px}
-.xrm-sol-hero-in{max-width:1180px;margin:0 auto;display:flex;gap:48px;align-items:center;flex-wrap:wrap}
-.xrm-sol-hero-txt{flex:1 1 420px;min-width:300px}
-.xrm-sol-kicker{display:inline-block;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#6EC1E4;font-weight:700;margin-bottom:14px}
-.xrm-sol-hero .xrm-sol-title{display:block;font-size:46px;line-height:1.1;font-weight:800;margin:0 0 18px;letter-spacing:-.02em;color:#fff}
-.xrm-sol-teaser{font-size:19px;line-height:1.6;color:#d6e6f1;margin:0 0 26px;max-width:620px}
-.xrm-sol-hero a.xrm-sol-cta{display:inline-block;background:#FE4F06;color:#fff!important;text-decoration:none;font-weight:700;font-size:15px;padding:14px 32px;border-radius:8px}
-.xrm-sol-hero a.xrm-sol-cta:hover{opacity:.92;color:#fff!important}
-.xrm-sol-hero-img{flex:1 1 380px;min-width:280px}
-.xrm-sol-hero-img:empty{display:none}
-.xrm-sol-hero-img img{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 18px 44px rgba(0,0,0,.28)}
-.xrm-sol-body{max-width:820px;margin:0 auto;padding:56px 24px 76px;font-size:18px;line-height:1.8;color:#33424c}
+/* Solution sayfasi: ustte BOS mavi serit, uzerine ve altina yazarin tuvalde
+   yerlestirdigi bloklar gelir. Serit icinde metin YOK -- baslik/ozet de blok
+   olarak konur, boylece editordeki tuval ile yayinlanan sayfa birebir ayni. */
+.xrm-sol-stage{position:relative;}
+.xrm-sol-band{position:absolute;top:0;left:0;right:0;height:210px;
+background:linear-gradient(135deg,#013453 0%,#004165 55%,#0068A3 100%);}
+.xrm-sol-stage .xb-canvas{position:relative;z-index:1;max-width:1200px;margin:0 auto;}
+/* Akis (markdown) iceriginde serit bir baslik bandi gibi davranir. */
+.xrm-sol-head{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:52px 24px 0;color:#fff;}
+.xrm-sol-head h1{font-size:44px;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:0 0 12px;color:#fff;}
+.xrm-sol-head p{font-size:18px;line-height:1.55;color:#d6e6f1;margin:0;max-width:620px;}
+.xrm-sol-body{max-width:820px;margin:0 auto;padding:46px 24px 76px;font-size:18px;line-height:1.8;color:#33424c}
 .xrm-sol-body p{margin:0 0 20px;font-size:18px;line-height:1.8;color:#33424c}
 .xrm-sol-body h2{font-size:27px;line-height:1.25;font-weight:700;color:#004165;margin:38px 0 14px;letter-spacing:-.01em}
 .xrm-sol-body h3{font-size:21px;font-weight:700;color:#004165;margin:30px 0 12px}
@@ -79,23 +79,16 @@ const SOLUTION_LAYOUT = `
 .xrm-sol-body img{max-width:100%;height:auto;border-radius:12px;display:block;margin:28px 0}
 .xrm-sol-body a{color:#0068A3}
 .xrm-sol-body>*:first-child{margin-top:0}
-/* Serbest tuvalli (surüklenebilir bloklu) solution sayfasi genis alan ister:
-   metin sayfasi 820px'te okunur kalir, tuval 1200px tasarim genisligini kullanir. */
-.xrm-sol-body:has(.xb-canvas){max-width:1240px}
-@media(max-width:860px){.xrm-sol-hero .xrm-sol-title{font-size:33px}.xrm-sol-hero{padding:44px 20px 50px}}
+/* Telefonda tuval alt alta duser; serit bir basliga donusur, bloklarin
+   uzerine binmesin diye serit gizlenir ve icerik normal akar. */
+@media(max-width:860px){
+.xrm-sol-band{display:none}
+.xrm-sol-head{background:linear-gradient(135deg,#013453 0%,#0068A3 100%);padding:34px 20px 30px}
+.xrm-sol-head h1{font-size:30px}
+}
 </style>
-<section class="xrm-sol-hero">
-  <div class="xrm-sol-hero-in">
-    <div class="xrm-sol-hero-txt">
-      <span class="xrm-sol-kicker">XR Masters Solution</span>
-      <h1 class="xrm-sol-title" itemprop="headline">{{ENTRY_TITLE}}</h1>
-      <p class="xrm-sol-teaser">{{TEASER}}</p>
-      <a class="xrm-sol-cta" href="/#contact">Let's Discover Your Potential</a>
-    </div>
-    {{HERO_IMAGE}}
-  </div>
-</section>
-<section class="xrm-sol-body entry-content">
+<section class="xrm-sol-stage">
+  <div class="xrm-sol-band"></div>
 {{ENTRY_CONTENT}}
 </section>
 `;

@@ -588,7 +588,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
   position: absolute; top: 0; left: 0; right: 0;
   padding: 34px 44px; box-sizing: border-box;
   background: linear-gradient(135deg, #013453 0%, #004165 55%, #0068A3 100%);
-  color: #fff; opacity: .55; pointer-events: none; user-select: none;
+  opacity: .6; pointer-events: none; user-select: none;   /* bloklar uzerine konabilsin */
   border-bottom: 2px dashed rgba(255, 255, 255, .5);
 }
 .bld-canvas.bld-free .bld-hero-kicker {
