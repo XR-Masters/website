@@ -317,6 +317,28 @@ function ensurePos(block, i) {
   return block.props.pos;
 }
 
+// Serbest tuvalde paletten surükleyip birakma: blok tam birakilan yere eklenir.
+function addBlockAtPos(type, x, y) {
+  pushHistory();
+  const block = { id: uid(), type, props: defaultProps(type) };
+  block.props.pos = { x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)),
+    w: Math.round(DESIGN_W * 0.45), h: 140 };
+  page.blocks.push(block);
+  selId = block.id;
+  afterChange();
+}
+
+// Var olan blogu birakilan yere tasi (tuval icinde surükleyip birakma).
+function moveBlockToPos(id, x, y) {
+  const loc = locate(id);
+  if (!loc) return;
+  pushHistory();
+  const pos = ensurePos(loc.block, 0);
+  pos.x = Math.max(0, Math.round(x));
+  pos.y = Math.max(0, Math.round(y));
+  afterChange();
+}
+
 function canvasNeededHeight() {
   let max = 600;
   for (const b of page.blocks) {
@@ -340,6 +362,19 @@ function renderCanvas() {
   }
   if (isFree()) {
     c.style.height = canvasNeededHeight() + "px";
+    // Paletten (veya tuval icinden) surüklenen blok BIRAKILAN YERE konur.
+    c.ondragover = (e) => { e.preventDefault(); c.classList.add("bld-over"); };
+    c.ondragleave = () => c.classList.remove("bld-over");
+    c.ondrop = (e) => {
+      e.preventDefault();
+      c.classList.remove("bld-over");
+      const data = e.dataTransfer.getData("text/xb");
+      if (!data) return;
+      const r = c.getBoundingClientRect();
+      const x = e.clientX - r.left - 60, y = e.clientY - r.top - 12;
+      if (data.startsWith("new:")) addBlockAtPos(data.slice(4), x, y);
+      else if (data.startsWith("move:")) moveBlockToPos(data.slice(5), x, y);
+    };
     page.blocks.forEach((block, i) => {
       const pos = ensurePos(block, i);
       const w = blockShell(block, page.blocks);

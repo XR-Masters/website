@@ -536,14 +536,27 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 /* Bloklar alt alta degil, surüklendikleri yerde durur (n8n tarzi).
    Tuval 1200px tasarim genisligindedir; kab yatay/dikey kaydirilabilir ve
    ORTA FARE TUSU ile gezinilir. */
+/* Tuval: ince kareler (20px) + her 100px'te kalin cizgi -> ne kadar yer
+   kullandigin ve bloklarin nereye hizalandigi bir bakista gorulur. */
 .bld-canvas.bld-free {
   position: relative;
   width: 1200px;
   max-width: none;
-  background: #fff;
-  background-image: radial-gradient(#d6dfe6 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-color: #fff;
+  background-image:
+    linear-gradient(#e6edf3 1px, transparent 1px),
+    linear-gradient(90deg, #e6edf3 1px, transparent 1px),
+    linear-gradient(#c8d6e1 1px, transparent 1px),
+    linear-gradient(90deg, #c8d6e1 1px, transparent 1px);
+  background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+  border: 1px solid #cfd9e1;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, .07);
 }
+/* Surükleme sirasinda birakilacak alan belli olsun */
+.bld-canvas.bld-free.bld-over { outline: 2px dashed var(--deep); outline-offset: -4px; }
+/* Bloklarin sinirlari HER ZAMAN gorunur: tuvalde ne oldugu bir bakista belli */
+.bld-canvas.bld-free .bld-free-item { border: 1px solid #c3d2dd; border-radius: 4px; }
+.bld-canvas.bld-free .bld-free-item:hover { border-color: #9fcfe8; }
 .bld-canvas.bld-free .bld-free-item {
   position: absolute;
   margin: 0;
