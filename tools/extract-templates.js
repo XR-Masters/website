@@ -47,6 +47,10 @@ const TYPES = {
     // Elementor single-post sarmalayicisi post-<id> tasiyor; template id (7864)
     // paylasilan ve kalmali, ama post id per-post.
     wrapperRe: /(<div  data-elementor-type="single-post" data-elementor-id="\d+" class=")([^"]*)(")/,
+    // Kaynak sayfanin (Castrol) hero gorseli sablona gomuluydu: her yeni proje
+    // sayfasinda o foto cikiyordu. Image widget'inin icindeki <picture>/<img>
+    // blogu {{HERO_IMAGE}} ile degistirilir -> her proje kendi kapagini gosterir.
+    hero: true,
   },
 };
 
@@ -211,6 +215,21 @@ function extract(typeName) {
   replaceOne("modified", /<meta property="article:modified_time" content="[^"]*"\s*\/?>/,
     '<meta property="article:modified_time" content="{{MODIFIED_TIME}}">');
 
+
+  // Twitter karti kaynak sayfanin basligini/ozetini tasiyordu (orn. projects
+  // sablonunda "Castrol Product Visualization"): her sayfa kendi degerini
+  // kullansin. Rocket'in preload linki de kaynak sayfanin hero gorselini
+  // on-yukluyordu -> silinir.
+  if (/<meta name="twitter:title"/.test(html)) {
+    replaceOne("twitter:title", /<meta name="twitter:title" content="[^"]*"\s*\/?>/,
+      '<meta name="twitter:title" content="{{OG_TITLE}}">');
+  }
+  if (/<meta name="twitter:description"/.test(html)) {
+    replaceOne("twitter:description", /<meta name="twitter:description" content="[^"]*"\s*\/?>/,
+      '<meta name="twitter:description" content="{{DESCRIPTION}}">');
+  }
+  html = html.replace(/<link rel="preload" data-rocket-preload[^>]*>\s*/g, "");
+
   const ld = replaceOne("json-ld",
     /<script type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/,
     '<script type="application/ld+json" class="xrm-schema">{{JSONLD}}</script>');
@@ -245,6 +264,39 @@ function extract(typeName) {
       + html.slice(w.index + w[0].length);
     applied.push({ name: "elementor sarmalayici", chars: w[0].length });
   }
+
+  if (cfg.hero) {
+    // Kaynak sayfanin (Castrol) hero gorseli sablona gomuluydu -> her yeni
+    // proje sayfasinda o fotograf cikiyordu. Hero, BASLIK widget'inin hemen
+    // ustundeki gorseldir: basliktan onceki SON <picture> blogu {{HERO_IMAGE}}
+    // ile degistirilir, boylece her proje kendi kapagini gosterir.
+    const titleAt = html.indexOf("elementor-widget-theme-post-title");
+    const picAt = titleAt === -1 ? -1 : html.lastIndexOf("<picture>", titleAt);
+    if (picAt !== -1) {
+      const close = html.indexOf("</picture>", picAt);
+      const end = close === -1 ? -1 : close + "</picture>".length;
+      // Yalniz baslikla ARASINDA ise hero'dur (uzaksa sayfanin baska gorseli).
+      if (end !== -1 && titleAt - picAt < 4000) {
+        applied.push({ name: "hero gorseli", chars: end - picAt });
+        html = html.slice(0, picAt) + "{{HERO_IMAGE}}" + html.slice(end);
+      }
+    }
+  }
+
+  if (cfg.hero) {
+    // Basligin hemen ALTINDAKI heading widget'i kaynak sayfanin alt basligiydi
+    // ("Castrol / Castrol Magnatec / XR-Masters") -> her projede kendi ozeti.
+    const sub = /(<div class="elementor-element elementor-element-\w+ elementor-widget elementor-widget-heading"[^>]*>\s*<div class="elementor-widget-container">\s*<h2 class="elementor-heading-title elementor-size-default">)[^<]*(<\/h2>)/;
+    const sm = sub.exec(html);
+    if (sm && sm.index > html.indexOf("{{ENTRY_TITLE}}")) {
+      html = html.slice(0, sm.index) + sm[1] + "{{TEASER}}" + sm[2]
+        + html.slice(sm.index + sm[0].length);
+      applied.push({ name: "alt baslik", chars: sm[0].length });
+    }
+  }
+
+  // Elementor JS config'indeki excerpt kaynak sayfanin metniydi -> bosalt.
+  html = html.replace(/"excerpt":"[^"]*"/g, '"excerpt":""');
 
   if (!cfg.region) {
 

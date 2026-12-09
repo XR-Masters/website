@@ -1,7 +1,7 @@
 {
   "type": "solutions",
   "sourceSlug": "mygeoverse",
-  "sourceSha": "4e8e3a8dd6cb",
+  "sourceSha": "fe0e161a96f3",
   "sourcePostId": "8457",
   "commonOwnCss": "8457",
   "poolSize": 1,
@@ -51,6 +51,14 @@
       "chars": 75
     },
     {
+      "name": "twitter:title",
+      "chars": 65
+    },
+    {
+      "name": "twitter:description",
+      "chars": 243
+    },
+    {
       "name": "json-ld",
       "chars": 1847
     },
@@ -77,7 +85,7 @@
   ],
   "leftover": {
     "postId": 4,
-    "slug": 6,
+    "slug": 5,
     "placeholders": [
       "{{HEAD_TITLE}}",
       "{{CANONICAL}}",

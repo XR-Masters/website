@@ -1,7 +1,7 @@
 {
   "type": "projects",
   "sourceSlug": "castrol-product-visualization",
-  "sourceSha": "8df5228ec1d5",
+  "sourceSha": "0b8ae960d471",
   "sourcePostId": "8230",
   "commonOwnCss": "7864",
   "poolSize": 50,
@@ -47,6 +47,14 @@
       "chars": 75
     },
     {
+      "name": "twitter:title",
+      "chars": 67
+    },
+    {
+      "name": "twitter:description",
+      "chars": 112
+    },
+    {
       "name": "json-ld",
       "chars": 1928
     },
@@ -61,6 +69,14 @@
     {
       "name": "elementor sarmalayici",
       "chars": 192
+    },
+    {
+      "name": "hero gorseli",
+      "chars": 743
+    },
+    {
+      "name": "alt baslik",
+      "chars": 354
     },
     {
       "name": "h1",
@@ -94,6 +110,8 @@
       "{{BODY_CLASS}}",
       "{{ENTRY_TITLE}}",
       "{{WRAPPER_CLASS}}",
+      "{{HERO_IMAGE}}",
+      "{{TEASER}}",
       "{{ENTRY_CONTENT}}",
       "{{POST_ID}}",
       "{{POST_TITLE_URLENC}}",

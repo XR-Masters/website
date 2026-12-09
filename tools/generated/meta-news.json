@@ -1,7 +1,7 @@
 {
   "type": "news",
   "sourceSlug": "ar-car-app-live-on-stores",
-  "sourceSha": "3a29a5fd5eca",
+  "sourceSha": "aacb5e7cce42",
   "sourcePostId": "2133",
   "commonOwnCss": null,
   "poolSize": 183,
@@ -45,6 +45,14 @@
     {
       "name": "modified",
       "chars": 75
+    },
+    {
+      "name": "twitter:title",
+      "chars": 70
+    },
+    {
+      "name": "twitter:description",
+      "chars": 231
     },
     {
       "name": "json-ld",
