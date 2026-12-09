@@ -206,7 +206,10 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     // baslangic sablonu bos bloklarla acilir). Editor canvas'i etkilenmez.
     const filled = blocks.filter((b) => !isEmptyBlock(b));
     if (!filled.length) throw new Error(`${slug}: all blocks are empty — fill in the content`);
-    contentHtml = `<style>${pageCss()}</style>` + renderBlocks(filled);
+    // Solutions SERBEST TUVAL ile render edilir (bloklar surüklendikleri yerde),
+    // digerleri alt alta akis duzeninde.
+    contentHtml = `<style>${pageCss()}</style>`
+      + renderBlocks(filled, { free: type.key === "solutions" });
   } else {
     contentHtml = renderMarkdown(body);
     if (!contentHtml.trim()) throw new Error(`${slug}: body is empty`);

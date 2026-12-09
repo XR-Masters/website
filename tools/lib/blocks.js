@@ -579,8 +579,42 @@ export function isEmptyBlock(b) {
   }
 }
 
+// SERBEST TUVAL (solutions): bloklar alt alta DEGIL, editorde surüklendikleri
+// yerde durur. Konum editorde 1200px'lik tasarim genisligine gore px olarak
+// saklanir (props.pos = {x,y,w,h}) ve burada YUZDEye cevrilir -> sayfa
+// genisligi degisince duzen orantili kalir, JS gerekmez.
+// Dar ekranda (<=860px) mutlak konum BIRAKILIR: bloklar DOM sirasiyla alt alta
+// dizilir, boylece telefonda okunur kalir.
+export const DESIGN_W = 1200;
+
+function freeStyle(pos) {
+  const x = ((pos.x || 0) / DESIGN_W) * 100;
+  const w = ((pos.w || DESIGN_W / 2) / DESIGN_W) * 100;
+  return `left:${x.toFixed(3)}%;top:${Math.round(pos.y || 0)}px;width:${w.toFixed(3)}%`;
+}
+
+export function canvasHeight(blocks) {
+  let max = 0;
+  for (const b of (Array.isArray(blocks) ? blocks : [])) {
+    const p = b && b.props && b.props.pos;
+    if (p) max = Math.max(max, (Number(p.y) || 0) + (Number(p.h) || 0));
+  }
+  return max ? Math.round(max + 40) : 0;
+}
+
 export function renderBlocks(blocks, ctx) {
   const list = Array.isArray(blocks) ? blocks : [];
+  if (ctx && ctx.free) {
+    const h = canvasHeight(list);
+    const items = list.map((b) => {
+      const pos = b && b.props && b.props.pos;
+      const inner = renderBlock(b, ctx);
+      return pos
+        ? `<div class="xb-abs" style="${freeStyle(pos)}">${inner}</div>`
+        : `<div class="xb-abs xb-abs-flow">${inner}</div>`;
+    }).join("");
+    return `<div class="xb-page xb-canvas" style="height:${h}px">${items}</div>`;
+  }
   return `<div class="xb-page">${list.map((b) => renderBlock(b, ctx)).join("")}</div>`;
 }
 
@@ -622,6 +656,17 @@ h2.xb-heading{font-size:28px;}
 h3.xb-heading{font-size:21px;}
 h4.xb-heading{font-size:17px;letter-spacing:0;}
 .xb-text{font-size:17px;}
+/* SERBEST TUVAL (solutions): bloklar editorde birakildiklari yerde durur.
+   Konumlar yuzde oldugu icin genislikle birlikte orantili olcekler.
+   860px alti: mutlak konum birakilir -> DOM sirasiyla alt alta (telefon). */
+.xb-canvas{position:relative;width:100%;max-width:1200px;margin:0 auto;}
+.xb-canvas>.xb-abs{position:absolute;margin:0;}
+.xb-canvas>.xb-abs-flow{position:static;margin:0 0 18px;}
+@media(max-width:860px){
+.xb-canvas{height:auto!important;}
+.xb-canvas>.xb-abs{position:static!important;left:auto!important;top:auto!important;
+width:auto!important;margin:0 0 18px;}
+}
 /* Metin/teaser blogunun ICINE yazilmis (Word'den yapistirilmis) duz h2/h3/h4:
    class'siz geldikleri icin bicimsiz kaliyordu -> ara BASLIK gorunumu verilir.
    :not(.xb-heading) ile Heading blogunun kendi kurallari ezilmez; yazarin

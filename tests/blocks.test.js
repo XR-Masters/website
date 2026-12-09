@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   esc, safeUrl, inline, videoEmbed, styleString, renderBlock, renderBlocks,
-  defaultProps, TYPES, firstImageSrc,
+  defaultProps, TYPES, firstImageSrc, canvasHeight, pageCss,
 } from "../tools/lib/blocks.js";
 
 test("firstImageSrc: ilk image blogunun src'si (bassiz, kapak bicimi)", () => {
@@ -237,4 +237,35 @@ test("defaultProps: her tip icin style + alan varsayilanlari", () => {
     assert.ok(p.style && typeof p.style === "object", `${type} style yok`);
     for (const f of TYPES[type].fields) assert.ok(f.k in p, `${type}.${f.k} yok`);
   }
+});
+
+// --- SERBEST TUVAL (solutions): bloklar surüklendikleri yerde durur ---
+test("renderBlocks free: konumlar yuzdeye cevrilir, tuval yuksekligi hesaplanir", () => {
+  const blocks = [
+    { type: "title", props: { html: "Baslik", pos: { x: 60, y: 40, w: 600, h: 80 } } },
+    { type: "text", props: { html: "Metin", pos: { x: 700, y: 160, w: 420, h: 200 } } },
+  ];
+  const html = renderBlocks(blocks, { free: true });
+  // 1200px tasarim genisligi -> yuzde (sayfa genisledikce duzen orantili kalir)
+  assert.match(html, /left:5\.000%;top:40px;width:50\.000%/);
+  assert.match(html, /left:58\.333%;top:160px;width:35\.000%/);
+  assert.equal(canvasHeight(blocks), 400, "en alttaki blok + bosluk");
+  assert.match(html, /class="xb-page xb-canvas" style="height:400px"/);
+});
+
+test("renderBlocks free: konumu olmayan blok akis duzeninde kalir", () => {
+  const html = renderBlocks([{ type: "text", props: { html: "Konumsuz" } }], { free: true });
+  assert.match(html, /class="xb-abs xb-abs-flow"/);
+});
+
+test("renderBlocks: free olmadan eski (alt alta) duzen degismez", () => {
+  const html = renderBlocks([{ type: "text", props: { html: "A", pos: { x: 9, y: 9 } } }]);
+  assert.ok(!html.includes("xb-canvas"), "akis duzeninde tuval yok");
+  assert.ok(!html.includes("xb-abs"), "mutlak konum yok");
+});
+
+test("pageCss: dar ekranda tuval alt alta duser (telefon)", () => {
+  const css = pageCss();
+  assert.match(css, /@media\(max-width:860px\)\{[\s\S]*\.xb-canvas\{height:auto!important/);
+  assert.match(css, /\.xb-canvas>\.xb-abs\{position:static!important/);
 });

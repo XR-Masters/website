@@ -301,15 +301,71 @@ function renderPalette(filter = "") {
 }
 
 // ---------- tuval ----------
+// --- SERBEST TUVAL (yalniz Solutions) -------------------------------------
+// Solutions sayfalari blog gibi alt alta DEGIL; bloklar tuvalde surüklenip
+// birakildiklari yerde durur (n8n tarzi). Konum props.pos = {x,y,w,h} olarak
+// 1200px'lik tasarim genisligine gore px cinsinden saklanir; yayinlanan sayfa
+// bunu yuzdeye cevirir, dar ekranda alt alta duser. Ogeler AYNI (yeni blok
+// tipi eklenmedi), yalnizca yerlesim serbest.
+const DESIGN_W = 1200;
+const isFree = () => $("bld-cat").value === "solutions";
+
+function ensurePos(block, i) {
+  if (block.props.pos) return block.props.pos;
+  // Ilk acilista akis duzenindeki siraya gore makul bir baslangic konumu.
+  block.props.pos = { x: 40, y: 40 + i * 180, w: Math.round(DESIGN_W * 0.55), h: 140 };
+  return block.props.pos;
+}
+
+function canvasNeededHeight() {
+  let max = 600;
+  for (const b of page.blocks) {
+    const p = b.props && b.props.pos;
+    if (p) max = Math.max(max, (p.y || 0) + (p.h || 140));
+  }
+  return max + 260;                      // altta surükleme icin bos alan
+}
+
 function renderCanvas() {
   const c = $("bld-canvas");
   c.textContent = "";
+  c.classList.toggle("bld-free", isFree());
   if (!page.blocks.length) {
     const e = document.createElement("div");
     e.className = "bld-drop-hint";
-    e.textContent = "Add elements by clicking or dragging them from the left.";
+    e.textContent = isFree()
+      ? "Add elements from the left, then drag them anywhere on the canvas."
+      : "Add elements by clicking or dragging them from the left.";
     c.append(e);
   }
+  if (isFree()) {
+    c.style.height = canvasNeededHeight() + "px";
+    page.blocks.forEach((block, i) => {
+      const pos = ensurePos(block, i);
+      const w = blockShell(block, page.blocks);
+      w.classList.add("bld-free-item");
+      // Tutma cubugu: surükleme BURADAN yapilir ki metin duzenlemeyle carpismasin.
+      const grip = document.createElement("div");
+      grip.className = "bld-grip";
+      grip.title = "Drag to move";
+      grip.textContent = "⠿";
+      grip.addEventListener("mousedown", (e) => { e.stopPropagation(); startFreeDrag(e, block, w); });
+      w.prepend(grip);
+      w.style.left = pos.x + "px";
+      w.style.top = pos.y + "px";
+      w.style.width = (pos.w || 600) + "px";
+      w.draggable = false;                 // HTML5 dnd yerine fare ile surükleme
+      c.append(w);
+    });
+    requestAnimationFrame(() => {          // gercek yuksekligi kaydet
+      for (const el of c.querySelectorAll(".bld-free-item")) {
+        const b = page.blocks.find((x) => x.id === el.dataset.id);
+        if (b && b.props.pos) b.props.pos.h = el.offsetHeight;
+      }
+    });
+    return;
+  }
+  c.style.height = "";
   renderInto(page.blocks, c);
 }
 
@@ -352,6 +408,62 @@ function handleDrop(e, arr, index) {
   else if (data.startsWith("move:")) reorderTo(data.slice(5), arr, index);
 }
 
+
+// Serbest tuvalde blogu FARE ile surükle. Metin duzenleme, buton, link ve
+// tutamaklar etkilenmesin diye onlarin uzerinden baslamaz.
+function startFreeDrag(e, block, el) {
+  if (e.button !== 0) return;
+  if (e.target.closest(".bld-editable,input,textarea,button,a,select,.bld-handle")) return;
+  const pos = ensurePos(block, 0);
+  const sx = e.clientX, sy = e.clientY, ox = pos.x, oy = pos.y;
+  let moved = false;
+  const canvas = $("bld-canvas");
+  const move = (ev) => {
+    const dx = ev.clientX - sx, dy = ev.clientY - sy;
+    if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;    // tiklama ile karismasin
+    if (!moved) { moved = true; pushHistory(); el.classList.add("bld-dragging"); }
+    pos.x = Math.max(0, Math.min(DESIGN_W - 40, Math.round(ox + dx)));
+    pos.y = Math.max(0, Math.round(oy + dy));
+    el.style.left = pos.x + "px";
+    el.style.top = pos.y + "px";
+  };
+  const up = () => {
+    document.removeEventListener("mousemove", move);
+    document.removeEventListener("mouseup", up);
+    el.classList.remove("bld-dragging");
+    if (!moved) return;
+    pos.h = el.offsetHeight;
+    pos.w = el.offsetWidth;
+    canvas.style.height = canvasNeededHeight() + "px";
+    markDirty();
+  };
+  document.addEventListener("mousemove", move);
+  document.addEventListener("mouseup", up);
+}
+
+// Tuvali ORTA FARE TUSU (veya bosluk+surükle) ile kaydir: n8n gibi gezinme.
+(function panCanvas() {
+  const wrap = document.querySelector(".bld-canvas-wrap");
+  if (!wrap) return;
+  let panning = false, sx = 0, sy = 0, sl = 0, st = 0;
+  wrap.addEventListener("mousedown", (e) => {
+    if (e.button !== 1) return;                    // yalniz orta tus
+    panning = true; sx = e.clientX; sy = e.clientY;
+    sl = wrap.scrollLeft; st = wrap.scrollTop;
+    wrap.classList.add("bld-panning");
+    e.preventDefault();
+  });
+  document.addEventListener("mousemove", (e) => {
+    if (!panning) return;
+    wrap.scrollLeft = sl - (e.clientX - sx);
+    wrap.scrollTop = st - (e.clientY - sy);
+  });
+  document.addEventListener("mouseup", () => {
+    if (!panning) return;
+    panning = false; wrap.classList.remove("bld-panning");
+  });
+})();
+
 function blockShell(block, arr) {
   const w = document.createElement("div");
   w.className = "bld-block" + (block.id === selId ? " sel" : "")
@@ -362,6 +474,12 @@ function blockShell(block, arr) {
   // belirlenmis boyutlar sarmalayiciya da uygulanir (tutamaclar kenarda kalsin)
   if (block.props.style && block.props.style.width) w.style.width = block.props.style.width + "px";
   if (block.props.style && block.props.style.height) w.style.height = block.props.style.height + "px";
+
+  if (isFree()) {
+    w.addEventListener("mousedown", (e) => {
+      if (e.target === w) startFreeDrag(e, block, w);   // blogun bos kenari
+    });
+  }
 
   const inner = document.createElement("div");
   inner.className = "bld-block-inner";
@@ -877,7 +995,10 @@ function syncCatMode() {
   $("bld-sections-box").hidden = proj;
   $("bld-logo-box").hidden = proj;
 }
-$("bld-cat").addEventListener("change", syncCatMode);
+$("bld-cat").addEventListener("change", () => {
+  syncCatMode();
+  renderCanvas();          // Solutions -> serbest tuval, digerleri -> akis duzeni
+});
 
 function postSlug() {
   return $("bld-slug").value.trim() || slugify($("bld-title").value || "");
