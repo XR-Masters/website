@@ -318,10 +318,46 @@ function renderPalette(filter = "") {
 const DESIGN_W = 1200;
 const isFree = () => $("bld-cat").value === "solutions";
 
+// Yayinlanan solution sayfasinin EN USTUNDEKI mavi banner'i (hero) tuvalde de
+// soluk olarak gosterilir: yazar sayfanin nasil basladigini gorur. Bu bir BLOK
+// DEGIL -- sablondan gelir, tiklanamaz ve surüklenemez; yalniz onizlemedir.
+const HERO_H = 210;
+
+function heroPreview() {
+  const el = document.createElement("div");
+  el.className = "bld-hero-prev";
+  el.style.height = HERO_H + "px";
+  const kicker = document.createElement("span");
+  kicker.className = "bld-hero-kicker";
+  kicker.textContent = "XR MASTERS SOLUTION";
+  const h = document.createElement("div");
+  h.className = "bld-hero-title";
+  h.textContent = $("bld-title").value || "Page title";
+  const t = document.createElement("div");
+  t.className = "bld-hero-teaser";
+  t.textContent = $("bld-teaser").value || "Short summary shown under the title.";
+  const tag = document.createElement("span");
+  tag.className = "bld-hero-tag";
+  tag.textContent = "template banner";
+  el.append(kicker, h, t, tag);
+  return el;
+}
+
+// Baslik/ozet yazilirken onizleme de guncellensin (tuvali yeniden cizmeden).
+for (const [id, cls, fallback] of [
+  ["bld-title", "bld-hero-title", "Page title"],
+  ["bld-teaser", "bld-hero-teaser", "Short summary shown under the title."],
+]) {
+  $(id).addEventListener("input", () => {
+    const el = document.querySelector("." + cls);
+    if (el) el.textContent = $(id).value || fallback;
+  });
+}
+
 function ensurePos(block, i) {
   if (block.props.pos) return block.props.pos;
   // Ilk acilista akis duzenindeki siraya gore makul bir baslangic konumu.
-  block.props.pos = { x: 40, y: 40 + i * 180, w: Math.round(DESIGN_W * 0.55), h: 140 };
+  block.props.pos = { x: 40, y: HERO_H + 40 + i * 180, w: Math.round(DESIGN_W * 0.55), h: 140 };
   return block.props.pos;
 }
 
@@ -370,6 +406,7 @@ function renderCanvas() {
   }
   if (isFree()) {
     c.style.height = canvasNeededHeight() + "px";
+    c.append(heroPreview());                 // sablonun mavi banner'i (onizleme)
     // Paletten (veya tuval icinden) surüklenen blok BIRAKILAN YERE konur.
     c.ondragover = (e) => { e.preventDefault(); c.classList.add("bld-over"); };
     c.ondragleave = () => c.classList.remove("bld-over");
@@ -379,7 +416,8 @@ function renderCanvas() {
       const data = e.dataTransfer.getData("text/xb");
       if (!data) return;
       const r = c.getBoundingClientRect();
-      const x = e.clientX - r.left - 60, y = e.clientY - r.top - 12;
+      const x = e.clientX - r.left - 60;
+      const y = Math.max(HERO_H + 12, e.clientY - r.top - 12);   // banner altina
       if (data.startsWith("new:")) addBlockAtPos(data.slice(4), x, y);
       else if (data.startsWith("move:")) moveBlockToPos(data.slice(5), x, y);
     };

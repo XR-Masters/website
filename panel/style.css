@@ -580,3 +580,28 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 }
 .bld-canvas.bld-free .bld-free-item { padding-top: 22px; }
 .bld-canvas.bld-free .bld-free-item.bld-dragging .bld-grip { cursor: grabbing; }
+
+/* Yayinlanan solution sayfasinin mavi HERO banner'i -- tuvalde SOLUK onizleme.
+   Blok degildir: tiklanmaz, surüklenmez; sadece sayfanin nasil basladigini
+   gosterir (sablondan gelir). */
+.bld-canvas.bld-free .bld-hero-prev {
+  position: absolute; top: 0; left: 0; right: 0;
+  padding: 34px 44px; box-sizing: border-box;
+  background: linear-gradient(135deg, #013453 0%, #004165 55%, #0068A3 100%);
+  color: #fff; opacity: .55; pointer-events: none; user-select: none;
+  border-bottom: 2px dashed rgba(255, 255, 255, .5);
+}
+.bld-canvas.bld-free .bld-hero-kicker {
+  display: block; font-size: 11px; letter-spacing: .14em; font-weight: 700;
+  color: #9fd6f0; margin-bottom: 10px;
+}
+.bld-canvas.bld-free .bld-hero-title {
+  font-size: 34px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em;
+  margin-bottom: 10px;
+}
+.bld-canvas.bld-free .bld-hero-teaser { font-size: 15px; line-height: 1.5; color: #dceaf4; max-width: 620px; }
+.bld-canvas.bld-free .bld-hero-tag {
+  position: absolute; top: 8px; right: 12px; font-size: 10px; letter-spacing: .08em;
+  text-transform: uppercase; background: rgba(255, 255, 255, .22); color: #fff;
+  padding: 2px 8px; border-radius: 10px;
+}
