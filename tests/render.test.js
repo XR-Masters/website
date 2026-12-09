@@ -479,28 +479,41 @@ test("patchJsonLd: WebPage yoksa hata", () => {
   }), /WebPage node not found/);
 });
 
-// Solutions: sablondaki ust serit BOSTUR (bloklar uzerine konabilsin diye),
-// bu yuzden baslik GOVDEDEN CIKARILMAZ -- tuvale konan bir bloktur.
-test("[solutions] baslik blogu tuvalde KALIR (serit bos)", () => {
-  const body = JSON.stringify([
-    { type: "title", props: { html: "AR Way Finding", pos: { x: 60, y: 30, w: 700, h: 70 } } },
-    { type: "text", props: { html: "Govde", pos: { x: 60, y: 280, w: 560, h: 120 } } },
-  ]);
+// Solution sablonu: USTTE mavi banner (baslik + yanda gorsel), ALTINDA
+// icerik (ara baslik, ozet, metin).
+test("[solutions] banner: baslik + kapak gorseli yan yana", () => {
   const { html } = renderPost({
-    slug: "sol-tuval", data: { title: "AR Way Finding", date: "2026-12-09", editor: "blocks" }, body,
-  }, ASSETS.solutions);
-  assert.match(html, /<div class="xrm-sol-band"><\/div>/, "ust serit bos olmali");
-  assert.match(html, /xb-heading[^>]*>AR Way Finding/, "baslik blogu tuvalde kalmali");
-  const abs = [...html.matchAll(/<div class="xb-abs" style="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(abs.length, 2, "iki blok da konumlu");
-  assert.match(abs[0], /top:30px/, "baslik seridin uzerinde durabilir");
-});
-
-test("[solutions] markdown icerikte baslik sablonda degil, biz basariz", () => {
-  const { html } = renderPost({
-    slug: "sol-md", data: { title: "Events", date: "2026-12-09", teaser: "Kisa ozet" },
+    slug: "sol-banner",
+    data: { title: "AR Way Finding", date: "2026-12-09", cover: "wp-content/uploads/a.jpg" },
     body: "Govde metni.",
   }, ASSETS.solutions);
-  assert.match(html, /<div class="xrm-sol-head"><h1 itemprop="headline">Events<\/h1>/);
-  assert.match(html, /<p>Kisa ozet<\/p>/);
+  assert.match(html, /<section class="xrm-sol-hero">/, "mavi banner olmali");
+  assert.match(html, /<h1 class="xrm-sol-title"[^>]*>AR Way Finding<\/h1>/, "baslik banner'da");
+  assert.match(html, /<div class="xrm-sol-hero-img"><img src="\/wp-content\/uploads\/a\.jpg"/,
+    "kapak gorseli banner'da, basligin yaninda");
+  assert.match(html, /<section class="xrm-sol-body entry-content">/, "icerik banner'in altinda");
+});
+
+test("[solutions] kapak yoksa banner'da bos gorsel kutusu kalmaz", () => {
+  const { html } = renderPost({
+    slug: "sol-kapaksiz", data: { title: "Events", date: "2026-12-09" }, body: "Metin.",
+  }, ASSETS.solutions);
+  assert.match(html, /<h1 class="xrm-sol-title"[^>]*>Events<\/h1>/);
+  // CSS'te sinif adi gecer; MARKUP'ta kutu basilmamali.
+  assert.ok(!/<div class="xrm-sol-hero-img">/.test(html), "gorsel kutusu hic basilmamali");
+});
+
+test("[solutions] blok govde: baslik banner'da, bloklar govdede", () => {
+  const body = JSON.stringify([
+    { type: "heading", props: { level: "h2", html: "Ara baslik", pos: { x: 40, y: 260, w: 600, h: 60 } } },
+    { type: "teaser", props: { html: "Kisa ozet", pos: { x: 40, y: 340, w: 600, h: 60 } } },
+    { type: "text", props: { html: "Govde metni", pos: { x: 40, y: 430, w: 600, h: 120 } } },
+  ]);
+  const { html, entry } = renderPost({
+    slug: "sol-blok", data: { title: "Events", date: "2026-12-09", editor: "blocks" }, body,
+  }, ASSETS.solutions);
+  assert.match(html, /<h1 class="xrm-sol-title"[^>]*>Events<\/h1>/, "baslik banner'dan gelir");
+  assert.match(html, /xb-heading[^>]*>Ara baslik/, "ara baslik govdede");
+  assert.match(html, /class="xb-teaser"[^>]*>Kisa ozet/, "ozet govdede");
+  assert.equal(entry.teaser, "Kisa ozet", "kart ozeti teaser blogundan");
 });

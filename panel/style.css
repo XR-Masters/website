@@ -588,7 +588,8 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
   position: absolute; top: 0; left: 0; right: 0;
   padding: 34px 44px; box-sizing: border-box;
   background: linear-gradient(135deg, #013453 0%, #004165 55%, #0068A3 100%);
-  opacity: .6; pointer-events: none; user-select: none;   /* bloklar uzerine konabilsin */
+  color: #fff; opacity: .55; pointer-events: none; user-select: none;
+  display: flex; align-items: center; gap: 28px;
   border-bottom: 2px dashed rgba(255, 255, 255, .5);
 }
 .bld-canvas.bld-free .bld-hero-kicker {
@@ -605,3 +606,12 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
   text-transform: uppercase; background: rgba(255, 255, 255, .22); color: #fff;
   padding: 2px 8px; border-radius: 10px;
 }
+
+/* Banner onizlemesi: solda baslik, saginda kapak (sablonla ayni duzen). */
+.bld-canvas.bld-free .bld-hero-img {
+  flex: 0 0 300px; height: 150px; border-radius: 10px; overflow: hidden;
+  background: rgba(255, 255, 255, .14); display: flex; align-items: center;
+  justify-content: center; font-size: 12px; letter-spacing: .08em; color: #cfe6f4;
+}
+.bld-canvas.bld-free .bld-hero-img img { width: 100%; height: 100%; object-fit: cover; }
+.bld-canvas.bld-free .bld-hero-title { flex: 1 1 auto; }

@@ -97,6 +97,7 @@
       "{{JSONLD}}",
       "{{BODY_CLASS}}",
       "{{ENTRY_TITLE}}",
+      "{{HERO_IMAGE}}",
       "{{ENTRY_CONTENT}}",
       "{{POST_ID}}",
       "{{POST_TITLE_URLENC}}",
