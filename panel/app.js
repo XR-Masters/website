@@ -134,6 +134,10 @@ function enterApp(user) {
   fillCategorySelects();
   updateCatHint();
   loadList();
+  // Yenilemeden sonra KALDIGIN YERDEN devam: son acik editor durumu varsa don.
+  const last = window.XBuilder?.readLast?.();
+  if (last && last.draftId) window.XPanel.showBuilderArchive(last.draftId);
+  else if (last && (last.slug || last.cat)) window.XPanel.showBuilder(last.slug, last.cat);
 }
 
 $("btn-logout").onclick = async () => {
@@ -324,7 +328,12 @@ for (const b of document.querySelectorAll(".wp-nav-item")) {
 
 // builder.js panel gorunumlerini bu kucuk kopru uzerinden yonetir.
 window.XPanel = {
-  showList() { sectionFilter = ""; setActiveNav(""); showView("list"); },
+  showList() {
+    sectionFilter = "";
+    setActiveNav("");
+    window.XBuilder?.clearLast?.();        // listeye donunce "kaldigin yer" biter
+    showView("list");
+  },
   showBuilder(slug, category) {
     if (!slug) {
       setActiveNav(category === "projects" ? "new-project"

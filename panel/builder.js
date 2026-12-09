@@ -44,6 +44,14 @@ let openedSlug = null;       // editore acilan MEVCUT postun slug'i (yeni postta
                              // degisse bile server eski kaydi bulup tasir (duplikat olmaz).
 
 const ARCH = "xb-arch:";
+// Sayfa yenilenince duzenledigin sey kaybolmasin: son acik editor durumu
+// (hangi post / hangi taslak) saklanir, panel acilista oraya geri doner.
+const LAST = "xb-last";
+function saveLast(v) { try { localStorage.setItem(LAST, JSON.stringify(v)); } catch { /* yoksay */ } }
+function clearLast() { try { localStorage.removeItem(LAST); } catch { /* yoksay */ } }
+function readLast() {
+  try { return JSON.parse(localStorage.getItem(LAST) || "null"); } catch { return null; }
+}
 // Formun o anki tam goruntusu (arsive/geri yuklemeye uygun).
 function snapshotDraft() {
   return {
@@ -1415,7 +1423,7 @@ function templateBlocks() {
 }
 
 window.XBuilder = {
-  renderArchive,
+  renderArchive, clearLast, readLast,
   async open(slug, category) {
     await fillCats();
     await ensurePosts();
@@ -1452,6 +1460,7 @@ window.XBuilder = {
       } catch (e) { toast(e.message, "err"); }
     }
     finishOpen();
+    saveLast({ slug: slug || null, cat: $("bld-cat").value });
   },
   async openArchive(id) {
     await fillCats();
@@ -1467,6 +1476,7 @@ window.XBuilder = {
       toast("Draft not found", "err");
     }
     finishOpen();
+    saveLast({ draftId: id });
   },
 };
 
