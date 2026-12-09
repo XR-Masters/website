@@ -132,6 +132,7 @@ function enterApp(user) {
   $("username").textContent = label;
   $("avatar").textContent = label.charAt(0).toUpperCase();
   fillCategorySelects();
+  syncNewButton();
   updateCatHint();
   loadList();
   // Yenilemeden sonra KALDIGIN YERDEN devam: son acik editor durumu varsa don.
@@ -152,7 +153,7 @@ function updateCatHint() {
     : "Blog posts use the blog template.";
 }
 $("f-cat").onchange = updateCatHint;
-$("filter-cat").onchange = () => renderList();
+$("filter-cat").onchange = () => { syncNewButton(); renderList(); };
 
 // ---------- liste ----------
 async function loadList() {
@@ -281,7 +282,22 @@ function renderList() {
 }
 
 $("search").oninput = renderList;
-$("btn-new").onclick = () => window.XPanel.showBuilder();
+// Liste hangi kategorideyse O TURDE yeni icerik acilir (Projects listesinde
+// "New Project", Solutions'ta "New Solution"); eskiden hepsi Blog aciyordu.
+function newLabelFor(key) {
+  if (key === "projects") return "+ New Project";
+  if (key === "solutions") return "+ New Solution";
+  return "+ New Blog Post";
+}
+function syncNewButton() {
+  const key = $("filter-cat").value;              // "" = tum kategoriler
+  $("btn-new").textContent = newLabelFor(key);
+  $("btn-new").dataset.cat = key || "news";
+}
+$("btn-new").onclick = () => {
+  const cat = $("btn-new").dataset.cat || "news";
+  window.XPanel.showBuilder(null, cat);
+};
 $("btn-back").onclick = () => showView("list");
 
 // ---------- sol menu (WordPress tarzi) ----------
@@ -313,6 +329,7 @@ for (const b of document.querySelectorAll(".wp-nav-item")) {
       // Yerlesim gorunumu: kategori farketmez (Blog+Projects), sections'a gore suz.
       sectionFilter = "customer-success";
       $("filter-cat").value = "";
+      syncNewButton();
       setActiveNav(nav);
       showView("list");
       renderList();
@@ -320,6 +337,7 @@ for (const b of document.querySelectorAll(".wp-nav-item")) {
     }
     sectionFilter = "";                            // normal kategori gorunumu
     $("filter-cat").value = nav;
+    syncNewButton();
     setActiveNav(nav);
     showView("list");
     renderList();

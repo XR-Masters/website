@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseLegacyPost, sortByDateDesc, decodeEntities }
+import { parseLegacyPost, sortByDateDesc, decodeEntities, localizeCover }
   from "../tools/lib/legacy.js";
 
 const SAMPLE = `<!doctype html><html><head>
@@ -145,4 +145,29 @@ test("sortByDateDesc: girdiyi degistirmez", () => {
   const copy = JSON.parse(JSON.stringify(input));
   sortByDateDesc(input);
   assert.deepEqual(input, copy);
+});
+
+// Kart kapaklari eski WordPress sitesine MUTLAK URL ile yaziliydi; kartlar
+// gorselleri disaridan cekiyordu ve eski site yanit vermeyince Projects
+// sayfasinda thumbnail'lar hic gorunmuyordu. Kendi alan adimiz kok-mutlak
+// yola cevrilir (dosyalar zaten site/wp-content altinda).
+test("localizeCover: kendi alan adi kok-mutlak yola cevrilir", () => {
+  assert.equal(localizeCover("https://www.xr-masters.com/wp-content/uploads/a.jpg"),
+    "/wp-content/uploads/a.jpg");
+  assert.equal(localizeCover("http://xr-masters.com/wp-content/uploads/b.png"),
+    "/wp-content/uploads/b.png");
+});
+
+test("localizeCover: baska alan adlari ve goreli yollar degismez", () => {
+  assert.equal(localizeCover("https://i.ytimg.com/vi/abc/mqdefault.jpg"),
+    "https://i.ytimg.com/vi/abc/mqdefault.jpg");
+  assert.equal(localizeCover("assets/blog/x.webp"), "assets/blog/x.webp");
+  assert.equal(localizeCover(null), null);
+});
+
+test("parseLegacyPost: og:image mutlak URL ise kapak yerellesir", () => {
+  const html = '<body class="single-post"><meta property="og:image" '
+    + 'content="https://www.xr-masters.com/wp-content/uploads/2020/12/x.jpg">'
+    + '<meta property="og:title" content="Baslik">';
+  assert.equal(parseLegacyPost(html, "slug").cover, "/wp-content/uploads/2020/12/x.jpg");
 });

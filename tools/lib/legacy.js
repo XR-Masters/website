@@ -28,6 +28,19 @@ export function decodeEntities(s) {
     .replace(/&amp;/g, "&");
 }
 
+// og:image eski WordPress sitesine MUTLAK URL ile yaziyordu
+// (https://www.xr-masters.com/wp-content/...). Kartlar bu yuzden gorselleri
+// DISARIDAN cekiyordu: eski site yavaslar/engellerse thumbnail'lar hic
+// gorunmuyordu (Projects sayfasinda yasandi). Dosyalarin hepsi zaten
+// site/wp-content altinda duruyor -> kendi alan adimizi kok-mutlak yola
+// cevirip yerel kopyayi kullaniyoruz. Baska alan adlari oldugu gibi kalir.
+const OWN_ORIGIN = /^https?:\/\/(?:www\.)?xr-masters\.com(\/.*)$/i;
+export function localizeCover(url) {
+  if (!url) return url;
+  const m = OWN_ORIGIN.exec(String(url));
+  return m ? m[1] : url;
+}
+
 export function parseLegacyPost(html, slug) {
   const title = pick(html, /<meta property="og:title" content="([^"]*)"/)
     ?? pick(html, /<h1 class="entry-title"[^>]*>([\s\S]*?)<\/h1>/);
@@ -50,7 +63,7 @@ export function parseLegacyPost(html, slug) {
     description: decodeEntities(description) ?? "",
     date: published,
     modified: modified ?? published,
-    cover: cover ?? null,
+    cover: localizeCover(cover) ?? null,
     coverWidth: coverW ? Number(coverW) : null,
     coverHeight: coverH ? Number(coverH) : null,
     format: format ?? "standard",
