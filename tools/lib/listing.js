@@ -291,11 +291,15 @@ export function rebuildNewsGrid(html, news, { pageSize = GRID_SIZE } = {}) {
 const LOOP_OPEN = /<div class="elementor-loop-container elementor-grid"[^>]*>/;
 const PROJ_CSS_MARK = "<!--xrm-proj-css-->";
 
+// Kapagi olmayan post kartta BOS kutu birakiyordu (panelden kapak yuklemeden
+// yayinlanan projeler). Sitenin kendi varsayilan gorseli kullanilir.
+const DEFAULT_COVER = "/wp-content/uploads/2020/12/cropped-XRM-Default-Blog-Featured-Image-1.jpg";
+
 export function renderProjectCard(post) {
   const url = escapeHtml(post.url || `/xperiences/${post.slug}/`);
   const title = escapeHtml(post.title || post.slug);
   const excerpt = escapeHtml(post.teaser || post.description || "");
-  const src = coverSrc(post.cover);
+  const src = coverSrc(post.cover) || DEFAULT_COVER;
   const media = src
     ? `<a class="xrm-proj-media" href="${url}" tabindex="-1">`
       + `<img src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async"></a>`

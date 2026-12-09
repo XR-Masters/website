@@ -267,3 +267,10 @@ test("rebuildNewsGrid: grid yoksa HTML'e dokunmaz", () => {
   const h = "<body><p>grid yok</p></body>";
   assert.equal(rebuildNewsGrid(h, newsList(5)), h);
 });
+
+test("renderProjectCard: kapagi olmayan post varsayilan gorseli alir", () => {
+  // Panelden kapak yuklemeden yayinlanan proje kartta BOS kutu birakiyordu.
+  const c = renderProjectCard({ slug: "test", title: "Test", url: "/xperiences/test/" });
+  assert.match(c, /src="\/wp-content\/uploads\/2020\/12\/cropped-XRM-Default-Blog-Featured-Image-1\.jpg"/);
+  assert.match(c, /class="xrm-proj-media"/, "gorsel kutusu her zaman olmali");
+});
