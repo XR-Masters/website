@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseLegacyPost, sortByDateDesc, decodeEntities, localizeCover }
+import { parseLegacyPost, sortByDateDesc, decodeEntities, localizeCover, firstContentImage }
   from "../tools/lib/legacy.js";
 
 const SAMPLE = `<!doctype html><html><head>
@@ -170,4 +170,27 @@ test("parseLegacyPost: og:image mutlak URL ise kapak yerellesir", () => {
     + 'content="https://www.xr-masters.com/wp-content/uploads/2020/12/x.jpg">'
     + '<meta property="og:title" content="Baslik">';
   assert.equal(parseLegacyPost(html, "slug").cover, "/wp-content/uploads/2020/12/x.jpg");
+});
+
+// Cogu eski sayfanin og:image'i WordPress VARSAYILAN gorseliydi -> kartlar hep
+// ayni gri yer tutucuyu gosteriyordu. Boyle durumda sayfanin ilk gercek
+// icerik gorseli kapak olur.
+test("parseLegacyPost: varsayilan og:image yerine sayfanin kendi gorseli", () => {
+  const html = '<body class="single-post">'
+    + '<meta property="og:image" content="https://www.xr-masters.com/wp-content/uploads/2020/12/cropped-XRM-Default-Blog-Featured-Image-1.jpg">'
+    + '<img src="/wp-content/uploads/2020/12/XR-Masters-Logo-Guide.png">'      // logo: elenir
+    + '<img data-lazy-src="/wp-content/uploads/2024/11/gercek-foto.jpg">';
+  assert.equal(parseLegacyPost(html, "x").cover, "/wp-content/uploads/2024/11/gercek-foto.jpg");
+});
+
+test("parseLegacyPost: gercek og:image varsa dokunulmaz", () => {
+  const html = '<body class="single-post">'
+    + '<meta property="og:image" content="/wp-content/uploads/2024/01/kapak.jpg">'
+    + '<img src="/wp-content/uploads/2024/02/baska.jpg">';
+  assert.equal(parseLegacyPost(html, "x").cover, "/wp-content/uploads/2024/01/kapak.jpg");
+});
+
+test("firstContentImage: logo/amblem/svg elenir, yoksa null", () => {
+  assert.equal(firstContentImage('<img src="/wp-content/uploads/a/logo.png">'), null);
+  assert.equal(firstContentImage("<p>gorsel yok</p>"), null);
 });

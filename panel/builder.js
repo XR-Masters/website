@@ -39,7 +39,8 @@ let animId = null;           // yeni eklenen/tasinan blok: render'da bir kez yer
 let postsData = null;        // blog/haber listesi onizlemesi icin (bir kez cekilir)
 let pendingTemplate = null;  // "Yeni sayfa" sablon seciminden gelen bloklar
 let currentDraftId = null;   // cihazda otomatik arsivleme anahtari (Outlook taslak gibi)
-let openedSlug = null;       // editore acilan MEVCUT postun slug'i (yeni postta null).
+let openedSlug = null;
+let openedRev = null;      // cakisma korumasi: post acilirken alinan surum       // editore acilan MEVCUT postun slug'i (yeni postta null).
                              // Kaydederken originalSlug olarak gider: slug/kategori
                              // degisse bile server eski kaydi bulup tasir (duplikat olmaz).
 
@@ -1109,6 +1110,7 @@ function collectPost(draft) {
     editor: "blocks",
     body: JSON.stringify(page.blocks),
     originalSlug: openedSlug,          // mevcut postu duzenliyorsak eski slug (yoksa null)
+    baseRev: openedRev,                // acildigindaki surum -> sunucu cakismayi reddeder
     draft,
   };
 }
@@ -1343,7 +1345,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ---------- acilis (post editoru) ----------
-function resetEditor() { selId = null; past = []; future = []; dirty = false; insertAt = null; openedSlug = null; }
+function resetEditor() { selId = null; past = []; future = []; dirty = false; insertAt = null; openedSlug = null; openedRev = null; }
 function clearDoc() {
   for (const id of ["bld-title", "bld-slug", "bld-teaser", "bld-desc", "bld-cover", "bld-logo"]) $(id).value = "";
   $("bld-cover-thumb").hidden = true;
@@ -1456,6 +1458,7 @@ window.XBuilder = {
       openedSlug = slug;                 // mevcut postu duzenliyoruz
       try {
         const d = await getJSON("/api/posts/" + slug);
+        openedRev = d.rev || null;
         const data = d.data || {};
         if (d.category) $("bld-cat").value = d.category;
         $("bld-title").value = data.title || "";

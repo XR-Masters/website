@@ -41,6 +41,29 @@ export function localizeCover(url) {
   return m ? m[1] : url;
 }
 
+// Cogu eski sayfanin og:image'i WordPress'in VARSAYILAN one cikan gorseli
+// (cropped-XRM-Default-...). Kartlar bu yuzden hep ayni gri yer tutucuyu
+// gosteriyordu ("thumbnail yok" gorunumu). Boyle durumlarda sayfanin ILK
+// GERCEK icerik gorseline duseriz; logo/amblem/yer tutucu gorseller elenir.
+const DEFAULT_OG = /cropped-XRM-Default-Blog-Featured-Image/i;
+const SKIP_IMG = /logo|amblem|cropped-XRM-Default|placeholder|\.svg(?:$|[?#])/i;
+const UPLOAD_IMG =
+  /(?:data-lazy-src|src)="((?:https?:\/\/(?:www\.)?xr-masters\.com)?\/wp-content\/uploads\/[^"]+)"/g;
+
+export function firstContentImage(html) {
+  for (const m of String(html).matchAll(UPLOAD_IMG)) {
+    const u = localizeCover(m[1]);
+    if (!SKIP_IMG.test(u)) return u;
+  }
+  return null;
+}
+
+// og:image yoksa VEYA varsayilan yer tutucu ise sayfanin kendi gorselini kullan.
+function pickCover(cover, html) {
+  if (cover && !DEFAULT_OG.test(cover)) return cover;
+  return firstContentImage(html) || cover || null;
+}
+
 export function parseLegacyPost(html, slug) {
   const title = pick(html, /<meta property="og:title" content="([^"]*)"/)
     ?? pick(html, /<h1 class="entry-title"[^>]*>([\s\S]*?)<\/h1>/);
@@ -63,7 +86,7 @@ export function parseLegacyPost(html, slug) {
     description: decodeEntities(description) ?? "",
     date: published,
     modified: modified ?? published,
-    cover: localizeCover(cover) ?? null,
+    cover: pickCover(localizeCover(cover), html),
     coverWidth: coverW ? Number(coverW) : null,
     coverHeight: coverH ? Number(coverH) : null,
     format: format ?? "standard",

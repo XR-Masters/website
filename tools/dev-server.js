@@ -13,6 +13,7 @@
 
 import http from "node:http";
 import fs from "node:fs";
+import crypto from "node:crypto";
 import path from "node:path";
 import { execFile, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -114,6 +115,13 @@ try {
 function saveSessions() {
   try { fs.writeFileSync(SESSIONS_FILE, JSON.stringify(dumpSessions()), "utf8"); }
   catch { /* yazilamadi: yoksay */ }
+}
+
+// Icerik dosyasinin SURUMU: ayni anda iki kisi duzenlerse biri otekini
+// sessizce ezmesin diye kullanilir (iyimser kilit). Panel postu acarken bu
+// degeri alir, kaydederken geri yollar; dosya o arada degistiyse 409 doner.
+function revOf(text) {
+  return crypto.createHash("sha1").update(String(text)).digest("hex").slice(0, 12);
 }
 
 function parseCookies(req) {
@@ -418,10 +426,12 @@ async function api(req, res, url) {
           + "To edit it, recreate it from the panel.",
       });
     }
-    const { data, body } = parseFrontmatter(fs.readFileSync(hit.file, "utf8"));
+    const raw = fs.readFileSync(hit.file, "utf8");
+    const { data, body } = parseFrontmatter(raw);
     return json(res, 200, {
       slug: seg[1], category: hit.type.key, data, body,
       file: path.basename(hit.file),
+      rev: revOf(raw),                 // iyimser kilit: kaydederken geri gelir
     });
   }
 
@@ -450,6 +460,19 @@ async function api(req, res, url) {
         error: `Slug "${slug}" is already used by another post (${clash.type.label}).`,
       });
     }
+    // CAKISMA KORUMASI: post acildiktan sonra baskasi kaydettiyse uzerine
+    // YAZMA. Panel acilista aldigi rev'i geri yollar; dosya degistiyse 409.
+    if (existing && post.baseRev) {
+      const now = revOf(fs.readFileSync(existing.file, "utf8"));
+      if (now !== post.baseRev) {
+        return json(res, 409, {
+          error: "This post was changed by someone else while you were editing. "
+            + "Reload the post (your text stays in the draft) and apply your changes again.",
+          currentRev: now,
+        });
+      }
+    }
+
     const dir = path.join(ROOT, type.contentDir);
     fs.mkdirSync(dir, { recursive: true });
     const target = path.join(dir, `${post.date}-${slug}.md`);
