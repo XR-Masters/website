@@ -24,6 +24,7 @@ import { renderPost } from "./lib/render.js";
 import { solutionImage, solutionLayout } from "./lib/solution-hero.js";
 import { removeCard } from "./lib/listing.js";
 import { TYPES, getType, loadTypeAssets, underType } from "./lib/content-types.js";
+import { fileCandidates, canonicalRedirect } from "./lib/paths.js";
 // Eski WP projelerini panelde duzenlenebilir yapmak icin icerik aktarimi.
 import { importLegacyPost } from "./lib/import-legacy.js";
 import {
@@ -222,7 +223,7 @@ function findContent(slug) {
 // bizim urettigimiz) + /news/ grid karti. Hem silmede hem tasima/yeniden
 // adlandirmada eski ciktinin ortada kalmamasi (orphan sayfa/kart) icin.
 function removeGenerated(type, slug) {
-  const dir = path.join(SITE, type.sitePath, slug);
+  const dir = path.join(SITE, type.fileDir, slug);
   const pageFile = path.join(dir, "index.html");
   if (fs.existsSync(pageFile)
     && fs.readFileSync(pageFile, "utf8").includes('class="xrm-schema"')) {
@@ -245,7 +246,7 @@ function removeGenerated(type, slug) {
 // (onu findContent markdown'dan bulur).
 function deleteLegacy(slug) {
   for (const t of Object.values(TYPES)) {
-    const dir = path.join(SITE, t.sitePath, slug);
+    const dir = path.join(SITE, t.fileDir, slug);
     const pageFile = path.join(dir, "index.html");
     if (!fs.existsSync(pageFile)) continue;
     const html = fs.readFileSync(pageFile, "utf8");
@@ -448,7 +449,7 @@ async function api(req, res, url) {
       // Eski WordPress PROJESI: sayfayi okuyup icerigini bloklara cevir ->
       // panelde duzenlenebilir olur, metin/gorsel/video kaybolmaz.
       const type = TYPES.projects;
-      const page = path.join(SITE, type.sitePath, seg[1], "index.html");
+      const page = path.join(SITE, type.fileDir, seg[1], "index.html");
       if (fs.existsSync(page)) {
         const html = fs.readFileSync(page, "utf8");
         const idxFile = path.join(GEN, "posts-index.json");
@@ -718,19 +719,39 @@ const server = http.createServer(async (req, res) => {
   // /site/ de calismaya devam eder: panel'in urettigi baglantilar (onizleme,
   // yayinlanan post, kapak/logo thumbnail'leri) bu onek'i kullanir.
   if (url.pathname.startsWith("/site/")) {
-    let f = safeJoin(SITE, url.pathname.slice("/site".length));
-    if (!f) { res.writeHead(403); res.end("403"); return; }
-    if (!path.extname(f)) f = path.join(f, "index.html");
-    return serveFile(res, f);
+    const rel = url.pathname.slice("/site".length);
+    if (path.extname(rel)) {
+      const f = safeJoin(SITE, rel);
+      if (!f) { res.writeHead(403); res.end("403"); return; }
+      return serveFile(res, f);
+    }
+    // Panel baglantilari ADRES bicimindedir (/site/<slug>/); dosya artik
+    // kategori klasorunde durdugu icin cevrimi paths.js yapar.
+    for (const cand of fileCandidates(rel)) {
+      const f = safeJoin(SITE, cand);
+      if (f && fs.existsSync(f)) return serveFile(res, f);
+    }
+    return serveFile(res, safeJoin(SITE, path.join(rel, "index.html")) || SITE);
   }
 
-  // DIGER HER SEY = canli site, kok'ten servis edilir. Sitenin kendi nav
-  // linkleri kok-mutlak ("/about-us/", "/news/", "/wp-content/..."); artik
-  // dogru cozulurler. Dizinlerde index.html'e dus.
-  let sf = safeJoin(SITE, url.pathname === "/" ? "/index.html" : url.pathname);
-  if (!sf) { res.writeHead(403); res.end("403"); return; }
-  if (!path.extname(sf)) sf = path.join(sf, "index.html");
-  serveFile(res, sf);
+  // DIGER HER SEY = canli site. ADRES DEGISMEZ: dosyalar site/news,
+  // site/projects, site/solutions, site/forms altinda toplu dursa da istek
+  // kanonik URL'den gelir ve paths.js onu dogru dosyaya cevirir.
+  // Varliklarda (uzantili istekler) eski davranis aynen gecerli.
+  if (path.extname(url.pathname)) {
+    const f = safeJoin(SITE, url.pathname);
+    if (!f) { res.writeHead(403); res.end("403"); return; }
+    return serveFile(res, f);
+  }
+  // Klasor adiyla gelen ikinci adres (/news/<slug>/) kanonige yonlenir.
+  // 301 (kalici): arama motoru tek adres gorsun, deger kanonikte toplansin.
+  const canon = canonicalRedirect(url.pathname);
+  if (canon) { res.writeHead(301, { Location: canon }); return res.end(); }
+  for (const cand of fileCandidates(url.pathname)) {
+    const f = safeJoin(SITE, cand);
+    if (f && fs.existsSync(f)) return serveFile(res, f);
+  }
+  serveFile(res, safeJoin(SITE, path.join(url.pathname, "index.html")) || SITE);
 });
 
 // Host: Railway/host'ta (PUBLIC_URL verilince) tum arabirimlere (0.0.0.0) bagla,

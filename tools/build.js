@@ -1,9 +1,12 @@
-// content/news/*.md      -> site/<slug>/index.html             (/<slug>/)
-// content/projects/*.md   -> site/xperiences/<slug>/index.html  (/xperiences/<slug>/)
+// content/news/*.md      -> site/news/<slug>/index.html       (/<slug>/)
+// content/projects/*.md   -> site/projects/<slug>/index.html   (/xperiences/<slug>/)
+// content/solutions/*.md  -> site/solutions/<slug>/index.html  (/solution/<slug>/)
 // + sitemap, robots, birlesik index
 //
-// Yollar canli sitenin URL yapisiyla birebir ayni; klasor adlari TYPES
-// icindeki sitePath'ten gelir.
+// DIKKAT: dosyanin YERI (type.fileDir) ile ADRESI (type.sitePath) ayridir.
+// Dosyalar kategori klasorlerinde toplu durur, URL'ler canli sitedekiyle
+// birebir aynidir (F12). Cevirimi tools/lib/paths.js yapar; sunucu istegi
+// oradan cozer, sitemap kanonik adresi oradan alir.
 //
 // Mevcut WordPress sayfalari yerinde kalir; sadece panelden gelenler uretilir.
 
@@ -15,6 +18,7 @@ import { renderPost } from "./lib/render.js";
 import { TYPES, loadTypeAssets } from "./lib/content-types.js";
 import { buildLegacyIndex, sortByDateDesc, decodeEntities } from "./lib/legacy.js";
 import { collectPages, buildSitemap, buildRobots } from "./lib/sitemap.js";
+import { formsConfig, injectFormAction } from "./lib/forms.js";
 import { rebuildNewsGrid, countCards, GRID_SIZE, rebuildProjectsGrid, countProjectCards } from "./lib/listing.js";
 import { injectSolutionsDropdown, solutionItems } from "./lib/nav.js";
 import { fillRecent, fillFeatured, fillMedia, fillCustomerSuccess, ensureCardCss } from "./lib/homepage.js";
@@ -81,7 +85,7 @@ function main() {
 
     for (const post of live) {
       const { html, entry } = renderPost(post, assets);
-      const dir = path.join(SITE, type.sitePath, entry.slug);
+      const dir = path.join(SITE, type.fileDir, entry.slug);
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, "index.html"), html, "utf8");
       newEntries.push(entry);
@@ -92,7 +96,7 @@ function main() {
     // taslaga cekilen daha once yayinlanmissa sayfasini kaldir
     for (const d of drafts) {
       drafted++;
-      const dir = path.join(SITE, type.sitePath, d.slug);
+      const dir = path.join(SITE, type.fileDir, d.slug);
       const file = path.join(dir, "index.html");
       if (fs.existsSync(file)
         && fs.readFileSync(file, "utf8").includes('class="xrm-schema"')) {
@@ -107,7 +111,7 @@ function main() {
   const legacy = [];
   for (const type of Object.values(TYPES)) {
     if (type.skipLegacy) continue;          // bkz. content-types: solutions
-    const dir = path.join(SITE, type.sitePath);
+    const dir = path.join(SITE, type.fileDir);
     if (!fs.existsSync(dir)) continue;
     for (const p of buildLegacyIndex(dir, { marker: type.legacyMarker })) {
       legacy.push({ ...p, category: type.key });
@@ -205,6 +209,24 @@ function main() {
     if (after !== before) { fs.writeFileSync(file, after, "utf8"); touched++; }
   }
   console.log(`nav menu   : ${navSolutions.length} solution, ${touched} sayfa`);
+
+  // site/forms/*.html: formlari yapilandirilan API'ye bagla. Adres yoksa
+  // (FORMS_ENDPOINT / config/forms.json bos) sayfalara DOKUNULMAZ.
+  const formsDir = path.join(SITE, "forms");
+  const cfg = formsConfig();
+  if (cfg.endpoint && fs.existsSync(formsDir)) {
+    let wired = 0;
+    for (const f of fs.readdirSync(formsDir).filter((n) => n.endsWith(".html"))) {
+      const file = path.join(formsDir, f);
+      const before = fs.readFileSync(file, "utf8");
+      const after = injectFormAction(before,
+        { endpoint: cfg.endpoint, name: f.replace(/\.html$/, ""), redirect: cfg.redirect });
+      if (after !== before) { fs.writeFileSync(file, after, "utf8"); wired++; }
+    }
+    console.log(`form       : ${wired} sayfa API'ye bagli`);
+  } else if (fs.existsSync(formsDir)) {
+    console.log("form       : API adresi yok (FORMS_ENDPOINT bos) -- formlar baglanmadi");
+  }
 
   const pages = collectPages(SITE);
   fs.writeFileSync(path.join(SITE, "sitemap.xml"),

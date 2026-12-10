@@ -2,6 +2,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { FILE_DIRS } from "./paths.js";
 
 const GEN = path.join("tools", "generated");
 
@@ -11,6 +12,8 @@ export const TYPES = {
     label: "Blog",
     // Haberler sitenin KOKUNDE durur: canli URL /<slug>/ seklinde.
     sitePath: "",
+    // Dosyalar site/news/ altinda toplanir; URL yine /<slug>/ (bkz. paths.js).
+    fileDir: FILE_DIRS.news,
     contentDir: path.join("content", "news"),
     template: "template-news.html",
     seoGraph: "seo-graph-news.json",
@@ -27,6 +30,7 @@ export const TYPES = {
     key: "solutions",
     label: "Solutions",
     sitePath: "solution",
+    fileDir: FILE_DIRS.solutions,
     contentDir: path.join("content", "solutions"),
     // KENDI sablonu: solution sayfasinin kabugu + bize ait hero/icerik duzeni
     // (blog gorunumunden tamamen ayri). extract-templates.js uretir.
@@ -44,6 +48,7 @@ export const TYPES = {
     key: "projects",
     label: "Projects",
     sitePath: "xperiences",
+    fileDir: FILE_DIRS.projects,
     contentDir: path.join("content", "projects"),
     template: "template-projects.html",
     seoGraph: "seo-graph-projects.json",
@@ -54,6 +59,12 @@ export const TYPES = {
 
 // sitePath bos olabilir (haberler kokte). Bos parcalari atarak dubbel
 // slash uretmeyi onler: underType(news, "foo") -> "foo".
+//
+// DISKTEKI yer: site/<fileDir>/<slug>. URL'den (underType) ayridir.
+export function fileUnder(type, ...rest) {
+  return [type.fileDir, ...rest].filter(Boolean).join("/");
+}
+
 export function underType(type, ...rest) {
   return [type.sitePath, ...rest].filter(Boolean).join("/");
 }

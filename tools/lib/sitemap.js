@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { SITE_URL } from "./render.js";
 import { TYPES, underType } from "./content-types.js";
+import { fileRelToUrl } from "./paths.js";
 
 // Bos sitePath (haberler kokte) oncelik hesabinda ise yaramaz: her yol ""
 // ile baslar. Sadece gercek klasorleri tut.
@@ -22,20 +23,20 @@ export function escapeXml(s) {
 
 // site/ icindeki tum index.html'leri URL yoluna cevirir.
 export function collectPages(siteDir) {
-  const out = [];
+  const out = new Set();
   const walk = (dir) => {
-    for (const name of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (!name.isDirectory()) continue;
-      const rel = path.relative(siteDir, path.join(dir, name.name))
-        .split(path.sep).join("/");
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      const rel = path.relative(siteDir, p).split(path.sep).join("/");
       if (SKIP_TOP.has(rel.split("/")[0])) continue;
-      if (fs.existsSync(path.join(dir, name.name, "index.html"))) out.push(rel);
-      walk(path.join(dir, name.name));
+      if (e.isDirectory()) { walk(p); continue; }
+      if (!e.name.endsWith(".html")) continue;
+      // Dosya kategori klasorunde dursa da sitemap'e KANONIK adres girer.
+      out.add(fileRelToUrl(rel).replace(/^\/+|\/+$/g, ""));
     }
   };
-  if (fs.existsSync(path.join(siteDir, "index.html"))) out.push("");
   walk(siteDir);
-  return out.sort();
+  return [...out].sort();
 }
 
 export function buildSitemap(pages, { posts = [], now = new Date() } = {}) {

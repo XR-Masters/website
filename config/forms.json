@@ -1,0 +1,16 @@
+{
+  "_aciklama": [
+    "Site uzerindeki formlarin (Contact Us, Newsletter, Become a Tester) nereye",
+    "gonderilecegi burada durur. Build sirasinda form sayfalarindaki <form",
+    "action=...> bu adresle doldurulur.",
+    "",
+    "DEPO ACIK (public): gercek adresi buraya YAZMA. Railway'de FORMS_ENDPOINT",
+    "environment variable'ini kur; o varsa bu dosyadaki deger yok sayilir.",
+    "Burasi yalnizca yerel deneme icindir.",
+    "",
+    "method: POST  |  alanlar: firstname, lastname, email, reason, message, form",
+    "'form' alani hangi formdan geldigini soyler (contact-us / newsletter / tester)."
+  ],
+  "endpoint": "",
+  "redirect": "/contact-us/?sent=1"
+}
