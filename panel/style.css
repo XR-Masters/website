@@ -625,6 +625,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 .bld-canvas.bld-free .bld-hero-title { flex: 1 1 auto; }
 .bld-canvas.bld-free .bld-hero-prev[data-layout="showcase"] {
   background: radial-gradient(ellipse at 80% 25%, #146b65, #072c36 62%, #061c28);
+  gap: 36px;
   opacity: 1;
 }
 .bld-canvas.bld-free .bld-hero-prev[data-layout="showcase"] .bld-hero-img {
@@ -635,7 +636,6 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
   flex-basis: 125px;
   height: 119px;
   border: 3px solid #86e1ca;
-  margin-left: -47px;
   transform: translateY(15px);
 }
 .bld-canvas.bld-free .bld-hero-prev[data-layout="showcase"] .bld-hero-upload {
