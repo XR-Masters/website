@@ -469,6 +469,9 @@ function renderCanvas() {
   const c = $("bld-canvas");
   c.textContent = "";
   c.classList.toggle("bld-free", isFree());
+  // Olcek yalniz serbest tuvalde gecerli: blog/proje duzenine donunce %100.
+  if (!isFree()) { canvasZoom = 1; c.style.zoom = ""; }
+  else if (canvasZoom !== 1) c.style.zoom = String(canvasZoom);
   $("bld-hero-secondary-box").hidden = solutionLayout(page.solutionLayout) !== "showcase";
   if (!page.blocks.length) {
     const e = document.createElement("div");
@@ -490,8 +493,9 @@ function renderCanvas() {
       const data = e.dataTransfer.getData("text/xb");
       if (!data) return;
       const r = c.getBoundingClientRect();
-      const x = e.clientX - r.left - 60;
-      const y = Math.max(HERO_H + 12, e.clientY - r.top - 12);   // banner altina
+      const z = zoomOf();
+      const x = (e.clientX - r.left) / z - 60;
+      const y = Math.max(HERO_H + 12, (e.clientY - r.top) / z - 12);   // banner altina
       if (data.startsWith("new:")) addBlockAtPos(data.slice(4), x, y);
       else if (data.startsWith("move:")) moveBlockToPos(data.slice(5), x, y);
     };
@@ -574,7 +578,9 @@ function startFreeDrag(e, block, el) {
   let moved = false;
   const canvas = $("bld-canvas");
   const move = (ev) => {
-    const dx = ev.clientX - sx, dy = ev.clientY - sy;
+    // Ekran pikselini tuval pikseline cevir: zoom %150'ken blok iki kat kaymasin.
+    const z = zoomOf();
+    const dx = (ev.clientX - sx) / z, dy = (ev.clientY - sy) / z;
     if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;    // tiklama ile karismasin
     if (!moved) { moved = true; pushHistory(); el.classList.add("bld-dragging"); }
     pos.x = Math.max(0, Math.min(DESIGN_W - 40, Math.round(ox + dx)));
@@ -596,26 +602,92 @@ function startFreeDrag(e, block, el) {
   document.addEventListener("mouseup", up);
 }
 
-// Tuvali ORTA FARE TUSU (veya bosluk+surükle) ile kaydir: n8n gibi gezinme.
+// Tuvalde gezinme (n8n gibi): FARE TEKERI yakinlastirir/uzaklastirir, BOS
+// ALANA SOL TIKLAYIP surükleyince tuval kayar (orta tus de calisir), cift
+// tiklama %100'e doner.
+//
+// Olcek icin CSS `zoom` kullanilir (transform degil): yerlesim kutulari da
+// buyudugu icin kaydirma alani kendiliginden dogru olur. Fare DELTALARI ekran
+// pikselidir; tuval koordinatina cevirmek icin zoomOf()'a bolunur.
+const ZOOM_MIN = 0.35, ZOOM_MAX = 2.5;
+let canvasZoom = 1;
+const zoomOf = () => (isFree() ? canvasZoom : 1);
+
+function setZoom(next, cx, cy) {
+  const wrap = document.querySelector(".bld-canvas-wrap");
+  const canvas = $("bld-canvas");
+  if (!wrap || !canvas) return;
+  const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
+  if (Math.abs(z - canvasZoom) < 0.0001) return;
+  // Imlecin altindaki nokta YERINDE kalsin: once tuval koordinatini al,
+  // olcegi uygula, sonra ayni nokta imlecin altina gelecek sekilde kaydir.
+  const before = canvas.getBoundingClientRect();
+  const px = (cx - before.left) / canvasZoom;
+  const py = (cy - before.top) / canvasZoom;
+  canvasZoom = z;
+  canvas.style.zoom = String(z);
+  const after = canvas.getBoundingClientRect();
+  wrap.scrollLeft += after.left + px * z - cx;
+  wrap.scrollTop += after.top + py * z - cy;
+  showZoom();
+}
+
+// Kucuk yuzde rozeti: olcegin ne oldugu gorunsun, sonra kendiliginden sonsun.
+function showZoom() {
+  const wrap = document.querySelector(".bld-canvas-wrap");
+  if (!wrap) return;
+  let b = wrap.querySelector(".bld-zoom-badge");
+  if (!b) {
+    b = document.createElement("div");
+    b.className = "bld-zoom-badge";
+    wrap.append(b);
+  }
+  b.textContent = Math.round(canvasZoom * 100) + "%";
+  b.classList.add("show");
+  clearTimeout(showZoom.t);
+  showZoom.t = setTimeout(() => b.classList.remove("show"), 1100);
+}
+
 (function panCanvas() {
   const wrap = document.querySelector(".bld-canvas-wrap");
   if (!wrap) return;
-  let panning = false, sx = 0, sy = 0, sl = 0, st = 0;
+  // Blok, banner, metin ve dugmelerin uzerinden kaydirma BASLAMAZ.
+  const onContent = (t) => t.closest(
+    ".bld-free-item,.bld-hero-prev,button,a,input,textarea,select,[contenteditable]");
+
+  let panning = false, sx = 0, sy = 0, sl = 0, st = 0, moved = false;
   wrap.addEventListener("mousedown", (e) => {
-    if (e.button !== 1) return;                    // yalniz orta tus
-    panning = true; sx = e.clientX; sy = e.clientY;
+    const leftOnEmpty = e.button === 0 && isFree() && !onContent(e.target);
+    if (e.button !== 1 && !leftOnEmpty) return;
+    panning = true; moved = false;
+    sx = e.clientX; sy = e.clientY;
     sl = wrap.scrollLeft; st = wrap.scrollTop;
     wrap.classList.add("bld-panning");
     e.preventDefault();
   });
   document.addEventListener("mousemove", (e) => {
     if (!panning) return;
-    wrap.scrollLeft = sl - (e.clientX - sx);
-    wrap.scrollTop = st - (e.clientY - sy);
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!moved && Math.abs(dx) + Math.abs(dy) < 3) return;   // tiklama ile karismasin
+    moved = true;
+    wrap.scrollLeft = sl - dx;
+    wrap.scrollTop = st - dy;
   });
   document.addEventListener("mouseup", () => {
     if (!panning) return;
     panning = false; wrap.classList.remove("bld-panning");
+  });
+
+  // Tekerlek = zoom. Serbest tuval disinda sayfa normal kayar.
+  wrap.addEventListener("wheel", (e) => {
+    if (!isFree()) return;
+    e.preventDefault();
+    setZoom(canvasZoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX, e.clientY);
+  }, { passive: false });
+
+  wrap.addEventListener("dblclick", (e) => {
+    if (!isFree() || onContent(e.target)) return;
+    setZoom(1, e.clientX, e.clientY);
   });
 })();
 
@@ -783,18 +855,19 @@ function addResizeHandles(w, inner, block) {
     h.onmousedown = (e) => {
       e.preventDefault(); e.stopPropagation();
       const rect = w.getBoundingClientRect();
-      const sx = e.clientX, sy = e.clientY, sw = rect.width, sh = rect.height;
+      const z = zoomOf();                       // olcekli tuvalde dogru boyut
+      const sx = e.clientX, sy = e.clientY, sw = rect.width / z, sh = rect.height / z;
       const maxW = ($("bld-canvas").clientWidth || 1000) - 8;
       let pushed = false;
       const move = (ev) => {
         if (!pushed) { pushHistory(); pushed = true; }
         if (dir.includes("e")) {
-          const nw = Math.max(40, Math.min(maxW, Math.round(sw + (ev.clientX - sx))));
+          const nw = Math.max(40, Math.min(maxW, Math.round(sw + (ev.clientX - sx) / z)));
           block.props.style.width = nw;
           w.style.width = nw + "px";
         }
         if (dir.includes("s")) {
-          const nh = Math.max(24, Math.round(sh + (ev.clientY - sy)));
+          const nh = Math.max(24, Math.round(sh + (ev.clientY - sy) / z));
           block.props.style.height = nh;
           w.style.height = nh + "px";
         }
