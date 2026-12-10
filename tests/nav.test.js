@@ -22,7 +22,7 @@ const page = () =>
 
 test("dropdown: Solutions ogesine menu eklenir, emekli sayfaya link kalkar", () => {
   const out = injectSolutionsDropdown(page(), ITEMS);
-  assert.match(out, /<ul class="xrm-sol-menu">/, "menu eklenmeli");
+  assert.match(out, /<ul id="xrm-solutions" class="xrm-sol-menu">/, "menu eklenmeli");
   assert.equal((out.match(/<li><a /g) || []).length, ITEMS.length, "her solution bir oge");
   // Emekli sayfaya giden nav linki DUSER (sayfa silinmez, tam adresle girilebilir).
   assert.ok(!out.includes('href="/our-solutions-2-2/"') || !/e-n-menu-title-container" href="\/our-solutions-2-2\//.test(out),
@@ -59,7 +59,7 @@ test("dropdown: XSS kacirilir", () => {
 test("dropdown: tekrar calismak degistirmez (idempotent)", () => {
   const once = injectSolutionsDropdown(page(), ITEMS);
   assert.equal(injectSolutionsDropdown(once, ITEMS), once, "ikinci gecis fark uretmemeli");
-  assert.equal((once.match(/<ul class="xrm-sol-menu">/g) || []).length, 1, "menu bir kez");
+  assert.equal((once.match(/<ul id="xrm-solutions" class="xrm-sol-menu">/g) || []).length, 1, "menu bir kez");
 });
 
 test("dropdown: Solutions nav'i olmayan sayfaya dokunmaz", () => {

@@ -13,7 +13,10 @@ import { escapeHtml } from "./sanitize.js";
 const SPOT = "<!--xrm-sol-->";          // menunun duracagi yer (kalici isaret)
 const CSS_MARK = "<!--xrm-nav-->";
 const CSS_END = "<!--/xrm-nav-->";
-const MENU_RE = /<ul class="xrm-sol-menu">[\s\S]*?<\/ul>/g;
+// Nitelik toleransli: menuye id eklendiginde (id="xrm-solutions") bu kalip
+// eskisini bulamiyordu -> strip() temizlemiyor, her build BIR MENU DAHA
+// ekliyordu (ayni id'den iki tane). Kalip artik ul'un niteliklerine bakmaz.
+const MENU_RE = /<ul\b[^>]*class="xrm-sol-menu"[^>]*>[\s\S]*?<\/ul>/g;
 
 // Menu artik ICERIK INDEKSINDEN beslenir: panelden bir solution yayinlandiginda
 // kendiliginden listeye girer (ayri bir yer guncellemeye gerek yok).

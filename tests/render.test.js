@@ -487,7 +487,7 @@ test("[solutions] banner: baslik + kapak gorseli yan yana", () => {
     data: { title: "AR Way Finding", date: "2026-12-09", cover: "wp-content/uploads/a.jpg" },
     body: "Govde metni.",
   }, ASSETS.solutions);
-  assert.match(html, /<section class="xrm-sol-hero">/, "mavi banner olmali");
+  assert.match(html, /<section class="xrm-sol-hero" data-layout="standard">/, "mavi banner olmali");
   assert.match(html, /<h1 class="xrm-sol-title"[^>]*>AR Way Finding<\/h1>/, "baslik banner'da");
   assert.match(html, /<div class="xrm-sol-hero-img"><img src="\/wp-content\/uploads\/a\.jpg"/,
     "kapak gorseli banner'da, basligin yaninda");
