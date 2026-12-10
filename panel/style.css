@@ -579,7 +579,8 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
   background: rgba(0, 32, 50, .85); font: inherit; font-size: 11px; letter-spacing: 0;
 }
 .bld-canvas .bld-hero-upload:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.bld-canvas .bld-hero-title { flex: 1 1 auto; }
+.bld-canvas .bld-hero-text { flex: 1 1 auto; align-self: flex-start; }
+.bld-canvas .bld-hero-title { margin-bottom: 8px; }
 .bld-canvas .bld-hero-prev[data-layout="showcase"] {
   background: radial-gradient(ellipse at 80% 25%, #146b65, #072c36 62%, #061c28);
   gap: 36px;

@@ -65,7 +65,9 @@ const SOLUTION_LAYOUT = `
    ALTINDA icerik    -> ara baslik, ozet (teaser) ve metin                   */
 .xrm-sol-hero{background:linear-gradient(135deg,#013453 0%,#004165 55%,#0068A3 100%);color:#fff;padding:56px 24px 60px}
 .xrm-sol-hero-in{max-width:1180px;margin:0 auto;display:flex;gap:48px;align-items:center;flex-wrap:wrap}
-.xrm-sol-hero .xrm-sol-title{flex:1 1 440px;min-width:300px;display:block;font-size:46px;line-height:1.1;
+.xrm-sol-hero-text{flex:1 1 440px;min-width:300px;align-self:flex-start;padding-top:2px}
+.xrm-sol-hero-teaser{margin:14px 0 0;font-size:19px;line-height:1.5;color:#d6e8f4;max-width:620px}
+.xrm-sol-hero .xrm-sol-title{display:block;font-size:46px;line-height:1.1;
 font-weight:800;margin:0;letter-spacing:-.02em;color:#fff}
 .xrm-sol-hero-img{flex:1 1 400px;min-width:280px}
 .xrm-sol-hero-img:empty{display:none}
@@ -83,12 +85,16 @@ font-weight:800;margin:0;letter-spacing:-.02em;color:#fff}
 @media(max-width:860px){
 .xrm-sol-hero{padding:38px 20px 42px}
 .xrm-sol-hero .xrm-sol-title{font-size:31px}
+.xrm-sol-hero-teaser{font-size:16px;margin-top:10px}
 .xrm-sol-body{padding:34px 20px 56px}
 }
 </style>
 <section class="xrm-sol-hero" data-layout="{{HERO_LAYOUT}}">
   <div class="xrm-sol-hero-in">
-    <h1 class="xrm-sol-title" itemprop="headline">{{ENTRY_TITLE}}</h1>
+    <div class="xrm-sol-hero-text">
+      <h1 class="xrm-sol-title" itemprop="headline">{{ENTRY_TITLE}}</h1>
+      {{HERO_TEASER}}
+    </div>
     {{HERO_IMAGE}}
   </div>
 </section>
@@ -237,6 +243,12 @@ function extract(typeName) {
   // sablonunda "Castrol Product Visualization"): her sayfa kendi degerini
   // kullansin. Rocket'in preload linki de kaynak sayfanin hero gorselini
   // on-yukluyordu -> silinir.
+  if (/<meta name="twitter:image"/.test(html)) {
+    // Kaynak sayfadan kalan SABIT gorsel her sayfada ayni yanlis onizlemeyi
+    // veriyordu; postun kendi kapagiyla doldurulur.
+    replaceOne("twitter:image", /<meta name="twitter:image" content="[^"]*"\s*\/?>/,
+      "{{TWITTER_IMAGE}}");
+  }
   if (/<meta name="twitter:title"/.test(html)) {
     replaceOne("twitter:title", /<meta name="twitter:title" content="[^"]*"\s*\/?>/,
       '<meta name="twitter:title" content="{{OG_TITLE}}">');

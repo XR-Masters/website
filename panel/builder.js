@@ -326,7 +326,7 @@ const isSolution = () => $("bld-cat").value === "solutions";
 // Yayinlanan solution sayfasinin EN USTUNDEKI mavi banner'i (hero) tuvalde de
 // soluk olarak gosterilir: yazar sayfanin nasil basladigini gorur. Bu bir BLOK
 // DEGIL -- sablondan gelir, tiklanamaz ve surüklenemez; yalniz onizlemedir.
-const HERO_H = 210;
+const HERO_H = 230;
 
 function heroPreview() {
   const el = document.createElement("div");
@@ -354,9 +354,26 @@ function heroPreview() {
     if (e.key === "Enter") { e.preventDefault(); t.blur(); }
   });
 
-  el.append(t, heroPhotoControl(), ...(el.dataset.layout === "showcase" ? [heroPhotoControl(true)] : []));
+  // Baslik USTTE, hemen altinda ozet -- yayinlanan banner'la ayni duzen.
+  const text = document.createElement("div");
+  text.className = "bld-hero-text";
+  const sum = document.createElement("div");
+  sum.className = "bld-hero-teaser";
+  sum.textContent = heroTeaserText();
+  text.append(t, sum);
+
+  el.append(text, heroPhotoControl(), ...(el.dataset.layout === "showcase" ? [heroPhotoControl(true)] : []));
   syncHeroPhotos(el);
   return el;
+}
+
+// Banner'daki ozet: once Teaser BLOGU, sonra sagdaki Teaser alani -- yayinla
+// ayni sira (bkz. render.js). Ikisi de bossa yol gosteren yer tutucu.
+function heroTeaserText() {
+  const t = page.blocks.find((b) => b && b.type === "teaser");
+  const fromBlock = t && richToText(t.props.html != null ? t.props.html : (t.props.text || ""));
+  return (fromBlock || $("bld-teaser").value || "").trim()
+    || "Short summary — shown in the banner and on cards.";
 }
 
 function heroPhotoControl(secondary = false) {

@@ -51,6 +51,10 @@
       "chars": 75
     },
     {
+      "name": "twitter:image",
+      "chars": 196
+    },
+    {
       "name": "twitter:title",
       "chars": 65
     },
@@ -94,10 +98,12 @@
       "{{OG_IMAGE_META}}",
       "{{PUBLISHED_TIME}}",
       "{{MODIFIED_TIME}}",
+      "{{TWITTER_IMAGE}}",
       "{{JSONLD}}",
       "{{BODY_CLASS}}",
       "{{ENTRY_TITLE}}",
       "{{HERO_LAYOUT}}",
+      "{{HERO_TEASER}}",
       "{{HERO_IMAGE}}",
       "{{ENTRY_CONTENT}}",
       "{{POST_ID}}",

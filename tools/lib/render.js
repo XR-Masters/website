@@ -8,7 +8,14 @@ import { renderBlocks, pageCss, firstImageSrc, firstVideoThumb, videoThumb, firs
 import { firstSentences } from "./richtext.js";
 import { solutionHeroCss, solutionImage, solutionLayout } from "./solution-hero.js";
 
-export const SITE_URL = "https://www.xr-masters.com";
+// Mutlak adresler (canonical, og:url, og:image) buradan uretilir. Site henuz
+// kendi alan adina gecmediyse PUBLIC_URL ile gecerli adres verilir; yoksa
+// paylasilan baglantinin gorseli ESKI alan adindan istenir ve 404 doner
+// (WhatsApp/LinkedIn onizlemesi bos cikiyordu).
+export const SITE_URL = String(
+  (typeof process !== "undefined" && process.env && process.env.PUBLIC_URL)
+    || "https://www.xr-masters.com",
+).replace(/\/+$/, "");
 export const TITLE_SUFFIX = " • VR Masters, LLC (DBA: XR Masters)";
 // Mevcut en buyuk WordPress id'si 11603; yeni icerikler cakismasin.
 export const NEW_ID_BASE = 20000;
@@ -206,10 +213,15 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     // blok stilleri icerige gomulur (sablon .xb-* bilmiyor); canvas ile ayni gorunum
     // Doldurulmamis bloklar YAYINDA atlanir (editor yer tutuculari canliya cikmasin;
     // baslangic sablonu bos bloklarla acilir). Editor canvas'i etkilenmez.
-    const filled = blocks.filter((b) => !isEmptyBlock(b));
+    let filled = blocks.filter((b) => !isEmptyBlock(b));
     if (!filled.length && type.key !== "solutions") throw new Error(`${slug}: all blocks are empty — fill in the content`);
-    // Solutions SERBEST TUVAL ile render edilir (bloklar surüklendikleri yerde),
-    // digerleri alt alta akis duzeninde.
+    // Solutions: ozet artik BANNER'IN icinde basiliyor. Govdedeki ilk teaser
+    // blogu ayni metni ikinci kez gostermesin diye cikarilir (veri silinmez,
+    // panelde blok yerinde durur).
+    if (type.key === "solutions") {
+      const i = filled.findIndex((b) => b && b.type === "teaser");
+      if (i !== -1) filled = filled.filter((_, n) => n !== i);
+    }
     contentHtml = `<style>${pageCss()}</style>`
       + renderBlocks(filled);
   } else {
@@ -269,6 +281,14 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     ENTRY_TITLE: titleHtml,
     // Solution sablonunun hero alani: kisa ozet + kapak gorseli (varsa).
     TEASER: escapeHtml(teaser || ""),
+    // Paylasim karti gorseli: og:image ile AYNI (sablondaki sabit gorsel degil).
+    TWITTER_IMAGE: cover
+      ? `<meta name="twitter:image" content="${escapeHtml(coverPaths(cover).absolute)}">`
+      : "",
+    // Banner: basligin ALTINDA kisa ozet.
+    HERO_TEASER: teaser
+      ? `<p class="xrm-sol-hero-teaser">${escapeHtml(teaser)}</p>`
+      : "",
     HERO_LAYOUT: layout,
     HERO_IMAGE: heroImages.length ? `<div class="xrm-sol-hero-img">${heroImages
       .map((src) => `<img src="${escapeHtml(src)}" alt="">`).join("")}</div>` : "",

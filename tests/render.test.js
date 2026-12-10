@@ -514,6 +514,35 @@ test("[solutions] blok govde: baslik banner'da, bloklar govdede", () => {
   }, ASSETS.solutions);
   assert.match(html, /<h1 class="xrm-sol-title"[^>]*>Events<\/h1>/, "baslik banner'dan gelir");
   assert.match(html, /xb-heading[^>]*>Ara baslik/, "ara baslik govdede");
-  assert.match(html, /class="xb-teaser"[^>]*>Kisa ozet/, "ozet govdede");
+  // Ozet artik BANNER'IN icinde (basligin altinda) -- govdede TEKRARLANMAZ.
+  assert.match(html, /<p class="xrm-sol-hero-teaser">Kisa ozet<\/p>/, "ozet banner'da");
+  assert.ok(!/class="xb-teaser"/.test(html), "ozet govdede ikinci kez cikmamali");
   assert.equal(entry.teaser, "Kisa ozet", "kart ozeti teaser blogundan");
+});
+
+// --- PAYLASIM KARTI (WhatsApp/LinkedIn/X onizlemesi) ---
+// Sorun: og:image sabit olarak ESKI alan adini gosteriyordu, dosya orada yok
+// (404) -> paylasilan baglantida gorsel cikmiyordu. twitter:image ise sablonun
+// cikarildigi kaynak sayfadan kalma SABIT bir gorseldi (her sayfada ayni).
+test("[paylasim] og:image ve twitter:image postun KENDI kapagi, ayni adres", () => {
+  const { html } = renderPost({
+    slug: "paylas", data: { title: "Paylasim", date: "2026-12-10", cover: "assets/blog/2026/12/x.webp" },
+    body: "Govde metni burada.",
+  }, ASSETS.solutions);
+  const og = /<meta property="og:image" content="([^"]*)"/.exec(html);
+  const tw = /<meta name="twitter:image" content="([^"]*)"/.exec(html);
+  assert.ok(og, "og:image olmali");
+  assert.ok(tw, "twitter:image olmali");
+  assert.equal(tw[1], og[1], "ikisi ayni gorseli gostermeli");
+  assert.match(og[1], /\/assets\/blog\/2026\/12\/x\.webp$/, "postun kendi kapagi");
+  assert.ok(og[1].startsWith(SITE_URL), "mutlak adres sitenin kendi alan adindan");
+  assert.ok(!/Zeynep|Perihan/.test(html), "sablon kaynagindan kalan gorsel kalmamali");
+});
+
+test("[paylasim] kapak yoksa gorsel etiketi hic basilmaz", () => {
+  const { html } = renderPost({
+    slug: "paylas-kapaksiz", data: { title: "Kapaksiz", date: "2026-12-10" },
+    body: "Sadece metin var.",
+  }, ASSETS.solutions);
+  assert.ok(!/<meta name="twitter:image"/.test(html), "bos twitter:image kalmamali");
 });
