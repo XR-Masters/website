@@ -6,6 +6,7 @@ import { assertSafeSlug } from "./slug.js";
 import { getType, underType } from "./content-types.js";
 import { renderBlocks, pageCss, firstImageSrc, firstVideoThumb, videoThumb, firstText, takeTitleHeading, teaserBlockText, isEmptyBlock } from "./blocks.js";
 import { firstSentences } from "./richtext.js";
+import { solutionHeroCss, solutionImage, solutionLayout } from "./solution-hero.js";
 
 export const SITE_URL = "https://www.xr-masters.com";
 export const TITLE_SUFFIX = " • VR Masters, LLC (DBA: XR Masters)";
@@ -238,6 +239,10 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
   // SEO aciklamasi: once elle girilen description, sonra teaser (artik govdeden
   // de turetildigi icin blok postlarda da bos kalmaz).
   const description = data.description ? String(data.description) : (teaser || "");
+  const layout = solutionLayout(data.solutionLayout);
+  const heroImage = solutionImage(data.heroImage) || solutionImage(cover);
+  const secondaryImage = layout === "showcase" ? solutionImage(data.heroImageSecondary) : "";
+  const heroImages = [heroImage, secondaryImage].filter(Boolean);
 
   const jsonld = patchJsonLd(seoGraph, {
     url, title, description, publishedIso, modifiedIso,
@@ -264,10 +269,10 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     ENTRY_TITLE: titleHtml,
     // Solution sablonunun hero alani: kisa ozet + kapak gorseli (varsa).
     TEASER: escapeHtml(teaser || ""),
-    HERO_IMAGE: cover
-      ? `<div class="xrm-sol-hero-img"><img src="${escapeHtml(coverPaths(cover).relative)}" alt=""></div>`
-      : "",
-    ENTRY_CONTENT: contentHtml,
+    HERO_LAYOUT: layout,
+    HERO_IMAGE: heroImages.length ? `<div class="xrm-sol-hero-img">${heroImages
+      .map((src) => `<img src="${escapeHtml(src)}" alt="">`).join("")}</div>` : "",
+    ENTRY_CONTENT: (type.key === "solutions" ? `<style>${solutionHeroCss}</style>` : "") + contentHtml,
     POST_TITLE_URLENC: encodeURIComponent(title + TITLE_SUFFIX),
     PERMALINK: url,
   };

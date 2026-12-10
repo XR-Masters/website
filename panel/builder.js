@@ -10,6 +10,7 @@ import {
   renderBlock, pageCss,
 } from "/lib/blocks.js";
 import { slugify, isSafeSlug } from "/lib/slug.js";
+import { solutionImage, solutionLayout } from "/lib/solution-hero.js";
 import { sanitizeRich, richToText, FONT_CHOICES, SIZE_CHOICES } from "/lib/richtext.js";
 
 const $ = (id) => document.getElementById(id);
@@ -64,6 +65,7 @@ function snapshotDraft() {
     description: $("bld-desc").value,
     date: $("bld-date").value,
     cover: $("bld-cover").value,
+    ...solutionHeroData(),
     logo: $("bld-logo").value,
     sections: [...document.querySelectorAll('input[name="bld-section"]:checked')].map((c) => c.value),
     blocks: page.blocks,
@@ -85,6 +87,7 @@ function applyDraft(d) {
   const secs = new Set(d.sections || []);
   for (const c of document.querySelectorAll('input[name="bld-section"]')) c.checked = c.disabled || secs.has(c.value);
   page = { slug: d.slug || "", title: d.title || "", blocks: Array.isArray(d.blocks) ? d.blocks : [] };
+  loadSolutionHero(d);
 }
 function removeDraft(id) { try { localStorage.removeItem(ARCH + id); } catch { /* yoksay */ } }
 
@@ -146,12 +149,14 @@ function undo() {
   if (!past.length) return;
   future.push(JSON.stringify(page));
   page = JSON.parse(past.pop());
+  $("bld-solution-template").value = solutionLayout(page.solutionLayout);
   selId = null; afterChange();
 }
 function redo() {
   if (!future.length) return;
   past.push(JSON.stringify(page));
   page = JSON.parse(future.pop());
+  $("bld-solution-template").value = solutionLayout(page.solutionLayout);
   selId = null; afterChange();
 }
 function updateUndo() {
@@ -327,6 +332,7 @@ const HERO_H = 210;
 function heroPreview() {
   const el = document.createElement("div");
   el.className = "bld-hero-prev";
+  el.dataset.layout = solutionLayout(page.solutionLayout);
   el.style.height = HERO_H + "px";
   const t = document.createElement("div");
   t.className = "bld-hero-title";
@@ -349,48 +355,77 @@ function heroPreview() {
     if (e.key === "Enter") { e.preventDefault(); t.blur(); }
   });
 
+  el.append(t, heroPhotoControl(), ...(el.dataset.layout === "showcase" ? [heroPhotoControl(true)] : []));
+  syncHeroPhotos(el);
+  return el;
+}
+
+function heroPhotoControl(secondary = false) {
   const img = document.createElement("div");
   img.className = "bld-hero-img";
+  img.dataset.photo = secondary ? "secondary" : "primary";
   const placeholder = document.createElement("span");
   placeholder.className = "bld-hero-placeholder";
-  placeholder.textContent = "Thumbnail";
+  placeholder.textContent = secondary ? "Second droplet" : "Banner photo";
   const photo = document.createElement("img");
   photo.alt = "";
   photo.hidden = true;
   const upload = document.createElement("button");
   upload.type = "button";
   upload.className = "bld-hero-upload";
-  upload.onclick = (e) => { e.stopPropagation(); $("bld-cover-file").click(); };
+  upload.onclick = (e) => {
+    e.stopPropagation();
+    $(secondary ? "bld-hero-secondary-file" : "bld-hero-file").click();
+  };
   img.append(placeholder, photo, upload);
-  const tag = document.createElement("span");
-  tag.className = "bld-hero-tag";
-  tag.textContent = "Click title or image to edit";
-  el.append(t, img, tag);
-  syncHeroThumbnail(img);
-  return el;
+  return img;
 }
 
-function syncHeroThumbnail(box = document.querySelector(".bld-hero-img")) {
-  if (!box) return;
-  const cover = $("bld-cover").value.trim();
-  const photo = box.querySelector("img");
-  const placeholder = box.querySelector(".bld-hero-placeholder");
-  const upload = box.querySelector(".bld-hero-upload");
-  photo.hidden = !cover;
-  if (cover) photo.src = thumbUrl(cover);
-  else photo.removeAttribute("src");
-  placeholder.hidden = Boolean(cover);
-  upload.textContent = cover ? "Change thumbnail" : "Add thumbnail";
+function solutionHeroData() {
+  return {
+    solutionLayout: solutionLayout(page.solutionLayout),
+    heroImage: solutionImage($("bld-hero-image").value),
+    heroImageSecondary: solutionImage($("bld-hero-secondary").value),
+  };
+}
+
+function loadSolutionHero(data) {
+  page.solutionLayout = solutionLayout(data.solutionLayout);
+  $("bld-hero-image").value = solutionImage(data.heroImage);
+  $("bld-hero-secondary").value = solutionImage(data.heroImageSecondary);
+}
+
+function syncHeroPhotos(root = document) {
+  const { heroImage, heroImageSecondary } = solutionHeroData();
+  const primary = heroImage || solutionImage($("bld-cover").value);
+  for (const box of root.querySelectorAll(".bld-hero-img")) {
+    const secondary = box.dataset.photo === "secondary";
+    const src = secondary ? heroImageSecondary : primary;
+    const photo = box.querySelector("img");
+    photo.hidden = !src;
+    if (src) photo.src = thumbUrl(src);
+    else photo.removeAttribute("src");
+    box.querySelector(".bld-hero-placeholder").hidden = Boolean(src);
+    box.querySelector("button").textContent = secondary ? "Second photo" : "Banner photo";
+  }
+  for (const [id, src] of [["bld-hero-image-thumb", heroImage], ["bld-hero-secondary-thumb", heroImageSecondary]]) {
+    const thumb = $(id);
+    thumb.hidden = !src;
+    if (src) thumb.src = thumbUrl(src);
+    else thumb.removeAttribute("src");
+  }
 }
 
 $("bld-title").addEventListener("input", () => {
   const el = document.querySelector(".bld-hero-title");
   if (el && el !== document.activeElement) el.textContent = $("bld-title").value || "Page title";
 });
-$("bld-cover").addEventListener("input", () => {
-  syncHeroThumbnail();
-  markDirty();
-});
+for (const id of ["bld-cover", "bld-hero-image", "bld-hero-secondary"]) {
+  $(id).addEventListener("input", () => {
+    syncHeroPhotos();
+    markDirty();
+  });
+}
 
 function ensurePos(block, i) {
   if (block.props.pos) return block.props.pos;
@@ -434,6 +469,7 @@ function renderCanvas() {
   const c = $("bld-canvas");
   c.textContent = "";
   c.classList.toggle("bld-free", isFree());
+  $("bld-hero-secondary-box").hidden = solutionLayout(page.solutionLayout) !== "showcase";
   if (!page.blocks.length) {
     const e = document.createElement("div");
     e.className = "bld-drop-hint";
@@ -1147,7 +1183,7 @@ function collectPost(draft) {
   const slug = postSlug();
   if (!title) throw new Error("Title is empty — type in the title field or add a Heading block");
   if (!isSafeSlug(slug)) throw new Error("Invalid slug (a-z, 0-9, hyphens)");
-  if (!page.blocks.length) throw new Error("Content is empty — add at least one block");
+  if (!page.blocks.length && !isFree()) throw new Error("Content is empty — add at least one block");
   // Proje: kategori/logo kullanilmaz (proje sadece Projects sayfasinda cikar).
   const proj = isProject();
   const sections = proj ? []
@@ -1164,6 +1200,7 @@ function collectPost(draft) {
     description: $("bld-desc").value.trim(),
     date: $("bld-date").value,
     cover, sections: sections.join(", "), logo,
+    ...(isFree() && solutionHeroData()),
     editor: "blocks",
     body: JSON.stringify(page.blocks),
     originalSlug: openedSlug,          // mevcut postu duzenliyorsak eski slug (yoksa null)
@@ -1210,7 +1247,7 @@ function wireUpload(fileId, pathId, thumbId) {
       $(pathId).value = p;
       $(thumbId).src = "/site/" + p;
       $(thumbId).hidden = false;
-      if (pathId === "bld-cover") $(pathId).dispatchEvent(new Event("input", { bubbles: true }));
+      $(pathId).dispatchEvent(new Event("input", { bubbles: true }));
       markDirty();
       toast("Image uploaded", "ok");
     } catch (e) { toast(e.message, "err"); }
@@ -1219,6 +1256,8 @@ function wireUpload(fileId, pathId, thumbId) {
 }
 wireUpload("bld-cover-file", "bld-cover", "bld-cover-thumb");
 wireUpload("bld-logo-file", "bld-logo", "bld-logo-thumb");
+wireUpload("bld-hero-file", "bld-hero-image", "bld-hero-image-thumb");
+wireUpload("bld-hero-secondary-file", "bld-hero-secondary", "bld-hero-secondary-thumb");
 
 // Sag panel sekmeleri: Gonderi (belge) / Element (secili blok).
 function showDocTab(which) {
@@ -1405,7 +1444,7 @@ document.addEventListener("keydown", (e) => {
 // ---------- acilis (post editoru) ----------
 function resetEditor() { selId = null; past = []; future = []; dirty = false; insertAt = null; openedSlug = null; openedRev = null; }
 function clearDoc() {
-  for (const id of ["bld-title", "bld-slug", "bld-teaser", "bld-desc", "bld-cover", "bld-logo"]) $(id).value = "";
+  for (const id of ["bld-title", "bld-slug", "bld-teaser", "bld-desc", "bld-cover", "bld-logo", "bld-hero-image", "bld-hero-secondary"]) $(id).value = "";
   $("bld-cover-thumb").hidden = true;
   $("bld-logo-thumb").hidden = true;
   // Yeni postta "Post" varsayilan isaretli (ana News listesi); digerleri kapali.
@@ -1426,6 +1465,7 @@ async function ensurePosts() {
 function finishOpen() {
   updateSlugPrev();
   syncCatMode();            // proje modunda Blog kategorileri/logo gizli kalsin
+  $("bld-solution-template").value = solutionLayout(page.solutionLayout);
   showDocTab("doc");
   renderPalette();
   renderCanvas();
@@ -1504,12 +1544,14 @@ const SOLUTION_TEMPLATES = {
     ["teaser", { x: 40, y: HERO_H + 110, w: 1120, h: 90 }],
     ["image", { x: 40, y: HERO_H + 230, w: 530, h: 330 }],
     ["text", { x: 610, y: HERO_H + 230, w: 550, h: 330 }],
+    ["gallery", { x: 40, y: HERO_H + 650, w: 1120, h: 230 }],
   ],
   demo: [
     ["heading", { x: 40, y: HERO_H + 35, w: 1120, h: 55 }],
     ["teaser", { x: 40, y: HERO_H + 110, w: 1120, h: 90 }],
     ["youtube", { x: 160, y: HERO_H + 230, w: 880, h: 500 }],
-    ["text", { x: 160, y: HERO_H + 755, w: 880, h: 150 }],
+    ["quote", { x: 160, y: HERO_H + 755, w: 880, h: 130 }],
+    ["text", { x: 160, y: HERO_H + 915, w: 880, h: 150 }],
   ],
 };
 
@@ -1526,11 +1568,22 @@ $("bld-apply-solution-template").addEventListener("click", () => {
   if (page.blocks.length && !window.confirm("Replace the canvas blocks with this template? You can undo this change.")) return;
   commitEdit();
   pushHistory();
-  page.blocks = solutionTemplateBlocks($("bld-solution-template").value);
+  page.solutionLayout = solutionLayout($("bld-solution-template").value);
+  page.blocks = solutionTemplateBlocks(page.solutionLayout);
   selId = null;
   insertAt = null;
   animId = null;
   afterChange();
+});
+
+$("bld-apply-solution-banner").addEventListener("click", () => {
+  const layout = solutionLayout($("bld-solution-template").value);
+  if (!isFree() || layout === solutionLayout(page.solutionLayout)) return;
+  commitEdit();
+  pushHistory();
+  page.solutionLayout = layout;
+  afterChange();
+  showDocTab("doc");
 });
 
 function templateBlocks() {
@@ -1577,6 +1630,7 @@ window.XBuilder = {
           page = { slug, title: data.title || "", blocks: [{ id: uid(), type: "text", props: { ...defaultProps("text"), text: d.body || "" } }] };
           toast("Markdown post opened as blocks", "err");
         }
+        loadSolutionHero(data);
       } catch (e) { toast(e.message, "err"); }
     }
     finishOpen();

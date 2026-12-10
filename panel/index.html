@@ -335,11 +335,22 @@
               <fieldset class="cover" id="bld-solution-templates" hidden>
                 <legend>Solutions Templates</legend>
                 <select id="bld-solution-template" class="input" aria-label="Solution template">
-                  <option value="standard">Standard · Heading, teaser, text</option>
-                  <option value="showcase">Showcase · Image and text</option>
-                  <option value="demo">Demo · Video and summary</option>
+                  <option value="standard">Standard · Blue split banner</option>
+                  <option value="showcase">Showcase · Droplet photos</option>
+                  <option value="demo">Demo · Full-width photo banner</option>
                 </select>
                 <button id="bld-apply-solution-template" class="btn" type="button">Apply template</button>
+                <button id="bld-apply-solution-banner" class="btn btn-ghost" type="button">Change banner only</button>
+                <label>Banner photo
+                  <input id="bld-hero-file" type="file" accept="image/*" class="input">
+                  <input id="bld-hero-image" class="input mono" aria-label="Banner photo URL" placeholder="Photo URL">
+                  <img id="bld-hero-image-thumb" class="thumb" hidden alt="">
+                </label>
+                <label id="bld-hero-secondary-box" hidden>Second droplet photo
+                  <input id="bld-hero-secondary-file" type="file" accept="image/*" class="input">
+                  <input id="bld-hero-secondary" class="input mono" aria-label="Second droplet photo URL" placeholder="Photo URL">
+                  <img id="bld-hero-secondary-thumb" class="thumb" hidden alt="">
+                </label>
               </fieldset>
 
               <!-- Blog'a ozel: projelerde kategori YOK (proje sadece Projects'te cikar) -->

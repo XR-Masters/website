@@ -21,6 +21,7 @@ import { putFile, removeFile } from "./lib/github-content.js";
 import { parseFrontmatter, validatePost } from "./lib/frontmatter.js";
 import { isSafeSlug, assertSafeSlug } from "./lib/slug.js";
 import { renderPost } from "./lib/render.js";
+import { solutionImage, solutionLayout } from "./lib/solution-hero.js";
 import { removeCard } from "./lib/listing.js";
 import { TYPES, getType, loadTypeAssets, underType } from "./lib/content-types.js";
 // Eski WP projelerini panelde duzenlenebilir yapmak icin icerik aktarimi.
@@ -278,6 +279,13 @@ function frontmatterOf(post) {
   // Govde bicimi: "blocks" ise govde bloklar JSON'u; yoksa markdown.
   if (post.editor) lines.push(`editor: ${post.editor}`);
   if (post.cover) lines.push(`cover: ${post.cover}`);
+  if (post.category === "solutions") {
+    lines.push(`solutionLayout: ${solutionLayout(post.solutionLayout)}`);
+    for (const field of ["heroImage", "heroImageSecondary"]) {
+      const src = solutionImage(post[field]);
+      if (src) lines.push(`${field}: ${q(src)}`);
+    }
+  }
   // Olculer og:image ve /news/ kartindaki img width/height icin
   if (post.cover && post.coverWidth) lines.push(`coverWidth: ${post.coverWidth}`);
   if (post.cover && post.coverHeight) lines.push(`coverHeight: ${post.coverHeight}`);
@@ -576,6 +584,8 @@ async function api(req, res, url) {
           cover: post.cover, video: post.video,
           author: post.author, sections: post.sections, gallery: post.gallery,
           logo: post.logo, editor: post.editor,
+          solutionLayout: post.solutionLayout,
+          heroImage: post.heroImage, heroImageSecondary: post.heroImageSecondary,
         },
         body: post.body || "(no body)",
       }, loadTypeAssets(type.key));

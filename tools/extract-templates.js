@@ -85,7 +85,7 @@ font-weight:800;margin:0;letter-spacing:-.02em;color:#fff}
 .xrm-sol-body{padding:34px 20px 56px}
 }
 </style>
-<section class="xrm-sol-hero">
+<section class="xrm-sol-hero" data-layout="{{HERO_LAYOUT}}">
   <div class="xrm-sol-hero-in">
     <h1 class="xrm-sol-title" itemprop="headline">{{ENTRY_TITLE}}</h1>
     {{HERO_IMAGE}}
