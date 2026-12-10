@@ -64,7 +64,6 @@ function homeSolutionItems(html) {
 
 function main() {
   const newEntries = [];
-  let navSolutions = [];
   let published = 0, drafted = 0, removed = 0;
 
   for (const type of Object.values(TYPES)) {
@@ -142,20 +141,6 @@ function main() {
     console.log(`proj grid  : ${countProjectCards(after)} kart (2 kolon)`);
   }
 
-  // Nav'daki Solutions acilir menusu: sayfalarin HEPSINE (nav her sayfada var).
-  // Homepage cards stay in the menu; new published panel solutions join them. Isaretli + idempotent; her build pristine dosyadan yeniden uretir.
-  {
-    const source = fs.readFileSync(path.join(GEN, "home-base.html"), "utf8");
-    navSolutions = solutionItems([...homeSolutionItems(source), ...combined]);
-    let touched = 0;
-    for (const file of allHtmlFiles(SITE)) {
-      const before = fs.readFileSync(file, "utf8");
-      const after = injectSolutionsDropdown(before, navSolutions);
-      if (after !== before) { fs.writeFileSync(file, after, "utf8"); touched++; }
-    }
-    console.log(`nav menu   : ${navSolutions.length} solution, ${touched} sayfa`);
-  }
-
   // Homepage sections are rebuilt from the FULL index by date (newest first);
   // `combined` is already sortByDateDesc. This makes each section show exactly
   // the newest N regardless of publish order:
@@ -179,6 +164,7 @@ function main() {
     e.sections.includes("customer-success") && e.logo);
   const homePage = path.join(SITE, "index.html");
   const homeBase = path.join(GEN, "home-base.html");
+  let homepageSolutions = [];
   if (fs.existsSync(homePage)) {
     // PRISTINE TEMEL: homepage HER build TEMIZ temelden uretilir, asla kendi
     // ciktisindan. Canli container'da runBuild site/index.html'i mutasyona
@@ -195,6 +181,7 @@ function main() {
       fs.copyFileSync(homePage, homeBase);
     }
     const base = fs.readFileSync(homeBase, "utf8");
+    homepageSolutions = homeSolutionItems(base);
     // Recent 9-grid (desktop-3), Featured 2 buyuk grid (desktop-2), Media, logolar.
     // Gridler kolon-sinifindan ayrildigi icin sira onemsiz.
     // Hic news postu YOKSA taban (legacy) grid'e dokunma: homepage bos/kirik
@@ -204,11 +191,20 @@ function main() {
     after = fillMedia(after, media);
     after = fillCustomerSuccess(after, custSuccess);
     after = ensureCardCss(after);              // kapak thumbnail'lerini sabit kutuya oturt
-    after = injectSolutionsDropdown(after, navSolutions);
     fs.writeFileSync(homePage, after, "utf8");
     console.log(`home       : featured ${featured.length}, post ${postGrid.length}, `
       + `media ${media.length}, logos ${custSuccess.length}`);
   }
+
+  // Inject after rebuilding the homepage so the fresh HTML keeps its menu.
+  const navSolutions = solutionItems([...homepageSolutions, ...combined]);
+  let touched = 0;
+  for (const file of allHtmlFiles(SITE)) {
+    const before = fs.readFileSync(file, "utf8");
+    const after = injectSolutionsDropdown(before, navSolutions);
+    if (after !== before) { fs.writeFileSync(file, after, "utf8"); touched++; }
+  }
+  console.log(`nav menu   : ${navSolutions.length} solution, ${touched} sayfa`);
 
   const pages = collectPages(SITE);
   fs.writeFileSync(path.join(SITE, "sitemap.xml"),
