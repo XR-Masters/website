@@ -10,10 +10,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseFrontmatter, validatePost, isDraft } from "./lib/frontmatter.js";
-import { assertSafeSlug } from "./lib/slug.js";
+import { assertSafeSlug, slugify } from "./lib/slug.js";
 import { renderPost } from "./lib/render.js";
 import { TYPES, loadTypeAssets } from "./lib/content-types.js";
-import { buildLegacyIndex, sortByDateDesc } from "./lib/legacy.js";
+import { buildLegacyIndex, sortByDateDesc, decodeEntities } from "./lib/legacy.js";
 import { collectPages, buildSitemap, buildRobots } from "./lib/sitemap.js";
 import { rebuildNewsGrid, countCards, GRID_SIZE, rebuildProjectsGrid, countProjectCards } from "./lib/listing.js";
 import { injectSolutionsDropdown, solutionItems } from "./lib/nav.js";
@@ -49,8 +49,22 @@ function* allHtmlFiles(dir) {
   }
 }
 
+function homeSolutionItems(html) {
+  const start = html.indexOf("OUR SOLUTIONS AT A GLANCE");
+  const end = html.indexOf("Customer Success Stories", start);
+  if (start < 0 || end < 0) throw new Error("Homepage solutions section not found");
+  return [...html.slice(start, end).matchAll(/<h2\b[^>]*elementor-cta__title[^>]*>([\s\S]*?)<\/h2>/gi)]
+    .map(([, raw]) => decodeEntities(raw.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim()))
+    .filter(Boolean)
+    .map((title) => {
+      const slug = assertSafeSlug(slugify(title.replace(/&/g, "and")));
+      return { category: "solutions", slug, title, url: `/solution/${slug}/` };
+    });
+}
+
 function main() {
   const newEntries = [];
+  let navSolutions = [];
   let published = 0, drafted = 0, removed = 0;
 
   for (const type of Object.values(TYPES)) {
@@ -129,17 +143,17 @@ function main() {
   }
 
   // Nav'daki Solutions acilir menusu: sayfalarin HEPSINE (nav her sayfada var).
-  // Liste INDEKSTEN gelir -> panelden yeni solution yayinlaninca menuye kendiligeinden
-  // eklenir. Isaretli + idempotent; her build pristine dosyadan yeniden uretir.
+  // Homepage cards stay in the menu; new published panel solutions join them. Isaretli + idempotent; her build pristine dosyadan yeniden uretir.
   {
-    const solutions = solutionItems(combined);
+    const source = fs.readFileSync(path.join(GEN, "home-base.html"), "utf8");
+    navSolutions = solutionItems([...homeSolutionItems(source), ...combined]);
     let touched = 0;
     for (const file of allHtmlFiles(SITE)) {
       const before = fs.readFileSync(file, "utf8");
-      const after = injectSolutionsDropdown(before, solutions);
+      const after = injectSolutionsDropdown(before, navSolutions);
       if (after !== before) { fs.writeFileSync(file, after, "utf8"); touched++; }
     }
-    console.log(`nav menu   : ${solutions.length} solution, ${touched} sayfa`);
+    console.log(`nav menu   : ${navSolutions.length} solution, ${touched} sayfa`);
   }
 
   // Homepage sections are rebuilt from the FULL index by date (newest first);
@@ -190,6 +204,7 @@ function main() {
     after = fillMedia(after, media);
     after = fillCustomerSuccess(after, custSuccess);
     after = ensureCardCss(after);              // kapak thumbnail'lerini sabit kutuya oturt
+    after = injectSolutionsDropdown(after, navSolutions);
     fs.writeFileSync(homePage, after, "utf8");
     console.log(`home       : featured ${featured.length}, post ${postGrid.length}, `
       + `media ${media.length}, logos ${custSuccess.length}`);

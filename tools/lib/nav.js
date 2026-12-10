@@ -19,9 +19,16 @@ const MENU_RE = /<ul class="xrm-sol-menu">[\s\S]*?<\/ul>/g;
 // kendiliginden listeye girer (ayri bir yer guncellemeye gerek yok).
 // solutionItems, posts-index.json'daki solutions kayitlarini menu ogesine cevirir.
 export function solutionItems(entries) {
-  return (Array.isArray(entries) ? entries : [])
-    .filter((e) => e && e.category === "solutions")
-    .map((e) => ({ title: e.title || e.slug, url: e.url || `/solution/${e.slug}/` }));
+  const seen = new Set();
+  const items = [];
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    if (!entry || entry.category !== "solutions") continue;
+    const item = { title: entry.title || entry.slug, url: entry.url || `/solution/${entry.slug}/` };
+    if (seen.has(item.url)) continue;
+    seen.add(item.url);
+    items.push(item);
+  }
+  return items;
 }
 
 // Menude ayni anda kac oge gorunur; fazlasi KAYDIRILIR (menu buyumez).
@@ -43,7 +50,7 @@ function menuHtml(items) {
     const ext = /^https?:/i.test(url) ? ' target="_blank" rel="noopener"' : "";
     return `<li><a href="${escapeHtml(url)}"${ext}>${escapeHtml(s.title)}</a></li>`;
   }).join("");
-  return `<ul class="xrm-sol-menu">${li}</ul>`;
+  return `<ul id="xrm-solutions" class="xrm-sol-menu">${li}</ul>`;
 }
 
 function css() {
@@ -53,8 +60,9 @@ function css() {
     + `min-width:250px;max-height:${VISIBLE_ITEMS * 44}px;overflow-y:auto;`
     + `margin:0;padding:6px 0;list-style:none;background:#fff;`
     + `border:1px solid #e3e8ec;border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.14)}`
-    // Baslik VEYA menunun kendisi uzerindeyken acik kalir (fare menuye inebilir).
+    // Baslik/menu hover veya klavye odagindayken acik kalir.
     + `.e-n-menu-item:hover .xrm-sol-menu,.xrm-sol-menu:hover{display:block}`
+    + `.e-n-menu-item:focus-within .xrm-sol-menu{display:block}`
     + `.xrm-sol-menu li{margin:0;padding:0;list-style:none}`
     + `.xrm-sol-menu a{display:block;padding:10px 18px;font-size:15px;line-height:1.3;`
     + `color:#004165;text-decoration:none;white-space:nowrap}`
@@ -89,11 +97,48 @@ function strip(html) {
 
 // Nav'daki Solutions bagini bulur: href'i kaldirir (artik emekli sayfaya
 // gitmez) ve basligin hemen ardina menuyu koyar.
-const SOL_HREF = /\s*href="(?:https:\/\/www\.xr-masters\.com)?\/our-solutions-2-2\/"/;
+const SOL_HREF = /\s*href="(?:https?:\/\/(?:www\.)?xr-masters\.com)?\/our-solutions-2-2\/"/;
+
+function routeOldNavigation(html) {
+  html = html.replace(/\bdata-settings="([^"]*)"/g, (attribute, raw) => {
+    let settings;
+    try {
+      settings = JSON.parse(raw.replace(/&quot;/g, '"').replace(/&amp;/g, "&"));
+    } catch { return attribute; }
+    if (!Array.isArray(settings.menu_items)) return attribute;
+    let changed = false;
+    for (const item of settings.menu_items) {
+      if (item.item_title === "Solutions") {
+        item.item_link = { ...item.item_link, url: "#xrm-solutions" };
+        delete item.__dynamic__;
+        changed = true;
+      } else if (item.item_title === "Contact Us") {
+        item.item_link = { ...item.item_link, url: "/contact-us/" };
+        delete item.__dynamic__;
+        changed = true;
+      }
+    }
+    return changed ? `data-settings="${escapeHtml(JSON.stringify(settings))}"` : attribute;
+  });
+
+  html = html.replace(/\bhref="([^"]*)"/gi, (attribute, href) => {
+    let decoded = href;
+    try { decoded = decodeURIComponent(href); } catch { /* keep raw URL */ }
+    const popup = /elementor-action.*popup:open/i.test(decoded)
+      && decoded.includes("eyJpZCI6IjQ1NjEi");
+    const contactHash = /^(?:https?:\/\/(?:www\.)?xr-masters\.com)?\/?#contact-us\/?$/i.test(decoded);
+    return popup || contactHash ? 'href="/contact-us/"' : attribute;
+  });
+
+  return html.replace(
+    /<script\b[^>]*data-popup-trigger="contact-us-popup-trigger-code"[^>]*>[\s\S]*?<\/script>/i,
+    '<script>if (window.location.hash === "#contact-us") window.location.replace("/contact-us/");</script>',
+  );
+}
 
 export function injectSolutionsDropdown(html, items) {
   html = strip(html);
-  if (!Array.isArray(items) || !items.length) return html;
+  html = routeOldNavigation(html);
 
   // Menunun yeri ISARETLE tutulur. Ilk gecis href'i dusurup isareti birakir;
   // sonraki build'lerde href artik yok, isaret sayesinde menu yine ayni yere
@@ -104,8 +149,8 @@ export function injectSolutionsDropdown(html, items) {
   } else {
     const m = SOL_HREF.exec(html);
     if (!m) return html;                     // bu sayfada Solutions nav'i yok
-    // href'i dusur: tiklayinca emekli sayfaya gitmez, sadece menu acilir.
-    html = html.slice(0, m.index) + html.slice(m.index + m[0].length);
+    // Eski Solutions sayfasina gitmek yerine menu odaginda kal.
+    html = html.slice(0, m.index) + ' href="#xrm-solutions" aria-haspopup="true"' + html.slice(m.index + m[0].length);
     // Basligi saran </div>'den SONRA (</a> sonrasi ilk </div>) isareti koy.
     const close = html.indexOf("</div>", m.index);
     if (close === -1) return html;
@@ -113,6 +158,7 @@ export function injectSolutionsDropdown(html, items) {
     html = html.slice(0, at) + SPOT + html.slice(at);
     at += SPOT.length;
   }
+  if (!Array.isArray(items) || !items.length) return html;
   html = html.slice(0, at) + menuHtml(items) + html.slice(at);
   return html.includes("</head>")
     ? html.replace("</head>", css() + "</head>")

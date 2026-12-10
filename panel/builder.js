@@ -328,31 +328,68 @@ function heroPreview() {
   const el = document.createElement("div");
   el.className = "bld-hero-prev";
   el.style.height = HERO_H + "px";
-  // Sablonla AYNI duzen: solda baslik, saginda kapak gorseli.
   const t = document.createElement("div");
   t.className = "bld-hero-title";
+  t.contentEditable = "true";
+  t.setAttribute("role", "textbox");
+  t.setAttribute("aria-label", "Solution banner title");
+  t.title = "Click to edit title";
   t.textContent = $("bld-title").value || "Page title";
+  t.addEventListener("focus", () => {
+    if (!$("bld-title").value.trim() && t.textContent === "Page title") t.textContent = "";
+  });
+  t.addEventListener("input", () => {
+    $("bld-title").value = t.textContent;
+    $("bld-title").dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  t.addEventListener("blur", () => {
+    if (!$("bld-title").value.trim()) t.textContent = "Page title";
+  });
+  t.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); t.blur(); }
+  });
+
   const img = document.createElement("div");
   img.className = "bld-hero-img";
-  const cover = $("bld-cover").value.trim();
-  if (cover) {
-    const i = document.createElement("img");
-    i.src = thumbUrl(cover);
-    img.append(i);
-  } else {
-    img.textContent = "Thumbnail";
-  }
+  const placeholder = document.createElement("span");
+  placeholder.className = "bld-hero-placeholder";
+  placeholder.textContent = "Thumbnail";
+  const photo = document.createElement("img");
+  photo.alt = "";
+  photo.hidden = true;
+  const upload = document.createElement("button");
+  upload.type = "button";
+  upload.className = "bld-hero-upload";
+  upload.onclick = (e) => { e.stopPropagation(); $("bld-cover-file").click(); };
+  img.append(placeholder, photo, upload);
   const tag = document.createElement("span");
   tag.className = "bld-hero-tag";
-  tag.textContent = "template banner";
+  tag.textContent = "Click title or image to edit";
   el.append(t, img, tag);
+  syncHeroThumbnail(img);
   return el;
 }
 
-// Baslik/kapak degisince banner onizlemesi guncellensin.
+function syncHeroThumbnail(box = document.querySelector(".bld-hero-img")) {
+  if (!box) return;
+  const cover = $("bld-cover").value.trim();
+  const photo = box.querySelector("img");
+  const placeholder = box.querySelector(".bld-hero-placeholder");
+  const upload = box.querySelector(".bld-hero-upload");
+  photo.hidden = !cover;
+  if (cover) photo.src = thumbUrl(cover);
+  else photo.removeAttribute("src");
+  placeholder.hidden = Boolean(cover);
+  upload.textContent = cover ? "Change thumbnail" : "Add thumbnail";
+}
+
 $("bld-title").addEventListener("input", () => {
   const el = document.querySelector(".bld-hero-title");
-  if (el) el.textContent = $("bld-title").value || "Page title";
+  if (el && el !== document.activeElement) el.textContent = $("bld-title").value || "Page title";
+});
+$("bld-cover").addEventListener("input", () => {
+  syncHeroThumbnail();
+  markDirty();
 });
 
 function ensurePos(block, i) {
@@ -1172,6 +1209,7 @@ function wireUpload(fileId, pathId, thumbId) {
       $(pathId).value = p;
       $(thumbId).src = "/site/" + p;
       $(thumbId).hidden = false;
+      if (pathId === "bld-cover") $(pathId).dispatchEvent(new Event("input", { bubbles: true }));
       markDirty();
       toast("Image uploaded", "ok");
     } catch (e) { toast(e.message, "err"); }

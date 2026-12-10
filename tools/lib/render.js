@@ -206,7 +206,7 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     // Doldurulmamis bloklar YAYINDA atlanir (editor yer tutuculari canliya cikmasin;
     // baslangic sablonu bos bloklarla acilir). Editor canvas'i etkilenmez.
     const filled = blocks.filter((b) => !isEmptyBlock(b));
-    if (!filled.length) throw new Error(`${slug}: all blocks are empty — fill in the content`);
+    if (!filled.length && type.key !== "solutions") throw new Error(`${slug}: all blocks are empty — fill in the content`);
     // Solutions SERBEST TUVAL ile render edilir (bloklar surüklendikleri yerde),
     // digerleri alt alta akis duzeninde.
     contentHtml = `<style>${pageCss()}</style>`
