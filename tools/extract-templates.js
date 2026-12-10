@@ -71,11 +71,6 @@ font-weight:800;margin:0;letter-spacing:-.02em;color:#fff}
 .xrm-sol-hero-img:empty{display:none}
 .xrm-sol-hero-img img{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 18px 44px rgba(0,0,0,.28)}
 .xrm-sol-body{max-width:860px;margin:0 auto;padding:52px 24px 76px;font-size:18px;line-height:1.8;color:#33424c}
-/* Serbest tuval (panelde bloklari istedigin yere koydugun duzen) 1200px'e
-   gore tasarlanir. Govde 860px'te kalirsa her sey %68'e sikisir: yazi dar
-   bir seride iner, saginda kocaman bos alan kalir (bkz. DEBUG-PICS). Tuval
-   varsa govde tasarim genisligine acilir -> panelde ne gorduysen o. */
-.xrm-sol-body:has(.xb-canvas){max-width:1248px;padding-top:44px}
 .xrm-sol-body p{margin:0 0 20px;font-size:18px;line-height:1.8;color:#33424c}
 .xrm-sol-body h2{font-size:28px;line-height:1.25;font-weight:700;color:#004165;margin:36px 0 14px;letter-spacing:-.01em}
 .xrm-sol-body h3{font-size:21px;font-weight:700;color:#004165;margin:28px 0 12px}

@@ -539,142 +539,88 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
    ORTA FARE TUSU ile gezinilir. */
 /* Tuval: ince kareler (20px) + her 100px'te kalin cizgi -> ne kadar yer
    kullandigin ve bloklarin nereye hizalandigi bir bakista gorulur. */
-.bld-canvas.bld-free {
-  position: relative;
-  width: 1200px;
-  max-width: none;
-  /* Matematik defteri (ruitjespapier) gorunumu: ince mavi kareler + her
-     100px'te koyu cizgi -> tuvalin icinde oldugun ve blogun nereye hizalandigi
-     bir bakista belli olur. */
-  background-color: #fbfdff;
-  background-image:
-    linear-gradient(#cfe0ee 1px, transparent 1px),
-    linear-gradient(90deg, #cfe0ee 1px, transparent 1px),
-    linear-gradient(#9dbfd8 1px, transparent 1px),
-    linear-gradient(90deg, #9dbfd8 1px, transparent 1px);
-  background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
-  border: 1px solid #cfd9e1;
-  box-shadow: 0 2px 14px rgba(0, 0, 0, .07);
-}
-/* Surükleme sirasinda birakilacak alan belli olsun */
-.bld-canvas.bld-free.bld-over { outline: 2px dashed var(--deep); outline-offset: -4px; }
-/* Bloklarin sinirlari HER ZAMAN gorunur: tuvalde ne oldugu bir bakista belli */
-.bld-canvas.bld-free .bld-free-item { border: 1px solid #c3d2dd; border-radius: 4px; }
-.bld-canvas.bld-free .bld-free-item:hover { border-color: #9fcfe8; }
-.bld-canvas.bld-free .bld-free-item {
-  position: absolute;
-  margin: 0;
-  cursor: grab;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, .06);
-}
-.bld-canvas.bld-free .bld-free-item.sel { box-shadow: 0 0 0 2px var(--deep), 0 6px 18px rgba(0, 0, 0, .12); }
-.bld-canvas.bld-free .bld-free-item.bld-dragging { cursor: grabbing; opacity: .9; z-index: 50; }
-.bld-canvas-wrap.bld-panning { cursor: grabbing; user-select: none; }
-/* Serbest tuvalde bos alan "tutulabilir" gorunur: sol tikla surükle = kaydir,
-   tekerlek = yakinlastir/uzaklastir, cift tiklama = %100. */
-.bld-canvas-wrap:has(.bld-canvas.bld-free) { cursor: grab; }
-.bld-canvas-wrap { position: relative; }
-.bld-zoom-badge {
-  position: sticky; float: right; top: 8px; right: 8px; z-index: 20;
-  padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
-  background: rgba(0, 65, 101, .88); color: #fff; pointer-events: none;
-  opacity: 0; transition: opacity .25s;
-}
-.bld-zoom-badge.show { opacity: 1; }
-.bld-canvas.bld-free .bld-drop-hint { position: absolute; left: 40px; top: 40px; }
-.bld-canvas.bld-free .bld-grip {
-  position: absolute; top: -1px; left: -1px; right: -1px; height: 18px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 11px; letter-spacing: 3px; color: #7d94a3;
-  background: #f2f6f9; border-bottom: 1px solid #e1e8ed;
-  cursor: grab; user-select: none;
-}
-.bld-canvas.bld-free .bld-free-item { padding-top: 22px; }
-.bld-canvas.bld-free .bld-free-item.bld-dragging .bld-grip { cursor: grabbing; }
-
 /* Yayinlanan solution sayfasinin mavi HERO banner'i -- tuvalde SOLUK onizleme.
    Blok degildir: tiklanmaz, surüklenmez; sadece sayfanin nasil basladigini
    gosterir (sablondan gelir). */
-.bld-canvas.bld-free .bld-hero-prev {
-  position: absolute; top: 0; left: 0; right: 0;
+.bld-canvas .bld-hero-prev {
+  position: relative; margin: 0 0 18px; border-radius: 8px;
   padding: 34px 44px; box-sizing: border-box;
   background: linear-gradient(135deg, #013453 0%, #004165 55%, #0068A3 100%);
   color: #fff; opacity: .65; pointer-events: auto;
   display: flex; align-items: center; gap: 28px;
   border-bottom: 2px dashed rgba(255, 255, 255, .5);
 }
-.bld-canvas.bld-free .bld-hero-kicker {
+.bld-canvas .bld-hero-kicker {
   display: block; font-size: 11px; letter-spacing: .14em; font-weight: 700;
   color: #9fd6f0; margin-bottom: 10px;
 }
-.bld-canvas.bld-free .bld-hero-title {
+.bld-canvas .bld-hero-title {
   font-size: 34px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em;
   margin-bottom: 10px; cursor: text; user-select: text; border-radius: 4px;
 }
-.bld-canvas.bld-free .bld-hero-title:focus { outline: 2px solid rgba(255,255,255,.75); outline-offset: 4px; }
-.bld-canvas.bld-free .bld-hero-teaser { font-size: 15px; line-height: 1.5; color: #dceaf4; max-width: 620px; }
-.bld-canvas.bld-free .bld-hero-tag {
+.bld-canvas .bld-hero-title:focus { outline: 2px solid rgba(255,255,255,.75); outline-offset: 4px; }
+.bld-canvas .bld-hero-teaser { font-size: 15px; line-height: 1.5; color: #dceaf4; max-width: 620px; }
+.bld-canvas .bld-hero-tag {
   position: absolute; top: 8px; right: 12px; font-size: 10px; letter-spacing: .08em;
   text-transform: uppercase; background: rgba(255, 255, 255, .22); color: #fff;
   padding: 2px 8px; border-radius: 10px;
 }
 
 /* Banner onizlemesi: solda baslik, saginda kapak (sablonla ayni duzen). */
-.bld-canvas.bld-free .bld-hero-img {
+.bld-canvas .bld-hero-img {
   position: relative; flex: 0 0 300px; height: 150px; border-radius: 10px; overflow: hidden;
   background: rgba(255, 255, 255, .14); display: flex; align-items: center;
   justify-content: center; font-size: 12px; letter-spacing: .08em; color: #cfe6f4;
 }
-.bld-canvas.bld-free .bld-hero-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.bld-canvas.bld-free .bld-hero-upload {
+.bld-canvas .bld-hero-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bld-canvas .bld-hero-upload {
   position: absolute; right: 8px; bottom: 8px; z-index: 1; cursor: pointer;
   border: 0; border-radius: 5px; padding: 6px 9px; color: #fff;
   background: rgba(0, 32, 50, .85); font: inherit; font-size: 11px; letter-spacing: 0;
 }
-.bld-canvas.bld-free .bld-hero-upload:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.bld-canvas.bld-free .bld-hero-title { flex: 1 1 auto; }
-.bld-canvas.bld-free .bld-hero-prev[data-layout="showcase"] {
+.bld-canvas .bld-hero-upload:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.bld-canvas .bld-hero-title { flex: 1 1 auto; }
+.bld-canvas .bld-hero-prev[data-layout="showcase"] {
   background: radial-gradient(ellipse at 80% 25%, #146b65, #072c36 62%, #061c28);
   gap: 36px;
   opacity: 1;
 }
-.bld-canvas.bld-free .bld-hero-prev[data-layout="showcase"] .bld-hero-img {
+.bld-canvas .bld-hero-prev[data-layout="showcase"] .bld-hero-img {
   flex: 0 0 190px;
   border-radius: 56% 44% 56% 44% / 70% 45% 55% 30%;
 }
-.bld-canvas.bld-free .bld-hero-prev[data-layout="showcase"] [data-photo="secondary"] {
+.bld-canvas .bld-hero-prev[data-layout="showcase"] [data-photo="secondary"] {
   flex-basis: 125px;
   height: 119px;
   border: 3px solid #86e1ca;
   transform: translateY(15px);
 }
-.bld-canvas.bld-free .bld-hero-prev[data-layout="showcase"] .bld-hero-upload {
+.bld-canvas .bld-hero-prev[data-layout="showcase"] .bld-hero-upload {
   inset: auto 0 12px;
   margin: auto;
   width: max-content;
 }
-.bld-canvas.bld-free .bld-hero-prev[data-layout="demo"] {
+.bld-canvas .bld-hero-prev[data-layout="demo"] {
   isolation: isolate;
   overflow: hidden;
   background: #242135;
   text-align: center;
   opacity: 1;
 }
-.bld-canvas.bld-free .bld-hero-prev[data-layout="demo"] .bld-hero-title {
+.bld-canvas .bld-hero-prev[data-layout="demo"] .bld-hero-title {
   font-size: 50px;
   z-index: 2;
 }
-.bld-canvas.bld-free .bld-hero-prev[data-layout="demo"] .bld-hero-img {
+.bld-canvas .bld-hero-prev[data-layout="demo"] .bld-hero-img {
   position: absolute;
   inset: 0;
   height: auto;
   border-radius: 0;
 }
-.bld-canvas.bld-free .bld-hero-prev[data-layout="demo"] .bld-hero-img::after {
+.bld-canvas .bld-hero-prev[data-layout="demo"] .bld-hero-img::after {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(145deg, #100f20a0, #1d0c31df);
 }
-.bld-canvas.bld-free .bld-hero-prev[data-layout="demo"] .bld-hero-placeholder { display: none; }
+.bld-canvas .bld-hero-prev[data-layout="demo"] .bld-hero-placeholder { display: none; }

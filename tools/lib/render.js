@@ -4,7 +4,7 @@
 import { escapeHtml, renderMarkdown, toPlainText } from "./sanitize.js";
 import { assertSafeSlug } from "./slug.js";
 import { getType, underType } from "./content-types.js";
-import { renderBlocks, pageCss, firstImageSrc, firstVideoThumb, videoThumb, firstText, takeTitleHeading, teaserBlockText, isEmptyBlock, HERO_H } from "./blocks.js";
+import { renderBlocks, pageCss, firstImageSrc, firstVideoThumb, videoThumb, firstText, takeTitleHeading, teaserBlockText, isEmptyBlock } from "./blocks.js";
 import { firstSentences } from "./richtext.js";
 import { solutionHeroCss, solutionImage, solutionLayout } from "./solution-hero.js";
 
@@ -211,7 +211,7 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     // Solutions SERBEST TUVAL ile render edilir (bloklar surüklendikleri yerde),
     // digerleri alt alta akis duzeninde.
     contentHtml = `<style>${pageCss()}</style>`
-      + renderBlocks(filled, { free: type.key === "solutions", offsetY: HERO_H });
+      + renderBlocks(filled);
   } else {
     contentHtml = renderMarkdown(body);
     if (!contentHtml.trim()) throw new Error(`${slug}: body is empty`);

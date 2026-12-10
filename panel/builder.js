@@ -315,14 +315,13 @@ function renderPalette(filter = "") {
 }
 
 // ---------- tuval ----------
-// --- SERBEST TUVAL (yalniz Solutions) -------------------------------------
+// --- SOLUTIONS: banner + 3 sablon ------------------------------------
 // Solutions sayfalari blog gibi alt alta DEGIL; bloklar tuvalde surüklenip
 // birakildiklari yerde durur (n8n tarzi). Konum props.pos = {x,y,w,h} olarak
 // 1200px'lik tasarim genisligine gore px cinsinden saklanir; yayinlanan sayfa
 // bunu yuzdeye cevirir, dar ekranda alt alta duser. Ogeler AYNI (yeni blok
 // tipi eklenmedi), yalnizca yerlesim serbest.
-const DESIGN_W = 1200;
-const isFree = () => $("bld-cat").value === "solutions";
+const isSolution = () => $("bld-cat").value === "solutions";
 
 // Yayinlanan solution sayfasinin EN USTUNDEKI mavi banner'i (hero) tuvalde de
 // soluk olarak gosterilir: yazar sayfanin nasil basladigini gorur. Bu bir BLOK
@@ -427,104 +426,19 @@ for (const id of ["bld-cover", "bld-hero-image", "bld-hero-secondary"]) {
   });
 }
 
-function ensurePos(block, i) {
-  if (block.props.pos) return block.props.pos;
-  // Ilk acilista akis duzenindeki siraya gore makul bir baslangic konumu.
-  block.props.pos = { x: 40, y: HERO_H + 40 + i * 180, w: Math.round(DESIGN_W * 0.55), h: 140 };
-  return block.props.pos;
-}
-
-// Serbest tuvalde paletten surükleyip birakma: blok tam birakilan yere eklenir.
-function addBlockAtPos(type, x, y) {
-  pushHistory();
-  const block = { id: uid(), type, props: defaultProps(type) };
-  block.props.pos = { x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)),
-    w: Math.round(DESIGN_W * 0.45), h: 140 };
-  page.blocks.push(block);
-  selId = block.id;
-  afterChange();
-}
-
-// Var olan blogu birakilan yere tasi (tuval icinde surükleyip birakma).
-function moveBlockToPos(id, x, y) {
-  const loc = locate(id);
-  if (!loc) return;
-  pushHistory();
-  const pos = ensurePos(loc.block, 0);
-  pos.x = Math.max(0, Math.round(x));
-  pos.y = Math.max(0, Math.round(y));
-  afterChange();
-}
-
-function canvasNeededHeight() {
-  let max = 600;
-  for (const b of page.blocks) {
-    const p = b.props && b.props.pos;
-    if (p) max = Math.max(max, (p.y || 0) + (p.h || 140));
-  }
-  return max + 260;                      // altta surükleme icin bos alan
-}
-
 function renderCanvas() {
   const c = $("bld-canvas");
   c.textContent = "";
-  c.classList.toggle("bld-free", isFree());
-  // Olcek yalniz serbest tuvalde gecerli: blog/proje duzenine donunce %100.
-  if (!isFree()) { canvasZoom = 1; c.style.zoom = ""; }
-  else if (canvasZoom !== 1) c.style.zoom = String(canvasZoom);
   $("bld-hero-secondary-box").hidden = solutionLayout(page.solutionLayout) !== "showcase";
+  // Solutions'ta sayfanin USTUNDEKI mavi banner onizleme olarak durur (baslik
+  // ve kapak fotograflari oradan duzenlenir). Bloklar BLOG GIBI alt alta dizilir.
+  if (isSolution()) c.append(heroPreview());
   if (!page.blocks.length) {
     const e = document.createElement("div");
     e.className = "bld-drop-hint";
-    e.textContent = isFree()
-      ? "Add elements from the left, then drag them anywhere on the canvas."
-      : "Add elements by clicking or dragging them from the left.";
+    e.textContent = "Add elements by clicking or dragging them from the left.";
     c.append(e);
   }
-  if (isFree()) {
-    c.style.height = canvasNeededHeight() + "px";
-    c.append(heroPreview());                 // sablonun mavi banner'i (onizleme)
-    // Paletten (veya tuval icinden) surüklenen blok BIRAKILAN YERE konur.
-    c.ondragover = (e) => { e.preventDefault(); c.classList.add("bld-over"); };
-    c.ondragleave = () => c.classList.remove("bld-over");
-    c.ondrop = (e) => {
-      e.preventDefault();
-      c.classList.remove("bld-over");
-      const data = e.dataTransfer.getData("text/xb");
-      if (!data) return;
-      const r = c.getBoundingClientRect();
-      const z = zoomOf();
-      const x = (e.clientX - r.left) / z - 60;
-      const y = Math.max(HERO_H + 12, (e.clientY - r.top) / z - 12);   // banner altina
-      if (data.startsWith("new:")) addBlockAtPos(data.slice(4), x, y);
-      else if (data.startsWith("move:")) moveBlockToPos(data.slice(5), x, y);
-    };
-    page.blocks.forEach((block, i) => {
-      const pos = ensurePos(block, i);
-      const w = blockShell(block, page.blocks);
-      w.classList.add("bld-free-item");
-      // Tutma cubugu: surükleme BURADAN yapilir ki metin duzenlemeyle carpismasin.
-      const grip = document.createElement("div");
-      grip.className = "bld-grip";
-      grip.title = "Drag to move";
-      grip.textContent = "⠿";
-      grip.addEventListener("mousedown", (e) => { e.stopPropagation(); startFreeDrag(e, block, w); });
-      w.prepend(grip);
-      w.style.left = pos.x + "px";
-      w.style.top = pos.y + "px";
-      w.style.width = (pos.w || 600) + "px";
-      w.draggable = false;                 // HTML5 dnd yerine fare ile surükleme
-      c.append(w);
-    });
-    requestAnimationFrame(() => {          // gercek yuksekligi kaydet
-      for (const el of c.querySelectorAll(".bld-free-item")) {
-        const b = page.blocks.find((x) => x.id === el.dataset.id);
-        if (b && b.props.pos) b.props.pos.h = el.offsetHeight;
-      }
-    });
-    return;
-  }
-  c.style.height = "";
   renderInto(page.blocks, c);
 }
 
@@ -568,129 +482,6 @@ function handleDrop(e, arr, index) {
 }
 
 
-// Serbest tuvalde blogu FARE ile surükle. Metin duzenleme, buton, link ve
-// tutamaklar etkilenmesin diye onlarin uzerinden baslamaz.
-function startFreeDrag(e, block, el) {
-  if (e.button !== 0) return;
-  if (e.target.closest(".bld-editable,input,textarea,button,a,select,.bld-handle")) return;
-  const pos = ensurePos(block, 0);
-  const sx = e.clientX, sy = e.clientY, ox = pos.x, oy = pos.y;
-  let moved = false;
-  const canvas = $("bld-canvas");
-  const move = (ev) => {
-    // Ekran pikselini tuval pikseline cevir: zoom %150'ken blok iki kat kaymasin.
-    const z = zoomOf();
-    const dx = (ev.clientX - sx) / z, dy = (ev.clientY - sy) / z;
-    if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;    // tiklama ile karismasin
-    if (!moved) { moved = true; pushHistory(); el.classList.add("bld-dragging"); }
-    pos.x = Math.max(0, Math.min(DESIGN_W - 40, Math.round(ox + dx)));
-    pos.y = Math.max(0, Math.round(oy + dy));
-    el.style.left = pos.x + "px";
-    el.style.top = pos.y + "px";
-  };
-  const up = () => {
-    document.removeEventListener("mousemove", move);
-    document.removeEventListener("mouseup", up);
-    el.classList.remove("bld-dragging");
-    if (!moved) return;
-    pos.h = el.offsetHeight;
-    pos.w = el.offsetWidth;
-    canvas.style.height = canvasNeededHeight() + "px";
-    markDirty();
-  };
-  document.addEventListener("mousemove", move);
-  document.addEventListener("mouseup", up);
-}
-
-// Tuvalde gezinme (n8n gibi): FARE TEKERI yakinlastirir/uzaklastirir, BOS
-// ALANA SOL TIKLAYIP surükleyince tuval kayar (orta tus de calisir), cift
-// tiklama %100'e doner.
-//
-// Olcek icin CSS `zoom` kullanilir (transform degil): yerlesim kutulari da
-// buyudugu icin kaydirma alani kendiliginden dogru olur. Fare DELTALARI ekran
-// pikselidir; tuval koordinatina cevirmek icin zoomOf()'a bolunur.
-const ZOOM_MIN = 0.35, ZOOM_MAX = 2.5;
-let canvasZoom = 1;
-const zoomOf = () => (isFree() ? canvasZoom : 1);
-
-function setZoom(next, cx, cy) {
-  const wrap = document.querySelector(".bld-canvas-wrap");
-  const canvas = $("bld-canvas");
-  if (!wrap || !canvas) return;
-  const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
-  if (Math.abs(z - canvasZoom) < 0.0001) return;
-  // Imlecin altindaki nokta YERINDE kalsin: once tuval koordinatini al,
-  // olcegi uygula, sonra ayni nokta imlecin altina gelecek sekilde kaydir.
-  const before = canvas.getBoundingClientRect();
-  const px = (cx - before.left) / canvasZoom;
-  const py = (cy - before.top) / canvasZoom;
-  canvasZoom = z;
-  canvas.style.zoom = String(z);
-  const after = canvas.getBoundingClientRect();
-  wrap.scrollLeft += after.left + px * z - cx;
-  wrap.scrollTop += after.top + py * z - cy;
-  showZoom();
-}
-
-// Kucuk yuzde rozeti: olcegin ne oldugu gorunsun, sonra kendiliginden sonsun.
-function showZoom() {
-  const wrap = document.querySelector(".bld-canvas-wrap");
-  if (!wrap) return;
-  let b = wrap.querySelector(".bld-zoom-badge");
-  if (!b) {
-    b = document.createElement("div");
-    b.className = "bld-zoom-badge";
-    wrap.append(b);
-  }
-  b.textContent = Math.round(canvasZoom * 100) + "%";
-  b.classList.add("show");
-  clearTimeout(showZoom.t);
-  showZoom.t = setTimeout(() => b.classList.remove("show"), 1100);
-}
-
-(function panCanvas() {
-  const wrap = document.querySelector(".bld-canvas-wrap");
-  if (!wrap) return;
-  // Blok, banner, metin ve dugmelerin uzerinden kaydirma BASLAMAZ.
-  const onContent = (t) => t.closest(
-    ".bld-free-item,.bld-hero-prev,button,a,input,textarea,select,[contenteditable]");
-
-  let panning = false, sx = 0, sy = 0, sl = 0, st = 0, moved = false;
-  wrap.addEventListener("mousedown", (e) => {
-    const leftOnEmpty = e.button === 0 && isFree() && !onContent(e.target);
-    if (e.button !== 1 && !leftOnEmpty) return;
-    panning = true; moved = false;
-    sx = e.clientX; sy = e.clientY;
-    sl = wrap.scrollLeft; st = wrap.scrollTop;
-    wrap.classList.add("bld-panning");
-    e.preventDefault();
-  });
-  document.addEventListener("mousemove", (e) => {
-    if (!panning) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (!moved && Math.abs(dx) + Math.abs(dy) < 3) return;   // tiklama ile karismasin
-    moved = true;
-    wrap.scrollLeft = sl - dx;
-    wrap.scrollTop = st - dy;
-  });
-  document.addEventListener("mouseup", () => {
-    if (!panning) return;
-    panning = false; wrap.classList.remove("bld-panning");
-  });
-
-  // Tekerlek = zoom. Serbest tuval disinda sayfa normal kayar.
-  wrap.addEventListener("wheel", (e) => {
-    if (!isFree()) return;
-    e.preventDefault();
-    setZoom(canvasZoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX, e.clientY);
-  }, { passive: false });
-
-  wrap.addEventListener("dblclick", (e) => {
-    if (!isFree() || onContent(e.target)) return;
-    setZoom(1, e.clientX, e.clientY);
-  });
-})();
-
 function blockShell(block, arr) {
   const w = document.createElement("div");
   w.className = "bld-block" + (block.id === selId ? " sel" : "")
@@ -701,12 +492,6 @@ function blockShell(block, arr) {
   // belirlenmis boyutlar sarmalayiciya da uygulanir (tutamaclar kenarda kalsin)
   if (block.props.style && block.props.style.width) w.style.width = block.props.style.width + "px";
   if (block.props.style && block.props.style.height) w.style.height = block.props.style.height + "px";
-
-  if (isFree()) {
-    w.addEventListener("mousedown", (e) => {
-      if (e.target === w) startFreeDrag(e, block, w);   // blogun bos kenari
-    });
-  }
 
   const inner = document.createElement("div");
   inner.className = "bld-block-inner";
@@ -855,19 +640,18 @@ function addResizeHandles(w, inner, block) {
     h.onmousedown = (e) => {
       e.preventDefault(); e.stopPropagation();
       const rect = w.getBoundingClientRect();
-      const z = zoomOf();                       // olcekli tuvalde dogru boyut
-      const sx = e.clientX, sy = e.clientY, sw = rect.width / z, sh = rect.height / z;
+      const sx = e.clientX, sy = e.clientY, sw = rect.width, sh = rect.height;
       const maxW = ($("bld-canvas").clientWidth || 1000) - 8;
       let pushed = false;
       const move = (ev) => {
         if (!pushed) { pushHistory(); pushed = true; }
         if (dir.includes("e")) {
-          const nw = Math.max(40, Math.min(maxW, Math.round(sw + (ev.clientX - sx) / z)));
+          const nw = Math.max(40, Math.min(maxW, Math.round(sw + (ev.clientX - sx))));
           block.props.style.width = nw;
           w.style.width = nw + "px";
         }
         if (dir.includes("s")) {
-          const nh = Math.max(24, Math.round(sh + (ev.clientY - sy) / z));
+          const nh = Math.max(24, Math.round(sh + (ev.clientY - sy)));
           block.props.style.height = nh;
           w.style.height = nh + "px";
         }
@@ -1222,7 +1006,7 @@ function syncCatMode() {
   const proj = isProject();
   $("bld-sections-box").hidden = proj;
   $("bld-logo-box").hidden = proj;
-  $("bld-solution-templates").hidden = !isFree();
+  $("bld-solution-templates").hidden = !isSolution();
 }
 $("bld-cat").addEventListener("change", () => {
   syncCatMode();
@@ -1256,7 +1040,7 @@ function collectPost(draft) {
   const slug = postSlug();
   if (!title) throw new Error("Title is empty — type in the title field or add a Heading block");
   if (!isSafeSlug(slug)) throw new Error("Invalid slug (a-z, 0-9, hyphens)");
-  if (!page.blocks.length && !isFree()) throw new Error("Content is empty — add at least one block");
+  if (!page.blocks.length && !isSolution()) throw new Error("Content is empty — add at least one block");
   // Proje: kategori/logo kullanilmaz (proje sadece Projects sayfasinda cikar).
   const proj = isProject();
   const sections = proj ? []
@@ -1273,7 +1057,7 @@ function collectPost(draft) {
     description: $("bld-desc").value.trim(),
     date: $("bld-date").value,
     cover, sections: sections.join(", "), logo,
-    ...(isFree() && solutionHeroData()),
+    ...(isSolution() && solutionHeroData()),
     editor: "blocks",
     body: JSON.stringify(page.blocks),
     originalSlug: openedSlug,          // mevcut postu duzenliyorsak eski slug (yoksa null)
@@ -1610,35 +1394,22 @@ $("btn-arch-new").onclick = () => window.XPanel.showBuilder();
 const NEW_POST_TEMPLATE = ["title", "teaser", "text", "youtube", "text"];
 // Solution sayfasinda baslik ve gorsel BANNER'dan gelir (Title alani + Thumbnail),
 // govde bu nedenle ara baslik + ozet + metin ile baslar.
+// Uc sablon = blok SIRASI (konum yok; bloklar alt alta dizilir).
 const SOLUTION_TEMPLATES = {
-  standard: [["heading"], ["teaser"], ["text"]],
-  showcase: [
-    ["heading", { x: 40, y: HERO_H + 35, w: 1120, h: 55 }],
-    ["teaser", { x: 40, y: HERO_H + 110, w: 1120, h: 90 }],
-    ["image", { x: 40, y: HERO_H + 230, w: 530, h: 330 }],
-    ["text", { x: 610, y: HERO_H + 230, w: 550, h: 330 }],
-    ["gallery", { x: 40, y: HERO_H + 650, w: 1120, h: 230 }],
-  ],
-  demo: [
-    ["heading", { x: 40, y: HERO_H + 35, w: 1120, h: 55 }],
-    ["teaser", { x: 40, y: HERO_H + 110, w: 1120, h: 90 }],
-    ["youtube", { x: 160, y: HERO_H + 230, w: 880, h: 500 }],
-    ["quote", { x: 160, y: HERO_H + 755, w: 880, h: 130 }],
-    ["text", { x: 160, y: HERO_H + 915, w: 880, h: 150 }],
-  ],
+  standard: ["heading", "teaser", "text"],
+  showcase: ["heading", "teaser", "image", "text", "gallery"],
+  demo: ["heading", "teaser", "youtube", "quote", "text"],
 };
 
 function solutionTemplateBlocks(name) {
-  return SOLUTION_TEMPLATES[name].map(([type, pos]) => ({
-    id: uid(),
-    type,
-    props: { ...defaultProps(type), ...(pos && { pos: { ...pos } }) },
+  return SOLUTION_TEMPLATES[name].map((type) => ({
+    id: uid(), type, props: defaultProps(type),
   }));
 }
 
 $("bld-apply-solution-template").addEventListener("click", () => {
-  if (!isFree()) return;
-  if (page.blocks.length && !window.confirm("Replace the canvas blocks with this template? You can undo this change.")) return;
+  if (!isSolution()) return;
+  if (page.blocks.length && !window.confirm("Replace the blocks with this template? You can undo this change.")) return;
   commitEdit();
   pushHistory();
   page.solutionLayout = solutionLayout($("bld-solution-template").value);
@@ -1651,7 +1422,7 @@ $("bld-apply-solution-template").addEventListener("click", () => {
 
 $("bld-apply-solution-banner").addEventListener("click", () => {
   const layout = solutionLayout($("bld-solution-template").value);
-  if (!isFree() || layout === solutionLayout(page.solutionLayout)) return;
+  if (!isSolution() || layout === solutionLayout(page.solutionLayout)) return;
   commitEdit();
   pushHistory();
   page.solutionLayout = layout;
@@ -1662,7 +1433,7 @@ $("bld-apply-solution-banner").addEventListener("click", () => {
 function templateBlocks() {
   // Bloklar elle palettten eklenmis gibi gelir: icinde ornek metin DOLU olur
   // (defaultProps). Bos kalan bloklar (orn. link girilmemis video) yayinda atlanir.
-  return isFree() ? solutionTemplateBlocks("standard")
+  return isSolution() ? solutionTemplateBlocks("standard")
     : NEW_POST_TEMPLATE.map((type) => ({ id: uid(), type, props: defaultProps(type) }));
 }
 

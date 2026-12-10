@@ -32,10 +32,10 @@
     },
     {
       "@type": "WebPage",
-      "@id": "https://www.xr-masters.com/solution/mygeoverse-eng/",
-      "url": "https://www.xr-masters.com/solution/mygeoverse-eng/",
-      "name": "MyGeoVerse Advertising Platform • VR Masters, LLC (DBA: XR Masters)",
-      "description": "You can create new advertising spaces with ‘Augmented Reality-Based Metaverse’ and increase foot traffic with location-based games in your venue without the…",
+      "@id": "https://www.xr-masters.com/solution/mygeoverse/",
+      "url": "https://www.xr-masters.com/solution/mygeoverse/",
+      "name": "MyGeoVerse Reklam Platformu • VR Masters, LLC (DBA: XR Masters)",
+      "description": "Mekanınızda herhangi bir ön yatırım yapmanıza gerek olmadan ‘Artırılmış Gerçeklik Tabanlı Metaverse’ ile yeni reklam alanları yaratabilir ve lokasyon bazlı…",
       "inLanguage": "en",
       "isPartOf": {
         "@id": "https://www.xr-masters.com/#/schema/WebSite"
@@ -53,16 +53,16 @@
           {
             "@type": "ListItem",
             "position": 2,
-            "name": "MyGeoVerse Advertising Platform"
+            "name": "MyGeoVerse Reklam Platformu"
           }
         ]
       },
       "potentialAction": {
         "@type": "ReadAction",
-        "target": "https://www.xr-masters.com/solution/mygeoverse-eng/"
+        "target": "https://www.xr-masters.com/solution/mygeoverse/"
       },
-      "datePublished": "2023-05-17T11:23:44+00:00",
-      "dateModified": "2023-05-26T05:35:56+00:00"
+      "datePublished": "2023-05-06T06:42:30+00:00",
+      "dateModified": "2023-05-26T05:36:33+00:00"
     }
   ]
 }

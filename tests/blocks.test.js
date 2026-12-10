@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   esc, safeUrl, inline, videoEmbed, styleString, renderBlock, renderBlocks,
-  defaultProps, TYPES, firstImageSrc, canvasHeight, pageCss,
+  defaultProps, TYPES, firstImageSrc, pageCss,
 } from "../tools/lib/blocks.js";
 
 test("firstImageSrc: ilk image blogunun src'si (bassiz, kapak bicimi)", () => {
@@ -239,33 +239,22 @@ test("defaultProps: her tip icin style + alan varsayilanlari", () => {
   }
 });
 
-// --- SERBEST TUVAL (solutions): bloklar surüklendikleri yerde durur ---
-test("renderBlocks free: konumlar yuzdeye cevrilir, tuval yuksekligi hesaplanir", () => {
+// Serbest tuval (bucket) KALDIRILDI: solutions da blog gibi alt alta dizilir.
+// Eski kayitlarda props.pos durabilir; render onu YOK SAYMALI, veri silinmez.
+test("renderBlocks: her kategoride alt alta duzen (konum verisi yok sayilir)", () => {
   const blocks = [
     { type: "title", props: { html: "Baslik", pos: { x: 60, y: 40, w: 600, h: 80 } } },
     { type: "text", props: { html: "Metin", pos: { x: 700, y: 160, w: 420, h: 200 } } },
   ];
-  const html = renderBlocks(blocks, { free: true });
-  // 1200px tasarim genisligi -> yuzde (sayfa genisledikce duzen orantili kalir)
-  assert.match(html, /left:5\.000%;top:40px;width:50\.000%/);
-  assert.match(html, /left:58\.333%;top:160px;width:35\.000%/);
-  assert.equal(canvasHeight(blocks), 400, "en alttaki blok + bosluk");
-  assert.match(html, /class="xb-page xb-canvas" style="height:400px"/);
-});
-
-test("renderBlocks free: konumu olmayan blok akis duzeninde kalir", () => {
-  const html = renderBlocks([{ type: "text", props: { html: "Konumsuz" } }], { free: true });
-  assert.match(html, /class="xb-abs xb-abs-flow"/);
-});
-
-test("renderBlocks: free olmadan eski (alt alta) duzen degismez", () => {
-  const html = renderBlocks([{ type: "text", props: { html: "A", pos: { x: 9, y: 9 } } }]);
-  assert.ok(!html.includes("xb-canvas"), "akis duzeninde tuval yok");
+  const html = renderBlocks(blocks);
+  assert.match(html, /class="xb-page"/);
+  assert.ok(!html.includes("xb-canvas"), "tuval sarmalayicisi yok");
   assert.ok(!html.includes("xb-abs"), "mutlak konum yok");
+  assert.ok(!html.includes("top:40px"), "konum stili basilmamali");
+  assert.ok(html.indexOf("Baslik") < html.indexOf("Metin"), "DOM sirasi korunur");
 });
 
-test("pageCss: dar ekranda tuval alt alta duser (telefon)", () => {
-  const css = pageCss();
-  assert.match(css, /@media\(max-width:860px\)\{[\s\S]*\.xb-canvas\{height:auto!important/);
-  assert.match(css, /\.xb-canvas>\.xb-abs\{position:static!important/);
+test("renderBlocks: ctx.free artik duzeni degistirmez", () => {
+  const blocks = [{ type: "text", props: { html: "A", pos: { x: 9, y: 9 } } }];
+  assert.equal(renderBlocks(blocks, { free: true }), renderBlocks(blocks));
 });

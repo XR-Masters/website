@@ -579,51 +579,13 @@ export function isEmptyBlock(b) {
   }
 }
 
-// SERBEST TUVAL (solutions): bloklar alt alta DEGIL, editorde surüklendikleri
-// yerde durur. Konum editorde 1200px'lik tasarim genisligine gore px olarak
-// saklanir (props.pos = {x,y,w,h}) ve burada YUZDEye cevrilir -> sayfa
-// genisligi degisince duzen orantili kalir, JS gerekmez.
-// Dar ekranda (<=860px) mutlak konum BIRAKILIR: bloklar DOM sirasiyla alt alta
-// dizilir, boylece telefonda okunur kalir.
-export const DESIGN_W = 1200;
-
-// Editordeki tuvalin UST kismini sablonun mavi banner'i (onizleme) kaplar ve
-// bloklar onun ALTINDAN baslar. Yayinlanan sayfada banner ZATEN ayri bir bolum
-// olarak basiliyor; blok Y'leri oldugu gibi aktarilinca icerikten once ~210px
-// BOS BEYAZ alan kaliyordu (bkz. DEBUG-PICS). Yayinda bu kadarini geri aliriz.
-export const HERO_H = 210;
-
-function freeStyle(pos, offsetY = 0) {
-  const x = ((pos.x || 0) / DESIGN_W) * 100;
-  const w = ((pos.w || DESIGN_W / 2) / DESIGN_W) * 100;
-  const y = Math.max(0, Math.round((pos.y || 0) - offsetY));
-  return `left:${x.toFixed(3)}%;top:${y}px;width:${w.toFixed(3)}%`;
-}
-
-export function canvasHeight(blocks, offsetY = 0) {
-  let max = 0;
-  for (const b of (Array.isArray(blocks) ? blocks : [])) {
-    const p = b && b.props && b.props.pos;
-    if (p) max = Math.max(max, (Number(p.y) || 0) + (Number(p.h) || 0));
-  }
-  return max ? Math.max(0, Math.round(max + 40 - offsetY)) : 0;
-}
-
+// Tum kategorilerde AYNI duzen: bloklar DOM sirasiyla alt alta. (Solutions'a
+// ozel "serbest tuval" kaldirildi -- kullanici blog paneliyle ayni duzeni
+// istedi; banner ve uc sablon duruyor. Eski kayitlardaki props.pos artik
+// yok sayilir, veri silinmez.)
 export function renderBlocks(blocks, ctx) {
   const list = Array.isArray(blocks) ? blocks : [];
-  if (ctx && ctx.free) {
-    const off = Number(ctx.offsetY) || 0;
-    const h = canvasHeight(list, off);
-    const items = list.map((b) => {
-      const pos = b && b.props && b.props.pos;
-      const inner = renderBlock(b, ctx);
-      return pos
-        ? `<div class="xb-abs" style="${freeStyle(pos, off)}">${inner}</div>`
-        : `<div class="xb-abs xb-abs-flow">${inner}</div>`;
-    }).join("");
-    return `<div class="xb-page xb-canvas" style="height:${h}px">${items}</div>`;
-  }
-  return `<div class="xb-page">${list.map((b) => renderBlock(b, ctx)).join("")}</div>`;
+  return `<div class="xb-page">${list.map((x) => renderBlock(x, ctx)).join("")}</div>`;
 }
 
 // Hem canvas hem yayinlanan sayfa AYNI gorunmesi icin ortak temel stil.
@@ -667,12 +629,12 @@ h4.xb-heading{font-size:17px;letter-spacing:0;}
 /* SERBEST TUVAL (solutions): bloklar editorde birakildiklari yerde durur.
    Konumlar yuzde oldugu icin genislikle birlikte orantili olcekler.
    860px alti: mutlak konum birakilir -> DOM sirasiyla alt alta (telefon). */
-.xb-canvas{position:relative;width:100%;max-width:1200px;margin:0 auto;}
-.xb-canvas>.xb-abs{position:absolute;margin:0;}
-.xb-canvas>.xb-abs-flow{position:static;margin:0 0 18px;}
+
+
+
 @media(max-width:860px){
-.xb-canvas{height:auto!important;}
-.xb-canvas>.xb-abs{position:static!important;left:auto!important;top:auto!important;
+
+
 width:auto!important;margin:0 0 18px;}
 }
 /* Metin/teaser blogunun ICINE yazilmis (Word'den yapistirilmis) duz h2/h3/h4:
