@@ -1113,6 +1113,7 @@ function syncCatMode() {
   const proj = isProject();
   $("bld-sections-box").hidden = proj;
   $("bld-logo-box").hidden = proj;
+  $("bld-solution-templates").hidden = !isFree();
 }
 $("bld-cat").addEventListener("change", () => {
   syncCatMode();
@@ -1496,12 +1497,47 @@ $("btn-arch-new").onclick = () => window.XPanel.showBuilder();
 const NEW_POST_TEMPLATE = ["title", "teaser", "text", "youtube", "text"];
 // Solution sayfasinda baslik ve gorsel BANNER'dan gelir (Title alani + Thumbnail),
 // govde bu nedenle ara baslik + ozet + metin ile baslar.
-const NEW_SOLUTION_TEMPLATE = ["heading", "teaser", "text"];
+const SOLUTION_TEMPLATES = {
+  standard: [["heading"], ["teaser"], ["text"]],
+  showcase: [
+    ["heading", { x: 40, y: HERO_H + 35, w: 1120, h: 55 }],
+    ["teaser", { x: 40, y: HERO_H + 110, w: 1120, h: 90 }],
+    ["image", { x: 40, y: HERO_H + 230, w: 530, h: 330 }],
+    ["text", { x: 610, y: HERO_H + 230, w: 550, h: 330 }],
+  ],
+  demo: [
+    ["heading", { x: 40, y: HERO_H + 35, w: 1120, h: 55 }],
+    ["teaser", { x: 40, y: HERO_H + 110, w: 1120, h: 90 }],
+    ["youtube", { x: 160, y: HERO_H + 230, w: 880, h: 500 }],
+    ["text", { x: 160, y: HERO_H + 755, w: 880, h: 150 }],
+  ],
+};
+
+function solutionTemplateBlocks(name) {
+  return SOLUTION_TEMPLATES[name].map(([type, pos]) => ({
+    id: uid(),
+    type,
+    props: { ...defaultProps(type), ...(pos && { pos: { ...pos } }) },
+  }));
+}
+
+$("bld-apply-solution-template").addEventListener("click", () => {
+  if (!isFree()) return;
+  if (page.blocks.length && !window.confirm("Replace the canvas blocks with this template? You can undo this change.")) return;
+  commitEdit();
+  pushHistory();
+  page.blocks = solutionTemplateBlocks($("bld-solution-template").value);
+  selId = null;
+  insertAt = null;
+  animId = null;
+  afterChange();
+});
+
 function templateBlocks() {
   // Bloklar elle palettten eklenmis gibi gelir: icinde ornek metin DOLU olur
   // (defaultProps). Bos kalan bloklar (orn. link girilmemis video) yayinda atlanir.
-  const list = isFree() ? NEW_SOLUTION_TEMPLATE : NEW_POST_TEMPLATE;
-  return list.map((type) => ({ id: uid(), type, props: defaultProps(type) }));
+  return isFree() ? solutionTemplateBlocks("standard")
+    : NEW_POST_TEMPLATE.map((type) => ({ id: uid(), type, props: defaultProps(type) }));
 }
 
 window.XBuilder = {
@@ -1511,6 +1547,7 @@ window.XBuilder = {
     await ensurePosts();
     resetEditor();
     clearDoc();
+    $("bld-solution-template").value = "standard";
     if (!slug && category) $("bld-cat").value = category;   // New Project: Projects sabit
     // Yeni post: hazir sablonla acilir. Mevcut postu duzenlerken ASLA sablon koymayiz.
     page = { slug: "", title: "", blocks: slug ? [] : templateBlocks() };
@@ -1550,6 +1587,7 @@ window.XBuilder = {
     await ensurePosts();
     resetEditor();
     clearDoc();
+    $("bld-solution-template").value = "standard";
     let d = null;
     try { d = JSON.parse(localStorage.getItem(ARCH + id)); } catch { /* bozuk */ }
     if (d) { applyDraft(d); currentDraftId = id; }

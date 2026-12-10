@@ -1,0 +1,48 @@
+# Overdracht van ChatGPT · Solutions, Contact Us en About Us
+
+## Waar het werk staat
+
+| Commit | Werk |
+| --- | --- |
+| `166c1d8` | Eerder werk van Claude. Bestaande WordPress-projecten worden in de editor geladen als blokken. |
+| `18de2e5` | Eerder werk van Claude. Solutions-sjabloon met blauwe banner, titel en afbeelding. |
+| `b12afa1` | ChatGPT. Bannerbewerking, zeven bewerkbare Solutions, Contact Us-pagina en bijgewerkte About Us. |
+| `6c046a2` | ChatGPT. Eerste build vanuit een schone checkout gerepareerd en op Railway gepubliceerd. |
+
+Branch `panel/wp-block-post-editor`. Railway heeft `6c046a2` succesvol gedeployed. [GitHub-commit](https://github.com/XR-Masters/website/commit/6c046a252e) · [Railway-site](https://website-production-7799.up.railway.app/)
+
+## Herkomst en codepad
+
+| Onderdeel | Bron en verwerking | Bestanden |
+| --- | --- | --- |
+| Zeven Solutions | De kaarttitels komen uit **OUR SOLUTIONS AT A GLANCE** in de homepage-export. De gebruiker vroeg de zeven kaarten in die volgorde, met lege inhoud. De eerder bekeken WordPress-sitemap bevatte vier oude Solution-URL's. Die sitemap is geen invoer voor de dropdown. | [Homepage-export](../site/index.html) · [Markdown-records](../content/solutions) · [Build en bronselectie](../tools/build.js#L52) |
+| Dropdown | De build leest de kaarttitels uit de schone homepage, voegt gepubliceerde oplossingen uit het panel toe en ontdubbelt op URL. De menuknop verwijst naar het menu op dezelfde pagina. De HTML-injectie draait pas nadat de homepage opnieuw is opgebouwd. | [Build](../tools/build.js#L167) · [Navigatie](../tools/lib/nav.js#L139) |
+| Banner in het panel | Op het bestaande Solutions-canvas koppelt `heroPreview()` de titel aan het bestaande titelveld. De thumbnailknop gebruikt de bestaande upload en werkt de preview bij. Het canvas bewaart blokposities in `props.pos`. De publicatierenderer gebruikt die bij Solutions. | [Editor](../panel/builder.js#L327) · [Upload](../panel/builder.js#L1203) · [Stijlen](../panel/style.css) · [Renderer](../tools/lib/render.js#L166) · [Blokken](../tools/lib/blocks.js) |
+| Contact Us | Het formulier en de contactinhoud komen uit de bestaande live Contact Us-popup op `/#contact-us`. Elementor-widget `015b6c4` van popup `4561` staat in de nieuwe HTML-pagina. De veldnamen voor de backend zijn behouden. De input-ID's zijn aangepast om botsingen met het footerformulier te voorkomen. | [Bestaande contactlink](https://xr-masters.com/#contact-us) · [Contact Us HTML](../site/contact-us/index.html) · [Oude links omzetten](../tools/lib/nav.js#L102) |
+| About Us | De actuele WordPress-pagina is opgehaald en als HTML opgenomen. De lokaal aanwezige `tools/fetch-live-page.mjs` is gebruikt om de export te verversen. Dat hulpscript was lokaal en maakt geen deel uit van de deploy. | [Actuele WordPress-bron](https://www.xr-masters.com/about-us/) · [About Us HTML](../site/about-us/index.html) |
+| Railway-build | `Dockerfile` draait `npm run build`. `tools/generated/home-base.html` is genegeerd door Git en wordt tijdens de eerste build vanuit `site/index.html` aangemaakt. De eerste deploy faalde doordat de menugenerator het bestand te vroeg las. Commit `6c046a2` gebruikt de homepagebron pas na die initialisatie. | [Dockerfile](../Dockerfile) · [Buildvolgorde](../tools/build.js#L165) · [Deployscript](../tools/deploy.mjs) |
+
+De zeven initiële records in menuvolgorde: AI Powered Avatars, MyGeoVerse, AR WAY FINDING, Custom XR Projects, Events, Testbed & Academy Partnerships, AR Live Presentations. De Markdown-bestanden hebben een titel en een lege bloklijst (`[]`). Nieuwe oplossingen uit het panel volgen dezelfde publicatieroute.
+
+## Solutions Templates in de editor
+
+Onder **Post → Thumbnail** staat het veld **Solutions Templates**. **Standard** gebruikt de oorspronkelijke volgorde heading, teaser en tekst. **Showcase** zet afbeelding en tekst naast elkaar. **Demo** plaatst een video onder de samenvatting en tekst onder de video. De presets zijn opgebouwd uit bestaande bloktypen en hun canvasposities. Toepassen vraagt bevestiging wanneer het canvas al blokken heeft. Undo herstelt de vorige blokken. De titel en thumbnail blijven aparte velden.
+
+```mermaid
+flowchart LR
+    A[Homepage-export] --> B[Kaarttitels in tools/build.js]
+    C[Solutions Templates in panel] --> D[Bewerkbare canvasblokken]
+    D --> E[Solution Markdown met blokken en posities]
+    E --> F[Solution-pagina via renderPost]
+    E --> G[Solutions-dropdown via nav.js]
+    B --> G
+    F --> H[Railway]
+    G --> H
+```
+
+## Verificatie en open punten
+
+- De eerste buildfout is gereproduceerd in een tijdelijke kopie gemaakt met `git archive`. De gewijzigde build slaagde daar, genereerde zeven Solution-pagina's en gaf de homepage zeven dropdown-items.
+- Op Railway bevatte de homepage na deploy zeven menu-items. De oude menulink naar `/our-solutions-2-2/` stond er niet meer in. Alle zeven URLs en `/contact-us/` antwoordden met HTTP 200. De live `/admin/builder.js` bevatte de nieuwe titel- en thumbnailbediening.
+- Nog te verifiëren met een ingelogde sessie: bannertitel wijzigen, thumbnail uploaden, een blok verslepen, opslaan en de uiteindelijke Solution-pagina openen. De Contact Us-formulierverzending hangt af van de live Elementor-backend en is nog niet uitgevoerd. De oude app-link op het oorspronkelijke WordPress-domein is niet op dat domein gewijzigd.
+- Bouw bij voorkeur in een schone kopie als je alleen de deploy wilt controleren. De build schrijft HTML, index en sitemap terug en kan in een werkmap ook bestaande niet-gecommitte bestanden meenemen. Deployment vanaf de actuele remote branch voorkomt dat recent gepubliceerde panelinhoud wordt teruggedraaid.
