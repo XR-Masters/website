@@ -1,42 +1,42 @@
 {
   "type": "solutions",
-  "sourceSlug": "mygeoverse",
-  "sourceSha": "fe0e161a96f3",
-  "sourcePostId": "8457",
-  "commonOwnCss": "8457",
-  "poolSize": 1,
-  "totalInDir": 4,
-  "bodyClassRaw": "wp-singular solution-template solution-template-elementor_header_footer single single-solution postid-8457 wp-custom-logo wp-theme-page-builder-framework wp-child-theme-page-builder-framework-child everest-forms-no-js wpbf wpbf-mygeoverse wpbf-sidebar-right elementor-default elementor-template-full-width elementor-kit-7 elementor-page elementor-page-8457",
+  "sourceSlug": "mygeoverse-eng",
+  "sourceSha": "7653399faea1",
+  "sourcePostId": "8612",
+  "commonOwnCss": "8803",
+  "poolSize": 3,
+  "totalInDir": 3,
+  "bodyClassRaw": "wp-singular solution-template solution-template-elementor_header_footer single single-solution postid-8612 wp-custom-logo wp-theme-page-builder-framework wp-child-theme-page-builder-framework-child everest-forms-no-js wpbf wpbf-mygeoverse-eng wpbf-sidebar-right elementor-default elementor-template-full-width elementor-kit-7 elementor-page elementor-page-8612",
   "articleClassRaw": null,
   "wrapperClassRaw": null,
   "regions": [
     {
       "name": "wp-post govdesi",
-      "chars": 49156
+      "chars": 47556
     },
     {
       "name": "title",
-      "chars": 78
+      "chars": 82
     },
     {
       "name": "canonical",
-      "chars": 77
+      "chars": 81
     },
     {
       "name": "description",
-      "chars": 192
+      "chars": 193
     },
     {
       "name": "og:title",
-      "chars": 64
+      "chars": 68
     },
     {
       "name": "og:description",
-      "chars": 242
+      "chars": 232
     },
     {
       "name": "og:url",
-      "chars": 82
+      "chars": 86
     },
     {
       "name": "og:image blok",
@@ -52,23 +52,23 @@
     },
     {
       "name": "twitter:title",
-      "chars": 65
+      "chars": 69
     },
     {
       "name": "twitter:description",
-      "chars": 243
+      "chars": 233
     },
     {
       "name": "json-ld",
-      "chars": 1847
+      "chars": 1868
     },
     {
       "name": "body class",
-      "chars": 370
+      "chars": 374
     },
     {
       "name": "breadcrumb basligi",
-      "chars": 123
+      "chars": 127
     },
     {
       "name": "wp-json linki (silindi)",
@@ -76,16 +76,16 @@
     },
     {
       "name": "elementor post config",
-      "chars": 125
+      "chars": 129
     },
     {
       "name": "page_permalink",
-      "chars": 66
+      "chars": 70
     }
   ],
   "leftover": {
     "postId": 4,
-    "slug": 5,
+    "slug": 0,
     "placeholders": [
       "{{HEAD_TITLE}}",
       "{{CANONICAL}}",
@@ -97,6 +97,7 @@
       "{{JSONLD}}",
       "{{BODY_CLASS}}",
       "{{ENTRY_TITLE}}",
+      "{{HERO_LAYOUT}}",
       "{{HERO_IMAGE}}",
       "{{ENTRY_CONTENT}}",
       "{{POST_ID}}",

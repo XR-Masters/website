@@ -587,30 +587,38 @@ export function isEmptyBlock(b) {
 // dizilir, boylece telefonda okunur kalir.
 export const DESIGN_W = 1200;
 
-function freeStyle(pos) {
+// Editordeki tuvalin UST kismini sablonun mavi banner'i (onizleme) kaplar ve
+// bloklar onun ALTINDAN baslar. Yayinlanan sayfada banner ZATEN ayri bir bolum
+// olarak basiliyor; blok Y'leri oldugu gibi aktarilinca icerikten once ~210px
+// BOS BEYAZ alan kaliyordu (bkz. DEBUG-PICS). Yayinda bu kadarini geri aliriz.
+export const HERO_H = 210;
+
+function freeStyle(pos, offsetY = 0) {
   const x = ((pos.x || 0) / DESIGN_W) * 100;
   const w = ((pos.w || DESIGN_W / 2) / DESIGN_W) * 100;
-  return `left:${x.toFixed(3)}%;top:${Math.round(pos.y || 0)}px;width:${w.toFixed(3)}%`;
+  const y = Math.max(0, Math.round((pos.y || 0) - offsetY));
+  return `left:${x.toFixed(3)}%;top:${y}px;width:${w.toFixed(3)}%`;
 }
 
-export function canvasHeight(blocks) {
+export function canvasHeight(blocks, offsetY = 0) {
   let max = 0;
   for (const b of (Array.isArray(blocks) ? blocks : [])) {
     const p = b && b.props && b.props.pos;
     if (p) max = Math.max(max, (Number(p.y) || 0) + (Number(p.h) || 0));
   }
-  return max ? Math.round(max + 40) : 0;
+  return max ? Math.max(0, Math.round(max + 40 - offsetY)) : 0;
 }
 
 export function renderBlocks(blocks, ctx) {
   const list = Array.isArray(blocks) ? blocks : [];
   if (ctx && ctx.free) {
-    const h = canvasHeight(list);
+    const off = Number(ctx.offsetY) || 0;
+    const h = canvasHeight(list, off);
     const items = list.map((b) => {
       const pos = b && b.props && b.props.pos;
       const inner = renderBlock(b, ctx);
       return pos
-        ? `<div class="xb-abs" style="${freeStyle(pos)}">${inner}</div>`
+        ? `<div class="xb-abs" style="${freeStyle(pos, off)}">${inner}</div>`
         : `<div class="xb-abs xb-abs-flow">${inner}</div>`;
     }).join("");
     return `<div class="xb-page xb-canvas" style="height:${h}px">${items}</div>`;

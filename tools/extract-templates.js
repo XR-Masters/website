@@ -13,7 +13,8 @@ const SHARED_CSS = ["7", "4534", "4552", "4561", "6865", "10598"];
 // --- kategori tanimlari ---
 const TYPES = {
   news: {
-    dir: "site",                    // haberler kokte, canli URL /<slug>/
+    // Dosyalar site/news altinda toplandi; URL yine /<slug>/ (bkz. lib/paths.js).
+    dir: path.join("site", "news"),
     // Kokte sayfalar da var; sadece blog postlarindan sablon cikarilir.
     requireBodyClass: "single-post",
     // WordPress temasi: entry-title / entry-content
@@ -30,13 +31,13 @@ const TYPES = {
   // ust menu, footer) alir ve wp-post bolgesinin ICINI kendi solution
   // duzenimizle (hero + icerik) degistirir. Blog'dan tamamen ayri gorunum.
   solutions: {
-    dir: path.join("site", "solution"),
+    dir: path.join("site", "solutions"),
     requireBodyClass: "single-solution",
     region: /<div\s+data-elementor-type="wp-post"[^>]*>/,   // ici degistirilir
     titleRe: null, contentOpenRe: null, articleRe: null,
   },
   projects: {
-    dir: path.join("site", "xperiences"),
+    dir: path.join("site", "projects"),
     // Elementor: heading-title widget + theme-post-content widget
     titleRe: /<h1 class="elementor-heading-title elementor-size-default">[\s\S]*?<\/h1>/,
     titleOut: '<h1 class="elementor-heading-title elementor-size-default">{{ENTRY_TITLE}}</h1>',
@@ -70,6 +71,11 @@ font-weight:800;margin:0;letter-spacing:-.02em;color:#fff}
 .xrm-sol-hero-img:empty{display:none}
 .xrm-sol-hero-img img{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 18px 44px rgba(0,0,0,.28)}
 .xrm-sol-body{max-width:860px;margin:0 auto;padding:52px 24px 76px;font-size:18px;line-height:1.8;color:#33424c}
+/* Serbest tuval (panelde bloklari istedigin yere koydugun duzen) 1200px'e
+   gore tasarlanir. Govde 860px'te kalirsa her sey %68'e sikisir: yazi dar
+   bir seride iner, saginda kocaman bos alan kalir (bkz. DEBUG-PICS). Tuval
+   varsa govde tasarim genisligine acilir -> panelde ne gorduysen o. */
+.xrm-sol-body:has(.xb-canvas){max-width:1248px;padding-top:44px}
 .xrm-sol-body p{margin:0 0 20px;font-size:18px;line-height:1.8;color:#33424c}
 .xrm-sol-body h2{font-size:28px;line-height:1.25;font-weight:700;color:#004165;margin:36px 0 14px;letter-spacing:-.01em}
 .xrm-sol-body h3{font-size:21px;font-weight:700;color:#004165;margin:28px 0 12px}
@@ -138,8 +144,16 @@ function pickSource(dir, cfg) {
   const common = [...freq].sort((a, b) => b[1] - a[1])[0][0];
 
   const req = REQUIRED(cfg);
-  const pool = rows.filter((r) => r.css === common).sort((a, b) => a.size - b.size);
-  const valid = pool.filter((r) => req.every(([, re]) => re.test(r.html)));
+  const bySize = (a, b) => a.size - b.size;
+  let pool = rows.filter((r) => r.css === common).sort(bySize);
+  let valid = pool.filter((r) => req.every(([, re]) => re.test(r.html)));
+  // En yaygin CSS kumesinde uygun sayfa yoksa TUM sayfalara bak. Solutions'ta
+  // boyle oldu: en kalabalik kume, icerik bolgesi olmayan eski Elementor
+  // sayfalariydi -> script duruyordu, oysa uygun kaynak baska kumedeydi.
+  if (!valid.length) {
+    pool = [...rows].sort(bySize);
+    valid = pool.filter((r) => req.every(([, re]) => re.test(r.html)));
+  }
   if (!valid.length) {
     const why = req.filter(([, re]) => !re.test(pool[0].html)).map(([n]) => n);
     throw new Error(`${dir}: uygun kaynak yok. ${pool[0].slug} sayfasinda `
