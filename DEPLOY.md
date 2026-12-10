@@ -71,7 +71,7 @@ gerekir: scope **`repo`**, repoda push yetkisi olan bir hesaptan.
 
 | Değişken | Zorunlu | Örnek / not |
 |---|---|---|
-| `PUBLIC_URL` | ✅ | `https://xr-masters.com` — **sonunda `/` olmasın**. HTTPS ise cookie'ler `Secure` olur. |
+| `PUBLIC_URL` | ✅ | `https://xr-masters.com` — **sonunda `/` olmasın**. HTTPS ise cookie'ler `Secure` olur. Sitenin **gerçekten yayında olduğu** adres olmalı: üretilen sayfaların `canonical`, `og:url`, `og:image` ve `twitter:image` adresleri buradan kurulur. Yanlışsa paylaşılan bağlantıda görsel 404 döner, WhatsApp/LinkedIn önizlemesi boş çıkar (yaşandı). Alan adı Railway'den kendi alan adına geçince bu değişkeni güncelle; site açılışta yeniden build edildiği için tek redeploy yeter. |
 | `GITHUB_CLIENT_ID` | ✅ | GitHub App'in Client ID'si (`Iv23li…`) |
 | `GITHUB_CLIENT_SECRET` | ✅ | GitHub App'in secret'ı |
 | `GITHUB_TOKEN` | ✅ | `repo` scope'lu PAT — içeriğin repoya yazılması için |
