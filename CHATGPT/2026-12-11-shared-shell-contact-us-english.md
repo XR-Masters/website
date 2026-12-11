@@ -147,9 +147,57 @@ Also noted: `DEPLOY.md` claimed 231 tests. The real number is 272.
 
 ---
 
+## 4b. Four more fixes, same session (commit `683447c`)
+
+Each of these came from looking at the real page, not from reading code.
+
+**Editing a post could destroy a different post.** `findContent()` resolved a slug
+across every category, and the save path treated a hit in another category as a
+"move": it deleted that post's markdown, its generated page, and its copy on
+GitHub. The same slug legitimately exists in two categories (the export has a dozen
+such pairs; `/<slug>/` and `/xperiences/<slug>/` are different addresses). The panel
+now sends `originalCategory` and that category is checked first; the cross-category
+scan remains as a fallback so changing a post's category still works, and the
+slug-clash check is scoped to the target category. The lookup moved to
+`tools/lib/content-types.js` so it could be tested (`tests/content-lookup.test.js`).
+
+**"Load More" jumped back to the top of /news/.** The hidden checkboxes live at the
+start of `<body>` (the `~` selector has to reach the cards from there); clicking a
+label focuses its checkbox and the browser scrolls it into view. `position:fixed`
+instead of `absolute` keeps it inside the viewport. Verified in a browser: scroll
+went 1501 -> 1943 (the page grew by the nine new cards) instead of to 0.
+
+**The "Other Xperiences" sidebar was frozen at export time.** The same three cards on
+all 54 project pages, never rotating, one of them a leftover "- Copy" duplicate, and
+the page you were reading recommended itself. `rebuildRelatedProjects()` now rebuilds
+it from the content index on every build: newest three, current page excluded, each
+card using its own cover.
+
+**One thing had two names.** Menu and listing said "Projects"; breadcrumb and that
+heading said "Xperiences", and the crumb linked to
+`https://www.xr-masters.com/xperiences/` -- an absolute URL to the old host for a page
+that does not exist here. Visible wording is "Projects" everywhere now, in the
+JSON-LD breadcrumb too. URLs stay `/xperiences/...` (F12).
+
+Deployed and verified live: heading renamed, no self-recommendation, Load More fixed.
+
+### Deploy is unblocked
+
+The owner supplied a Railway **Project Access Token**, so `tools/deploy.mjs` works
+again (`GIT_BRANCH=main RAILWAY_TOKEN=... node tools/deploy.mjs`). That token was
+pasted into a chat and **must be revoked**. Two things were checked while it was
+available:
+
+- The number-one risk from the previous log is **closed**: `GITHUB_TOKEN` is set on
+  Railway, `GIT_REPO` is unset but the code defaults to `XR-Masters/website`, and the
+  repo contains **106 commits written by the panel** (`panel: yayin ...`). Persistence
+  works; the page lost earlier must predate it.
+- Railway's `GIT_BRANCH` was still `panel/wp-block-post-editor` after the merge and is
+  now **`main`**, so the panel writes to the branch that actually gets deployed.
+
 ## 5. State
 
-- `npm test`: **272 green**.
+- `npm test`: **288 green**.
 - Build: byte-idempotent, 2496 files, 0 differences on a second run.
 - Build output under `site/` is **not committed** (rule 3 of the previous log);
   Railway regenerates it from a clean checkout. Only `site/header-footer/` is
