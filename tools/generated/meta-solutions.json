@@ -1,0 +1,114 @@
+{
+  "type": "solutions",
+  "sourceSlug": "mygeoverse",
+  "sourceSha": "fe0e161a96f3",
+  "sourcePostId": "8457",
+  "commonOwnCss": "8457",
+  "poolSize": 1,
+  "totalInDir": 4,
+  "bodyClassRaw": "wp-singular solution-template solution-template-elementor_header_footer single single-solution postid-8457 wp-custom-logo wp-theme-page-builder-framework wp-child-theme-page-builder-framework-child everest-forms-no-js wpbf wpbf-mygeoverse wpbf-sidebar-right elementor-default elementor-template-full-width elementor-kit-7 elementor-page elementor-page-8457",
+  "articleClassRaw": null,
+  "wrapperClassRaw": null,
+  "regions": [
+    {
+      "name": "wp-post govdesi",
+      "chars": 49156
+    },
+    {
+      "name": "title",
+      "chars": 78
+    },
+    {
+      "name": "canonical",
+      "chars": 77
+    },
+    {
+      "name": "description",
+      "chars": 192
+    },
+    {
+      "name": "og:title",
+      "chars": 64
+    },
+    {
+      "name": "og:description",
+      "chars": 242
+    },
+    {
+      "name": "og:url",
+      "chars": 82
+    },
+    {
+      "name": "og:image blok",
+      "chars": 196
+    },
+    {
+      "name": "published",
+      "chars": 76
+    },
+    {
+      "name": "modified",
+      "chars": 75
+    },
+    {
+      "name": "twitter:image",
+      "chars": 196
+    },
+    {
+      "name": "twitter:title",
+      "chars": 65
+    },
+    {
+      "name": "twitter:description",
+      "chars": 243
+    },
+    {
+      "name": "json-ld",
+      "chars": 1847
+    },
+    {
+      "name": "body class",
+      "chars": 370
+    },
+    {
+      "name": "breadcrumb basligi",
+      "chars": 123
+    },
+    {
+      "name": "wp-json linki (silindi)",
+      "chars": 123
+    },
+    {
+      "name": "elementor post config",
+      "chars": 125
+    },
+    {
+      "name": "page_permalink",
+      "chars": 66
+    }
+  ],
+  "leftover": {
+    "postId": 4,
+    "slug": 5,
+    "placeholders": [
+      "{{HEAD_TITLE}}",
+      "{{CANONICAL}}",
+      "{{DESCRIPTION}}",
+      "{{OG_TITLE}}",
+      "{{OG_IMAGE_META}}",
+      "{{PUBLISHED_TIME}}",
+      "{{MODIFIED_TIME}}",
+      "{{TWITTER_IMAGE}}",
+      "{{JSONLD}}",
+      "{{BODY_CLASS}}",
+      "{{ENTRY_TITLE}}",
+      "{{HERO_LAYOUT}}",
+      "{{HERO_TEASER}}",
+      "{{HERO_IMAGE}}",
+      "{{ENTRY_CONTENT}}",
+      "{{POST_ID}}",
+      "{{POST_TITLE_URLENC}}",
+      "{{PERMALINK}}"
+    ]
+  }
+}

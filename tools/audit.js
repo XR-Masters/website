@@ -1,5 +1,5 @@
-// Tam denetim: sitemap, sayfalar, her referans, kirik linkler.
-// Ornekleme yok - 302 sayfanin tamami ve tum referanslari kontrol edilir.
+// Full audit: sitemap, pages, every reference, broken links.
+// No sampling - all 302 pages and all references are checked.
 //
 //   node tools/audit.js
 
@@ -18,7 +18,7 @@ const SKIP = /^(data:|https?:|\/\/|mailto:|tel:|javascript:|#|\{\{|%3c)/i;
 
 const problems = { missing: new Map(), outside: [], noCanonical: [], badCanonical: [] };
 
-// ---------- 1. diskteki sayfalar ----------
+// ---------- 1. pages on disk ----------
 function allPages() {
   const out = [];
   const walk = (dir) => {
@@ -36,11 +36,11 @@ function allPages() {
 }
 
 const pages = allPages();
-console.log(`=== 1. SAYFALAR ===`);
-console.log(`  diskte index.html: ${pages.length}`);
+console.log(`=== 1. PAGES ===`);
+console.log(`  index.html on disk: ${pages.length}`);
 const byTop = {};
 for (const p of pages) {
-  const k = p === "" ? "(anasayfa)" : p.split("/")[0];
+  const k = p === "" ? "(homepage)" : p.split("/")[0];
   byTop[k] = (byTop[k] ?? 0) + 1;
 }
 for (const [k, v] of Object.entries(byTop).sort((a, b) => b[1] - a[1])) {
@@ -51,21 +51,21 @@ for (const [k, v] of Object.entries(byTop).sort((a, b) => b[1] - a[1])) {
 console.log(`\n=== 2. SITEMAP ===`);
 const smPath = path.join(SITE, "sitemap.xml");
 if (!fs.existsSync(smPath)) {
-  console.log("  !! sitemap.xml YOK");
+  console.log("  !! sitemap.xml MISSING");
 } else {
   const xml = fs.readFileSync(smPath, "utf8");
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   const uniq = new Set(locs);
-  console.log(`  <loc> sayisi : ${locs.length}  (tekil: ${uniq.size})`);
-  console.log(`  XML basligi  : ${xml.startsWith("<?xml") ? "var" : "YOK"}`);
-  console.log(`  urlset       : ${/<urlset[^>]+sitemaps\.org/.test(xml) ? "gecerli" : "GECERSIZ"}`);
+  console.log(`  <loc> count  : ${locs.length}  (unique: ${uniq.size})`);
+  console.log(`  XML header   : ${xml.startsWith("<?xml") ? "present" : "MISSING"}`);
+  console.log(`  urlset       : ${/<urlset[^>]+sitemaps\.org/.test(xml) ? "valid" : "INVALID"}`);
   if (locs.length !== uniq.size) {
     const seen = new Set(), dup = new Set();
     for (const l of locs) { if (seen.has(l)) dup.add(l); seen.add(l); }
-    console.log(`  !! ${dup.size} tekrarlanan URL`);
+    console.log(`  !! ${dup.size} duplicate URLs`);
   }
 
-  // sitemap <-> disk karsilastirmasi
+  // sitemap <-> disk comparison
   const toRel = (loc) => {
     let r = loc.replace(SITE_URL, "").replace(/^\/+|\/+$/g, "");
     return r;
@@ -74,19 +74,19 @@ if (!fs.existsSync(smPath)) {
   const diskRel = new Set(pages);
   const smOnly = [...smRel].filter((r) => !diskRel.has(r));
   const diskOnly = [...diskRel].filter((r) => !smRel.has(r));
-  console.log(`  sitemap'te var, diskte yok : ${smOnly.length}`);
+  console.log(`  in sitemap, not on disk : ${smOnly.length}`);
   for (const r of smOnly.slice(0, 5)) console.log(`      ${r}`);
-  console.log(`  diskte var, sitemap'te yok : ${diskOnly.length}`);
+  console.log(`  on disk, not in sitemap : ${diskOnly.length}`);
   for (const r of diskOnly.slice(0, 5)) console.log(`      ${r}`);
 
   const badHost = locs.filter((l) => !l.startsWith(SITE_URL));
-  console.log(`  yanlis host  : ${badHost.length}`);
+  console.log(`  wrong host   : ${badHost.length}`);
 }
 
-// ---------- 3. her sayfanin her referansi ----------
-console.log(`\n=== 3. REFERANS KONTROLU (tum sayfalar) ===`);
+// ---------- 3. every reference on every page ----------
+console.log(`\n=== 3. REFERENCE CHECK (all pages) ===`);
 let totalRefs = 0, okRefs = 0;
-const liveRefs = new Map();     // hala canli siteye bakan
+const liveRefs = new Map();     // still pointing at the live site
 const pageSet = new Set(pages);
 
 for (const p of pages) {
@@ -95,12 +95,12 @@ for (const p of pages) {
   const html = fs.readFileSync(file, "utf8");
   const clean = html.replace(SCRIPT, (m, a, b, c) => a + c);
 
-  // canonical kontrolu
+  // canonical check
   const can = /<link rel="canonical" href="([^"]*)"/.exec(html);
   if (!can) problems.noCanonical.push(p);
   else if (!/^https?:\/\//.test(can[1])) problems.badCanonical.push(`${p} -> ${can[1]}`);
 
-  // canli siteye bakan referanslar
+  // references pointing at the live site
   const live = [...clean.matchAll(/https?:\/\/(?:www\.)?xr-masters\.com[^\s"'<>)]*/gi)]
     .map((m) => m[0]);
   if (live.length) liveRefs.set(p, live);
@@ -140,42 +140,43 @@ for (const p of pages) {
   }
 }
 
-console.log(`  kontrol edilen referans : ${totalRefs.toLocaleString()}`);
-console.log(`  calisan                 : ${okRefs.toLocaleString()}`);
-console.log(`  KIRIK (tekil)           : ${problems.missing.size}`);
-console.log(`  site disina cikan       : ${problems.outside.length}`);
+console.log(`  references checked      : ${totalRefs.toLocaleString()}`);
+console.log(`  working                 : ${okRefs.toLocaleString()}`);
+console.log(`  BROKEN (unique)         : ${problems.missing.size}`);
+console.log(`  pointing outside site   : ${problems.outside.length}`);
 
 if (problems.missing.size) {
   const sorted = [...problems.missing.entries()]
     .sort((a, b) => b[1].length - a[1].length);
-  console.log(`\n  en cok etkileyen kirik referanslar:`);
+  console.log(`\n  broken references affecting most pages:`);
   for (const [ref, pgs] of sorted.slice(0, 15)) {
-    console.log(`    ${String(pgs.length).padStart(4)} sayfada: ${ref.slice(0, 95)}`);
+    console.log(`    ${String(pgs.length).padStart(4)} pages: ${ref.slice(0, 95)}`);
   }
   const ext = {};
   for (const [ref] of sorted) {
-    const e = path.extname(ref.split("?")[0]).toLowerCase() || "(uzantisiz)";
+    const e = path.extname(ref.split("?")[0]).toLowerCase() || "(no-ext)";
     ext[e] = (ext[e] ?? 0) + 1;
   }
-  console.log(`\n  tur dagilimi: `
+  console.log(`\n  by type: `
     + Object.entries(ext).sort((a, b) => b[1] - a[1])
       .map(([k, v]) => `${k}=${v}`).join("  "));
 }
 if (problems.outside.length) {
-  console.log(`\n  site disina cikan ornekler:`);
+  console.log(`\n  examples pointing outside site:`);
   for (const x of problems.outside.slice(0, 5)) console.log(`    ${x}`);
 }
 
 // ---------- 4. canonical ----------
 console.log(`\n=== 4. CANONICAL ===`);
-console.log(`  canonical'i olmayan : ${problems.noCanonical.length}`);
-console.log(`  goreli canonical    : ${problems.badCanonical.length}  (mutlak olmali)`);
+console.log(`  missing canonical   : ${problems.noCanonical.length}`);
+console.log(`  relative canonical  : ${problems.badCanonical.length}  (must be absolute)`);
 for (const x of problems.badCanonical.slice(0, 3)) console.log(`      ${x}`);
 
-// ---------- 4b. paylasim metalari ----------
-// Onemli: bolum 3 sadece src/href gibi niteliklere bakiyor, <meta content="">
-// icindeki URL'lere BAKMIYORDU. og:image hatasi tam bu yuzden gozden kacmisti.
-console.log(`\n=== 4b. PAYLASIM METALARI (og:url, og:image, twitter:image) ===`);
+// ---------- 4b. sharing meta tags ----------
+// Important: section 3 only checks attributes like src/href; it was NOT
+// looking at URLs inside <meta content="">. That is exactly why the og:image
+// bug was missed.
+console.log(`\n=== 4b. SHARING META TAGS (og:url, og:image, twitter:image) ===`);
 const meta = { relative: [], missingFile: [], ok: 0, external: 0 };
 const META_URL = /<meta (?:property|name)="(og:url|og:image(?::secure_url)?|twitter:image)" content="([^"]*)"/gi;
 
@@ -186,25 +187,25 @@ for (const p of pages) {
     const [, key, val] = m;
     if (!val || /^data:/i.test(val)) continue;
     if (!/^https?:\/\//i.test(val)) {
-      meta.relative.push(`${p || "(anasayfa)"} ${key}=${val.slice(0, 60)}`);
+      meta.relative.push(`${p || "(homepage)"} ${key}=${val.slice(0, 60)}`);
       continue;
     }
     if (!val.startsWith(SITE_URL)) { meta.external++; continue; }
     if (key === "og:url") { meta.ok++; continue; }
     const rel = decodeURIComponent(val.slice(SITE_URL.length).replace(/^\/+/, ""));
     if (fs.existsSync(path.join(SITE, ...rel.split("/")))) meta.ok++;
-    else meta.missingFile.push(`${p || "(anasayfa)"} -> ${rel.slice(0, 70)}`);
+    else meta.missingFile.push(`${p || "(homepage)"} -> ${rel.slice(0, 70)}`);
   }
 }
-console.log(`  dogru (mutlak + dosya var) : ${meta.ok}`);
-console.log(`  GORELI kalmis              : ${meta.relative.length}`);
+console.log(`  correct (absolute + file exists) : ${meta.ok}`);
+console.log(`  STILL RELATIVE                   : ${meta.relative.length}`);
 for (const x of meta.relative.slice(0, 3)) console.log(`      ${x}`);
-console.log(`  mutlak ama dosya yok       : ${meta.missingFile.length}`);
+console.log(`  absolute but file missing        : ${meta.missingFile.length}`);
 for (const x of meta.missingFile.slice(0, 3)) console.log(`      ${x}`);
-console.log(`  dis host                   : ${meta.external}`);
+console.log(`  external host                    : ${meta.external}`);
 
-// ---------- 5. canli siteye bakan referanslar ----------
-console.log(`\n=== 5. HALA CANLI SITEYE BAKAN REFERANSLAR ===`);
+// ---------- 5. references still pointing at the live site ----------
+console.log(`\n=== 5. REFERENCES STILL POINTING AT THE LIVE SITE ===`);
 const all = [...liveRefs.values()].flat();
 const cat = { api: 0, video: 0, image: 0, page: 0, other: 0 };
 for (const u of all) {
@@ -214,18 +215,18 @@ for (const u of all) {
   else if (/\/$/.test(u)) cat.page++;
   else cat.other++;
 }
-console.log(`  toplam ${all.length} referans, ${liveRefs.size} sayfada`);
+console.log(`  total ${all.length} references across ${liveRefs.size} pages`);
 for (const [k, v] of Object.entries(cat)) console.log(`    ${k.padEnd(7)} ${v}`);
 
-// ---------- 6. ozet ----------
-console.log(`\n=== OZET ===`);
+// ---------- 6. summary ----------
+console.log(`\n=== SUMMARY ===`);
 const fatal = problems.missing.size + problems.outside.length
   + problems.noCanonical.length + problems.badCanonical.length
   + meta.relative.length + meta.missingFile.length;
-console.log(`  sayfa          : ${pages.length}`);
-console.log(`  referans       : ${totalRefs.toLocaleString()} (${okRefs.toLocaleString()} calisiyor)`);
-console.log(`  kirik referans : ${problems.missing.size}`);
-console.log(`  ${fatal === 0 ? "SORUN YOK" : `${fatal} sorun var`}`);
+console.log(`  pages          : ${pages.length}`);
+console.log(`  references     : ${totalRefs.toLocaleString()} (${okRefs.toLocaleString()} working)`);
+console.log(`  broken refs    : ${problems.missing.size}`);
+console.log(`  ${fatal === 0 ? "NO ISSUES" : `${fatal} issues found`}`);
 
 fs.writeFileSync(path.join("tools", "generated", "audit.json"), JSON.stringify({
   pages: pages.length,
@@ -235,4 +236,4 @@ fs.writeFileSync(path.join("tools", "generated", "audit.json"), JSON.stringify({
   noCanonical: problems.noCanonical,
   badCanonical: problems.badCanonical.slice(0, 50),
 }, null, 2), "utf8");
-console.log(`  ayrinti: tools/generated/audit.json`);
+console.log(`  details: tools/generated/audit.json`);

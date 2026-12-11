@@ -1,15 +1,17 @@
-// sitemap.xml uretimi. Blog postlari + diger tum sayfalar.
+// Generates sitemap.xml. Blog posts + all other pages.
 
 import fs from "node:fs";
 import path from "node:path";
 import { SITE_URL } from "./render.js";
 import { TYPES, underType } from "./content-types.js";
+import { fileRelToUrl } from "./paths.js";
 
-// Bos sitePath (haberler kokte) oncelik hesabinda ise yaramaz: her yol ""
-// ile baslar. Sadece gercek klasorleri tut.
+// Empty sitePath (news at root) is useless for priority detection: every path
+// starts with "". Keep only real directory prefixes.
 const CONTENT_PATHS = Object.values(TYPES).map((t) => t.sitePath).filter(Boolean);
 
-const SKIP_TOP = new Set(["wp-content", "wp-includes", "_ext", "cdn-cgi"]);
+// header-footer/ holds the shared header and footer fragments, not pages.
+const SKIP_TOP = new Set(["wp-content", "wp-includes", "_ext", "cdn-cgi", "header-footer"]);
 
 export function escapeXml(s) {
   return String(s)
@@ -20,26 +22,26 @@ export function escapeXml(s) {
     .replace(/'/g, "&apos;");
 }
 
-// site/ icindeki tum index.html'leri URL yoluna cevirir.
+// Converts all index.html files inside site/ to URL paths.
 export function collectPages(siteDir) {
-  const out = [];
+  const out = new Set();
   const walk = (dir) => {
-    for (const name of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (!name.isDirectory()) continue;
-      const rel = path.relative(siteDir, path.join(dir, name.name))
-        .split(path.sep).join("/");
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      const rel = path.relative(siteDir, p).split(path.sep).join("/");
       if (SKIP_TOP.has(rel.split("/")[0])) continue;
-      if (fs.existsSync(path.join(dir, name.name, "index.html"))) out.push(rel);
-      walk(path.join(dir, name.name));
+      if (e.isDirectory()) { walk(p); continue; }
+      if (!e.name.endsWith(".html")) continue;
+      // Even if the file lives in a category directory, the sitemap gets the CANONICAL URL.
+      out.add(fileRelToUrl(rel).replace(/^\/+|\/+$/g, ""));
     }
   };
-  if (fs.existsSync(path.join(siteDir, "index.html"))) out.push("");
   walk(siteDir);
-  return out.sort();
+  return [...out].sort();
 }
 
 export function buildSitemap(pages, { posts = [], now = new Date() } = {}) {
-  // her kategori icin <sitePath>/<slug> -> lastmod
+  // per category: <sitePath>/<slug> -> lastmod
   const lastmodByPath = new Map();
   for (const p of posts) {
     if (!p.slug) continue;
@@ -50,8 +52,8 @@ export function buildSitemap(pages, { posts = [], now = new Date() } = {}) {
   const urls = pages.map((rel) => {
     const loc = rel === "" ? `${SITE_URL}/` : `${SITE_URL}/${rel}/`;
     const lastmod = lastmodByPath.get(rel) ?? null;
-    // Haberler kokte duruyor, yani yolundan taninamaz. Icerik indeksinde
-    // olup olmadigina bakmak yol tahmininden daha dogru.
+    // News lives at the root, so it cannot be identified by path prefix. Checking
+    // the content index is more reliable than guessing from the path.
     const isContent = lastmodByPath.has(rel)
       || CONTENT_PATHS.some((c) => rel.startsWith(`${c}/`));
     const priority = rel === "" ? "1.0" : isContent ? "0.7" : "0.8";

@@ -1,4 +1,4 @@
-// Uretilen postu gercek bir HTTP sunucusunda dogrula + kaynak postla karsilastir.
+// Verify the generated post on a real HTTP server + compare against the source post.
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
@@ -18,25 +18,25 @@ const ra = refs(a), rb = refs(b);
 const onlyA = [...ra].filter((x) => !rb.has(x));
 const onlyB = [...rb].filter((x) => !ra.has(x));
 
-console.log("=== asset referanslari ===");
-console.log(`  kaynak post : ${ra.size}`);
-console.log(`  yeni post   : ${rb.size}`);
-console.log(`  sadece kaynakta: ${onlyA.length}`);
+console.log("=== asset references ===");
+console.log(`  source post  : ${ra.size}`);
+console.log(`  new post     : ${rb.size}`);
+console.log(`  only in source : ${onlyA.length}`);
 for (const x of onlyA.slice(0, 6)) console.log(`     - ${x.slice(0, 95)}`);
-console.log(`  sadece yenide  : ${onlyB.length}`);
+console.log(`  only in new    : ${onlyB.length}`);
 for (const x of onlyB.slice(0, 6)) console.log(`     + ${x.slice(0, 95)}`);
 
 const cssOf = (h) => [...h.matchAll(/post-(\d+)\.css/g)].map((m) => m[1]);
 console.log(`\n=== Elementor CSS ===`);
-console.log(`  kaynak: ${[...new Set(cssOf(a))].sort().join(", ")}`);
-console.log(`  yeni  : ${[...new Set(cssOf(b))].sort().join(", ")}`);
+console.log(`  source: ${[...new Set(cssOf(a))].sort().join(", ")}`);
+console.log(`  new   : ${[...new Set(cssOf(b))].sort().join(", ")}`);
 
-console.log(`\n=== yeni postta kaynak kimligi sizdi mi? ===`);
-console.log(`  '7579'      : ${(b.match(/7579/g) || []).length}x`);
-console.log(`  kaynak slug : ${(b.match(new RegExp(SRC, "g")) || []).length}x`);
-console.log(`  placeholder : ${(b.match(/\{\{[A-Z_]+\}\}/g) || []).length}x`);
+console.log(`\n=== source identity leaked into new post? ===`);
+console.log(`  '7579'       : ${(b.match(/7579/g) || []).length}x`);
+console.log(`  source slug  : ${(b.match(new RegExp(SRC, "g")) || []).length}x`);
+console.log(`  placeholder  : ${(b.match(/\{\{[A-Z_]+\}\}/g) || []).length}x`);
 
-console.log(`\n=== meta kontrolu ===`);
+console.log(`\n=== meta check ===`);
 for (const [name, re] of Object.entries({
   title: /<title>([\s\S]*?)<\/title>/,
   canonical: /<link rel="canonical" href="([^"]*)"/,
@@ -46,7 +46,7 @@ for (const [name, re] of Object.entries({
   h1: /<h1 class="entry-title"[^>]*>([\s\S]*?)<\/h1>/,
 })) {
   const m = re.exec(b);
-  console.log(`  ${name.padEnd(12)} ${m ? m[1].slice(0, 88) : "(YOK)"}`);
+  console.log(`  ${name.padEnd(12)} ${m ? m[1].slice(0, 88) : "(MISSING)"}`);
 }
 
 const ld = /<script type="application\/ld\+json" class="xrm-schema">([\s\S]*?)<\/script>/.exec(b);
@@ -56,14 +56,14 @@ if (ld) {
   console.log(`\n=== JSON-LD WebPage ===`);
   console.log(`  @id          ${page?.["@id"]}`);
   console.log(`  datePublished ${page?.datePublished}`);
-  // breadcrumb ust seviyede degil, WebPage'in icinde
+  // breadcrumb is nested inside WebPage, not at the top level
   const crumbs = page?.breadcrumb?.itemListElement ?? [];
   console.log(`  breadcrumb      ${crumbs.map((c) => c.name).join(" > ")}`);
   console.log(`  author          ${page?.author?.name}`);
-  console.log(`\n=== kodlama kontrolu (dosyadan okunan ham metin) ===`);
+  console.log(`\n=== encoding check (raw text as read from disk) ===`);
   const tr = /Türkçe Karakter Denemesi/.test(b);
-  console.log(`  Turkce karakterler saglam: ${tr ? "EVET" : "HAYIR"}`);
-  console.log(`  BOM yok: ${!b.startsWith("﻿")}`);
+  console.log(`  Turkish chars intact: ${tr ? "YES" : "NO"}`);
+  console.log(`  no BOM: ${!b.startsWith("﻿")}`);
 }
 
 // --- HTTP testi: tum goreli referanslar cozuluyor mu? ---
@@ -83,9 +83,9 @@ let ok = 0, bad = [];
 for (const ref of rb) {
   const url = new URL(ref, base);
   const resp = await fetch(url).catch(() => null);
-  if (resp && resp.ok) ok++; else bad.push(`${ref.slice(0, 80)} (${resp?.status ?? "hata"})`);
+  if (resp && resp.ok) ok++; else bad.push(`${ref.slice(0, 80)} (${resp?.status ?? "err"})`);
 }
 server.close();
-console.log(`\n=== HTTP testi (${base}) ===`);
-console.log(`  calisan: ${ok}/${rb.size}   bozuk: ${bad.length}`);
+console.log(`\n=== HTTP test (${base}) ===`);
+console.log(`  working: ${ok}/${rb.size}   broken: ${bad.length}`);
 for (const x of bad.slice(0, 10)) console.log(`     404: ${x}`);

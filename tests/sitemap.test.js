@@ -4,26 +4,26 @@ import { buildSitemap, buildRobots, escapeXml } from "../tools/lib/sitemap.js";
 import { SITE_URL } from "../tools/lib/render.js";
 import { TYPES, underType } from "../tools/lib/content-types.js";
 
-// Haberlerin sitePath'i bos (kokte dururlar), o yuzden yollari elle
-// birlestirmek yerine underType ile kuruyoruz: bastaki egik cizgi olmaz.
+// News sitePath is empty (they live at root), so instead of building paths
+// manually we use underType: the result has no leading slash.
 const blog = (slug) => underType(TYPES.news, slug);
 const proj = (slug) => underType(TYPES.projects, slug);
 
-test("buildSitemap: temel yapi ve XML basligi", () => {
+test("buildSitemap: basic structure and XML declaration", () => {
   const xml = buildSitemap([""], {});
   assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
   assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
   assert.ok(xml.trimEnd().endsWith("</urlset>"));
 });
 
-test("buildSitemap: anasayfa kok URL olur, digerleri egik cizgiyle biter", () => {
+test("buildSitemap: homepage becomes root URL, others end with a slash", () => {
   const xml = buildSitemap(["", "about-us"], {});
   assert.ok(xml.includes(`<loc>${SITE_URL}/</loc>`));
   assert.ok(xml.includes(`<loc>${SITE_URL}/about-us/</loc>`));
 });
 
-test("buildSitemap: anasayfa onceligi 1.0, blog 0.7, diger 0.8", () => {
-  // 'bir-post' icerik indeksinden taniniyor; 'clients' normal bir sayfa.
+test("buildSitemap: homepage priority 1.0, blog 0.7, other 0.8", () => {
+  // 'bir-post' is recognised from the content index; 'clients' is a regular page.
   const xml = buildSitemap(["", blog("bir-post"), "clients"], {
     posts: [{ slug: "bir-post", category: "news", date: "2026-01-01T00:00:00+00:00" }],
   });
@@ -35,7 +35,7 @@ test("buildSitemap: anasayfa onceligi 1.0, blog 0.7, diger 0.8", () => {
   assert.equal(pri("clients"), "0.8");
 });
 
-test("buildSitemap: post lastmod'u index'ten alir", () => {
+test("buildSitemap: post lastmod is taken from the index", () => {
   const xml = buildSitemap([blog("bir-post")], {
     posts: [{ slug: "bir-post", category: "news",
               date: "2026-01-01T00:00:00+00:00",
@@ -44,14 +44,14 @@ test("buildSitemap: post lastmod'u index'ten alir", () => {
   assert.ok(xml.includes("<lastmod>2026-05-20</lastmod>"), xml);
 });
 
-test("buildSitemap: modified yoksa date kullanilir", () => {
+test("buildSitemap: date is used when modified is absent", () => {
   const xml = buildSitemap([blog("p")], {
     posts: [{ slug: "p", category: "news", date: "2026-02-02T00:00:00+00:00" }],
   });
   assert.ok(xml.includes("<lastmod>2026-02-02</lastmod>"));
 });
 
-test("buildSitemap: proje lastmod'u kendi klasorune yazilir", () => {
+test("buildSitemap: project lastmod is written under its own folder", () => {
   const xml = buildSitemap([proj("bir-proje"), blog("bir-haber")], {
     posts: [
       { slug: "bir-proje", category: "projects", date: "2026-04-04T00:00:00+00:00" },
@@ -64,7 +64,7 @@ test("buildSitemap: proje lastmod'u kendi klasorune yazilir", () => {
   assert.ok(of("bir-haber").includes("<lastmod>2026-03-03</lastmod>"));
 });
 
-test("buildSitemap: her iki kategori de 0.7 oncelik alir", () => {
+test("buildSitemap: both categories get priority 0.7", () => {
   const xml = buildSitemap([blog("a"), proj("b")], {
     posts: [
       { slug: "a", category: "news", date: "2026-01-01T00:00:00+00:00" },
@@ -74,31 +74,31 @@ test("buildSitemap: her iki kategori de 0.7 oncelik alir", () => {
   assert.equal((xml.match(/<priority>0\.7<\/priority>/g) || []).length, 2);
 });
 
-test("buildSitemap: eslesmeyen sayfada lastmod yazilmaz", () => {
+test("buildSitemap: no lastmod is written for an unmatched page", () => {
   const xml = buildSitemap(["clients"], {
     posts: [{ slug: "baska", date: "2026-01-01T00:00:00+00:00" }],
   });
   assert.ok(!xml.includes("<lastmod>"));
 });
 
-test("buildSitemap: her sayfa icin tam bir <url> blogu", () => {
+test("buildSitemap: one complete <url> block per page", () => {
   const pages = ["", "a", "b", proj("c")];
   const xml = buildSitemap(pages, {});
   assert.equal((xml.match(/<url>/g) || []).length, pages.length);
   assert.equal((xml.match(/<loc>/g) || []).length, pages.length);
 });
 
-test("escapeXml: ozel karakterler kacirilir", () => {
+test("escapeXml: special characters are escaped", () => {
   assert.equal(escapeXml(`&<>"'`), "&amp;&lt;&gt;&quot;&apos;");
 });
 
-test("buildSitemap: URL'deki & kacirilir", () => {
+test("buildSitemap: & in URL is escaped", () => {
   const xml = buildSitemap(["sayfa?a=1&b=2"], {});
   assert.ok(xml.includes("&amp;b=2"));
   assert.ok(!/[^&]&b=2/.test(xml.replace("&amp;b=2", "")));
 });
 
-test("buildRobots: sitemap satiri ve wp-admin engeli", () => {
+test("buildRobots: sitemap line and wp-admin block", () => {
   const r = buildRobots();
   assert.match(r, /^User-agent: \*/m);
   assert.match(r, /Disallow: \/wp-admin\//);

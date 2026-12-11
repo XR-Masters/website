@@ -47,12 +47,28 @@
       "chars": 75
     },
     {
+      "name": "twitter:image",
+      "chars": 129
+    },
+    {
+      "name": "twitter:title",
+      "chars": 70
+    },
+    {
+      "name": "twitter:description",
+      "chars": 231
+    },
+    {
       "name": "json-ld",
       "chars": 2109
     },
     {
       "name": "body class",
       "chars": 301
+    },
+    {
+      "name": "breadcrumb basligi",
+      "chars": 128
     },
     {
       "name": "article etiketi",
@@ -90,11 +106,12 @@
       "{{OG_IMAGE_META}}",
       "{{PUBLISHED_TIME}}",
       "{{MODIFIED_TIME}}",
+      "{{TWITTER_IMAGE}}",
       "{{JSONLD}}",
       "{{BODY_CLASS}}",
+      "{{ENTRY_TITLE}}",
       "{{POST_ID}}",
       "{{ARTICLE_CLASS}}",
-      "{{ENTRY_TITLE}}",
       "{{ENTRY_CONTENT}}",
       "{{POST_TITLE_URLENC}}",
       "{{PERMALINK}}"

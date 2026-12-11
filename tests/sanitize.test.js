@@ -5,7 +5,7 @@ import { renderMarkdown, sanitizeUrl, toPlainText, escapeHtml }
 
 const ZWSP = String.fromCodePoint(0x200b);
 
-test("sanitizeUrl: tehlikeli semalari reddeder", () => {
+test("sanitizeUrl: dangerous schemas are rejected", () => {
   const bad = [
     "javascript:alert(1)",
     "JaVaScRiPt:alert(1)",
@@ -19,11 +19,11 @@ test("sanitizeUrl: tehlikeli semalari reddeder", () => {
     "//evil.com",
   ];
   for (const u of bad) {
-    assert.equal(sanitizeUrl(u), null, `gecmemeliydi: ${JSON.stringify(u)}`);
+    assert.equal(sanitizeUrl(u), null, `should have been rejected: ${JSON.stringify(u)}`);
   }
 });
 
-test("sanitizeUrl: guvenli URL'leri gecirir", () => {
+test("sanitizeUrl: safe URLs are allowed through", () => {
   for (const u of [
     "https://xr-masters.com/a",
     "http://a.com",
@@ -34,35 +34,35 @@ test("sanitizeUrl: guvenli URL'leri gecirir", () => {
     "/assets/blog/a.webp",
     "#bolum",
   ]) {
-    assert.notEqual(sanitizeUrl(u), null, `gecmeliydi: ${u}`);
+    assert.notEqual(sanitizeUrl(u), null, `should have passed: ${u}`);
   }
 });
 
-test("renderMarkdown: script etiketi ciktiya gecmez", () => {
+test("renderMarkdown: script tag does not reach output", () => {
   const html = renderMarkdown("merhaba\n\n<script>alert(1)</script>\n\nson");
   assert.ok(!/<script/i.test(html), html);
   assert.ok(html.includes("merhaba"));
   assert.ok(html.includes("son"));
 });
 
-test("renderMarkdown: on* attribute ve img onerror temizlenir", () => {
+test("renderMarkdown: on* attributes and img onerror are stripped", () => {
   const html = renderMarkdown('<img src=x onerror=alert(1)>');
   assert.ok(!/onerror/i.test(html), html);
 });
 
-test("renderMarkdown: iframe ve object temizlenir", () => {
+test("renderMarkdown: iframe and object are stripped", () => {
   const html = renderMarkdown('<iframe src="https://evil.com"></iframe>');
   assert.ok(!/<iframe/i.test(html), html);
 });
 
-test("renderMarkdown: javascript: link metne dusurulur", () => {
+test("renderMarkdown: javascript: link is downgraded to plain text", () => {
   const html = renderMarkdown("[tikla](javascript:alert(1))");
   assert.ok(!/javascript:/i.test(html), html);
   assert.ok(html.includes("tikla"));
-  assert.ok(!/<a\s/i.test(html), "guvensiz link <a> olarak kalmamali");
+  assert.ok(!/<a\s/i.test(html), "unsafe link must not remain as <a>");
 });
 
-test("renderMarkdown: gecerli link ve gorsel korunur", () => {
+test("renderMarkdown: valid link and image are preserved", () => {
   const a = renderMarkdown("[x](https://xr-masters.com)");
   assert.match(a, /<a href="https:\/\/xr-masters\.com"[^>]*>x<\/a>/);
   assert.match(a, /rel="noopener noreferrer"/);
@@ -72,7 +72,7 @@ test("renderMarkdown: gecerli link ve gorsel korunur", () => {
   assert.match(img, /loading="lazy"/);
 });
 
-test("renderMarkdown: normal markdown dogru donusur", () => {
+test("renderMarkdown: standard markdown converts correctly", () => {
   const html = renderMarkdown("# Baslik\n\n**kalin** ve *egik*\n\n- bir\n- iki");
   assert.match(html, /<h1[^>]*>Baslik<\/h1>/);
   assert.match(html, /<strong>kalin<\/strong>/);
@@ -80,24 +80,24 @@ test("renderMarkdown: normal markdown dogru donusur", () => {
   assert.match(html, /<li>bir<\/li>/);
 });
 
-test("renderMarkdown: Turkce karakterler bozulmaz", () => {
+test("renderMarkdown: Turkish characters are not corrupted", () => {
   const html = renderMarkdown("Gida 360 ve sirket: cogu zaman guzel. ISIK");
   assert.ok(html.includes("Gida 360"));
 });
 
-test("escapeHtml: tum tehlikeli karakterler kacirilir", () => {
+test("escapeHtml: all dangerous characters are escaped", () => {
   assert.equal(escapeHtml(`<>&"'`), "&lt;&gt;&amp;&quot;&#39;");
 });
 
-test("toPlainText: etiketsiz ozet ve kirpma", () => {
+test("toPlainText: strips tags and truncates", () => {
   assert.equal(toPlainText("**kalin** metin"), "kalin metin");
   const long = toPlainText("a".repeat(400), 50);
   assert.equal(long.length, 50);
   assert.ok(long.endsWith("..."));
 });
 
-test("renderMarkdown: tip kontrolu", () => {
+test("renderMarkdown: type check", () => {
   assert.equal(renderMarkdown(null), "");
   assert.equal(renderMarkdown(undefined), "");
-  assert.throws(() => renderMarkdown(42), /Markdown metni bekleniyor/);
+  assert.throws(() => renderMarkdown(42), /Expected markdown text/);
 });
