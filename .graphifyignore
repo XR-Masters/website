@@ -1,9 +1,17 @@
 # WordPress third-party assets do not describe the application's code paths.
 /site/wp-content/
 /site/wp-includes/
-# Local captures and editor experiments are outside the maintained sources.
+# De hele statische export is OUTPUT, geen bron: 300+ geexporteerde pagina's
+# overspoelen de graaf met WordPress-markup en verbergen juist het systeem dat
+# ze bouwt. De bronnen die tellen: content/*.md, tools/, panel/, tests/, docs.
+/site/
+# Lokale opnames, experimenten en build-artefacten.
 /.live-about.html
 /.orig-about.html
 /.popup-4561.html
+/.playwright-mcp/
 /DEBUG-PICS/
 /screenshots/
+/graphify-out/
+/node_modules/
+/video's/
