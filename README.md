@@ -75,6 +75,18 @@ node tools/dev-server.js      panel + site -> http://127.0.0.1:4000 (panel at /a
 
 After any change to `site/`, `npm run audit` **must report "NO ISSUES"**.
 
+## Publishing (GitHub Pages)
+
+There is a GitHub Pages workflow: every push to `main` that changes anything under
+`site/` makes `.github/workflows/pages.yml` publish the `site/` folder only.
+Settings > Pages > Source must be **"GitHub Actions"**; with "Deploy from a branch"
+the repository root (the README) gets published instead.
+
+Asset paths are root-absolute, so the site only works correctly at the root of a
+domain. Under `xr-masters.github.io/website/` images and links are broken; a custom
+domain is needed to test it. Until then Railway is the test environment -- see
+`DEPLOY.md`.
+
 ## Panel login (GitHub OAuth)
 
 Login is via GitHub only; no email/password, no bypass, completely closed if
