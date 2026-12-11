@@ -42,6 +42,9 @@ let postsData = null;        // for blog/news list preview (fetched once)
 let pendingTemplate = null;  // blocks coming from "New page" template selection
 let currentDraftId = null;   // device-side auto-archive key (like an Outlook draft)
 let openedSlug = null;
+let openedCategory = null;   // category the post was opened from; sent as originalCategory
+                             // so the server cannot mistake a same-slug post in
+                             // another category for this one and move/delete it.
 let openedRev = null;      // conflict guard: revision captured when the post was opened
                              // slug of the EXISTING post open in the editor (null for new posts).
                              // Sent as originalSlug on save: even if the slug/category changes,
@@ -1082,7 +1085,8 @@ function collectPost(draft) {
     ...(isSolution() && solutionHeroData()),
     editor: "blocks",
     body: JSON.stringify(page.blocks),
-    originalSlug: openedSlug,          // mevcut postu duzenliyorsak eski slug (yoksa null)
+    originalSlug: openedSlug,          // old slug when editing an existing post (null for new)
+    originalCategory: openedCategory,  // and the category it came from (see findContent)
     baseRev: openedRev,                // acildigindaki surum -> sunucu cakismayi reddeder
     draft,
   };
@@ -1097,6 +1101,7 @@ async function save(draft) {
     dirty = false;
     page.slug = post.slug;
     openedSlug = post.slug;            // from now on we are editing the same post (prevents double-move)
+    openedCategory = post.category;    // a category change is now committed too
     if (draft) {
       toast("Draft saved", "ok");
     } else {
@@ -1323,7 +1328,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ---------- startup (post editor) ----------
-function resetEditor() { selId = null; past = []; future = []; dirty = false; insertAt = null; openedSlug = null; openedRev = null; }
+function resetEditor() { selId = null; past = []; future = []; dirty = false; insertAt = null; openedSlug = null; openedCategory = null; openedRev = null; }
 function clearDoc() {
   for (const id of ["bld-title", "bld-slug", "bld-teaser", "bld-desc", "bld-cover", "bld-logo", "bld-hero-image", "bld-hero-secondary"]) $(id).value = "";
   $("bld-cover-thumb").hidden = true;
@@ -1477,11 +1482,12 @@ window.XBuilder = {
     currentDraftId = slug ? "post-" + slug : "new-" + Date.now().toString(36);
     if (slug) {
       openedSlug = slug;                 // we are editing an existing post
+      openedCategory = category || null;  // refined below from the server response
       try {
         const d = await getJSON("/api/posts/" + slug);
         openedRev = d.rev || null;
         const data = d.data || {};
-        if (d.category) $("bld-cat").value = d.category;
+        if (d.category) { $("bld-cat").value = d.category; openedCategory = d.category; }
         $("bld-title").value = data.title || "";
         $("bld-slug").value = slug;
         $("bld-teaser").value = data.teaser || "";

@@ -240,7 +240,15 @@ function injectLoadMoreAssets(html, batches) {
     + `@media(max-width:1024px){.eael-post-grid{grid-template-columns:repeat(2,1fr);}}`
     + `@media(max-width:600px){.eael-post-grid{grid-template-columns:1fr;}}`
     // Checkbox is invisible but REMAINS FOCUSABLE (can be toggled with the keyboard Space key).
-    + `.xrm-lm-t{position:absolute;width:1px;height:1px;opacity:0;margin:0;padding:0;border:0}`
+    //
+    // position:FIXED, not absolute. Clicking a <label> focuses the control it
+    // belongs to, and the browser scrolls that control into view. The checkboxes
+    // sit at the very top of <body> (the ~ selector has to reach the cards from
+    // there), so with position:absolute every "Load More" click threw the reader
+    // back to the top of the page. A fixed element is always inside the viewport,
+    // so there is nothing to scroll to.
+    + `.xrm-lm-t{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;`
+    + `margin:0;padding:0;border:0;pointer-events:none}`
     + `.xrm-lm-wrap{text-align:center;margin:28px 0}`
     + `.xrm-load-more{display:inline-block;background:#004165;color:#fff;border:0;`
     + `border-radius:6px;padding:12px 30px;font-size:15px;font-weight:600;cursor:pointer}`
@@ -363,6 +371,54 @@ export function rebuildProjectsGrid(html, projects) {
   html = html.replace(
     /(<div class="elementor-element elementor-element-\w+ )elementor-grid-1( [^"]*elementor-widget-loop-grid")/,
     "$1elementor-grid-2$2");
+  return ensureProjectCss(html);
+}
+
+// --- The "Other Xperiences" sidebar on a single project page ---
+//
+// It was a WordPress loop grid rendered ONCE, at export time, and then frozen into
+// the HTML. All 54 project pages therefore carried the identical three cards, the
+// list never rotated when a project was added, one of the three was a leftover
+// duplicate page ("... - Copy"), the thumbnails belonged to other posts, and the
+// page you were reading recommended ITSELF.
+//
+// Now it is rebuilt from the content index on every build, like every other grid
+// on this site: newest first, the current page removed, real covers. Still no
+// JavaScript -- the cards are plain HTML.
+//
+// The heading is also renamed. The menu and the listing page say "Projects" while
+// the breadcrumb and this heading said "Xperiences"; two names for one thing. The
+// URLs stay /xperiences/... (F12), only the visible words change.
+const RELATED_COUNT = 3;
+const RELATED_HEADING = /(<h3 class="elementor-heading-title[^"]*">)\s*Other Xperiences\s*(<\/h3>)/i;
+// Visible breadcrumb. Its link also pointed at https://www.xr-masters.com/xperiences/
+// -- an absolute URL to the old WordPress host, for a page that does not exist here.
+// The listing lives at /projects/.
+const BREADCRUMB = /<a href="https:\/\/www\.xr-masters\.com\/xperiences\/" itemprop="item"><span itemprop="name">Xperiences<\/span><\/a>/g;
+const BREADCRUMB_FIXED = '<a href="/projects/" itemprop="item"><span itemprop="name">Projects</span></a>';
+// The same crumb in the JSON-LD graph, so Google sees the same word.
+const BREADCRUMB_LD = /("item":"https:\/\/www\.xr-masters\.com\/xperiences\/","name":)"Xperiences"/g;
+
+export function rebuildRelatedProjects(html, projects, currentSlug) {
+  html = html.replace(BREADCRUMB, BREADCRUMB_FIXED).replace(BREADCRUMB_LD, '$1"Projects"');
+  const heading = RELATED_HEADING.exec(html);
+  if (!heading) return html;                       // page has no such sidebar
+  html = html.replace(RELATED_HEADING, "$1Other Projects$2");
+
+  // The loop container belonging to THIS heading is the first one after it.
+  const from = heading.index;
+  const open = LOOP_OPEN.exec(html.slice(from));
+  if (!open) return html;
+  const start = from + open.index + open[0].length;
+  const end = matchingDivEnd(html, start);
+  if (end === -1) return html;
+
+  const picks = projects
+    .filter((p) => p.slug !== currentSlug)         // never recommend the page you are on
+    .slice(0, RELATED_COUNT);
+  if (!picks.length) return html;
+  const cards = picks.map(renderProjectCard).join("");
+  html = html.slice(0, start) + "\n" + cards + "\n" + html.slice(end);
   return ensureProjectCss(html);
 }
 

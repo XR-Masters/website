@@ -77,6 +77,40 @@ export function getType(key) {
   return t;
 }
 
+// The markdown source of one post inside ONE category, or null.
+// Filenames are <yyyy-mm-dd>-<slug>.md, so the date is unknown to the caller.
+export function mdFileFor(typeKey, slug, root = "") {
+  const dir = path.join(root, getType(typeKey).contentDir);
+  if (!fs.existsSync(dir)) return null;
+  const hit = fs.readdirSync(dir)
+    .find((f) => f.endsWith(`-${slug}.md`) && /^\d{4}-\d{2}-\d{2}-/.test(f));
+  return hit ? path.join(dir, hit) : null;
+}
+
+// Which record does this slug refer to? `category` is where the caller EXPECTS it
+// (the panel sends the category it opened the post from) and is checked FIRST.
+//
+// That ordering is the whole point. The same slug may legitimately exist in two
+// categories -- their URLs never collide (/<slug>/ vs /xperiences/<slug>/ vs
+// /solution/<slug>/) and the WordPress export has a dozen such pairs. A blind scan
+// returned the news record while the editor was saving a project, and the save path
+// read that as a "move": it deleted the news markdown, its generated page and its
+// copy on GitHub. Editing one post destroyed another.
+//
+// The scan stays as a fallback so that changing a post's category still finds the
+// old record, and so an older panel tab (which sends no category) keeps working.
+export function findContent(slug, category, root = "") {
+  if (category && TYPES[category]) {
+    const file = mdFileFor(category, slug, root);
+    if (file) return { type: TYPES[category], file };
+  }
+  for (const t of Object.values(TYPES)) {
+    const file = mdFileFor(t.key, slug, root);
+    if (file) return { type: t, file };
+  }
+  return null;
+}
+
 // Load template files. Tell the user what to do if any are missing.
 export function loadTypeAssets(key) {
   const t = getType(key);

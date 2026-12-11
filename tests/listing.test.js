@@ -79,6 +79,14 @@ test("Load More (news): no JS, GRID_SIZE cards opened per step", () => {
   assert.match(out, /<body[^>]*><input type="checkbox" id="xrm-lm-1"/, "toggles at start of body");
 });
 
+test("Load More (news): clicking it must not jump back to the top of the page", () => {
+  const out = rebuildNewsGrid(pageLM(), newsList(GRID_SIZE * 2));
+  // The toggles live at the start of <body>; a label click focuses its checkbox and
+  // the browser scrolls that into view. Only position:fixed keeps the reader in place.
+  assert.match(out, /\.xrm-lm-t\{position:fixed;/,
+    "absolute positioning scrolls the reader to the top on every click");
+});
+
 test("Load More (news): no button when post count is below GRID_SIZE", () => {
   const out = rebuildNewsGrid(pageLM(), newsList(GRID_SIZE - 2));
   assert.ok(!out.includes("xrm-load-more"), "no button when no extra batch to open");

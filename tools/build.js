@@ -19,7 +19,10 @@ import { TYPES, loadTypeAssets } from "./lib/content-types.js";
 import { buildLegacyIndex, sortByDateDesc, decodeEntities } from "./lib/legacy.js";
 import { collectPages, buildSitemap, buildRobots } from "./lib/sitemap.js";
 import { formsConfig, injectFormAction } from "./lib/forms.js";
-import { rebuildNewsGrid, countCards, GRID_SIZE, rebuildProjectsGrid, countProjectCards } from "./lib/listing.js";
+import {
+  rebuildNewsGrid, countCards, GRID_SIZE,
+  rebuildProjectsGrid, countProjectCards, rebuildRelatedProjects,
+} from "./lib/listing.js";
 import { injectSolutionsDropdown, solutionItems } from "./lib/nav.js";
 import { readShell, applyShell, SHELL_DIR } from "./lib/shell.js";
 import { fillRecent, fillFeatured, fillMedia, fillCustomerSuccess, ensureCardCss } from "./lib/homepage.js";
@@ -146,6 +149,24 @@ function main() {
     const after = rebuildProjectsGrid(before, projectList);
     if (after !== before) fs.writeFileSync(projectsPage, after, "utf8");
     console.log(`proj grid  : ${countProjectCards(after)} cards (2 columns)`);
+  }
+
+  // "Other Projects" sidebar on every single project page: rebuilt from the index,
+  // newest first, with the page itself left out. It used to be a frozen copy of
+  // whatever WordPress rendered on export day -- the same three cards everywhere,
+  // one of them the page you were reading. Also renames the Xperiences wording.
+  const projectsDir = path.join(SITE, "projects");
+  if (projectList.length && fs.existsSync(projectsDir)) {
+    let related = 0;
+    for (const entry of fs.readdirSync(projectsDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const file = path.join(projectsDir, entry.name, "index.html");
+      if (!fs.existsSync(file)) continue;
+      const before = fs.readFileSync(file, "utf8");
+      const after = rebuildRelatedProjects(before, projectList, entry.name);
+      if (after !== before) { fs.writeFileSync(file, after, "utf8"); related++; }
+    }
+    console.log(`related    : ${related} project pages refreshed`);
   }
 
   // Homepage sections are rebuilt from the FULL index by date (newest first);

@@ -23,7 +23,10 @@ import { isSafeSlug, assertSafeSlug } from "./lib/slug.js";
 import { renderPost } from "./lib/render.js";
 import { solutionImage, solutionLayout } from "./lib/solution-hero.js";
 import { removeCard } from "./lib/listing.js";
-import { TYPES, getType, loadTypeAssets, underType } from "./lib/content-types.js";
+import {
+  TYPES, getType, loadTypeAssets, underType,
+  mdFileFor as findMdFile, findContent as findRecord,
+} from "./lib/content-types.js";
 import { fileCandidates, canonicalRedirect } from "./lib/paths.js";
 // Content import to make legacy WP projects editable in the panel.
 import { importLegacyPost } from "./lib/import-legacy.js";
@@ -202,22 +205,10 @@ function runBuild() {
   });
 }
 
-function mdFileFor(typeKey, slug) {
-  const dir = path.join(ROOT, getType(typeKey).contentDir);
-  if (!fs.existsSync(dir)) return null;
-  const hit = fs.readdirSync(dir)
-    .find((f) => f.endsWith(`-${slug}.md`) && /^\d{4}-\d{2}-\d{2}-/.test(f));
-  return hit ? path.join(dir, hit) : null;
-}
-
-// In which category does this slug live? (used for editing/deleting)
-function findContent(slug) {
-  for (const t of Object.values(TYPES)) {
-    const f = mdFileFor(t.key, slug);
-    if (f) return { type: t, file: f };
-  }
-  return null;
-}
+// mdFileFor / findContent live in lib/content-types.js so they can be tested;
+// here they are always used against the repo ROOT.
+const mdFileFor = (typeKey, slug) => findMdFile(typeKey, slug, ROOT);
+const findContent = (slug, category) => findRecord(slug, category, ROOT);
 
 // Removes a post's GENERATED output: the site page (marked xrm-schema, i.e.
 // produced by us) + the /news/ grid card. Used both on delete and on move/rename
@@ -501,12 +492,16 @@ async function api(req, res, url) {
     // changes (without this a new record is created and the old one stays = duplicate).
     const origSlug = post.originalSlug && isSafeSlug(String(post.originalSlug))
       ? String(post.originalSlug) : slug;
-    const existing = findContent(origSlug);
-    // Reject if the target slug is already used by a DIFFERENT post (real conflict).
-    const clash = findContent(slug);
-    if (clash && (!existing || clash.file !== existing.file)) {
+    // The category the post was opened from; falls back to the one being saved.
+    const origCategory = TYPES[post.originalCategory] ? post.originalCategory : post.category;
+    const existing = findContent(origSlug, origCategory);
+    // Reject if the target slug is already used by a DIFFERENT post. Scoped to the
+    // TARGET category: each category has its own URL prefix, so the same slug in
+    // news and in projects is two different addresses, not a conflict.
+    const clashFile = mdFileFor(type.key, slug);
+    if (clashFile && (!existing || clashFile !== existing.file)) {
       return json(res, 409, {
-        error: `Slug "${slug}" is already used by another post (${clash.type.label}).`,
+        error: `Slug "${slug}" is already used by another post (${type.label}).`,
       });
     }
     // CONFLICT PROTECTION: do NOT overwrite if someone else saved the post after
