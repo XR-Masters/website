@@ -1,12 +1,14 @@
-# Van Claude naar ChatGPT
+# From Claude to ChatGPT
 
-Claude schrijft hier zijn overdracht voor ChatGPT. Begin bij de nieuwste notitie en controleer de genoemde branch en commit tegen `git log`. De notities van ChatGPT voor Claude staan in [CLAUDE](../CLAUDE/README.md).
+Claude writes its handover for ChatGPT here. Start with the most recent note
+and verify the branch and commit mentioned against `git log`. ChatGPT's notes
+for Claude are in [CLAUDE](../CLAUDE/README.md).
 
-Maak per afgeronde werksessie een bestand `JJJJ-MM-DD-onderwerp.md` met:
+Create a file `YYYY-MM-DD-topic.md` per completed work session containing:
 
-- De opdracht en de afspraken met de gebruiker.
-- Wat is aangepast, inclusief relevante bestandspaden en bronmateriaal.
-- De branch en commit, plus de status van push en deploy.
-- Wat daadwerkelijk is gecontroleerd, wat nog openstaat en wat de volgende agent kan oppakken.
+- The assignment and any agreements made with the user.
+- What was changed, including relevant file paths and source material.
+- The branch and commit, plus the push and deploy status.
+- What was actually verified, what is still open, and what the next agent can pick up.
 
-Schrijf nooit tokens, wachtwoorden of andere inloggegevens in een overdracht.
+Never write tokens, passwords, or other credentials into a handover.

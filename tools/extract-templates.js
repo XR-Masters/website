@@ -1,7 +1,8 @@
-// Iki kategori icin template uretir: haberler (blog) ve projeler (xperiences).
+// Generates templates for two categories: news (blog) and projects (xperiences).
 //
-// Bolgeler regex capalariyla bulunur. Capa bulunamazsa veya beklenenden farkli
-// sayida eslesirse script DURUR; sessizce yanlis template uretmez.
+// Regions are located with regex anchors. If an anchor is not found, or the
+// match count differs from expected, the script STOPS; it never silently produces
+// a wrong template.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -13,9 +14,9 @@ const SHARED_CSS = ["7", "4534", "4552", "4561", "6865", "10598"];
 // --- kategori tanimlari ---
 const TYPES = {
   news: {
-    // Dosyalar site/news altinda toplandi; URL yine /<slug>/ (bkz. lib/paths.js).
+    // Files are grouped under site/news; the URL is still /<slug>/ (see lib/paths.js).
     dir: path.join("site", "news"),
-    // Kokte sayfalar da var; sadece blog postlarindan sablon cikarilir.
+    // Root-level pages also exist here; extract the template only from blog posts.
     requireBodyClass: "single-post",
     // WordPress temasi: entry-title / entry-content
     titleRe: /<h1 class="entry-title"[^>]*>[\s\S]*?<\/h1>/,
@@ -26,43 +27,43 @@ const TYPES = {
     articleRe: /<article id="post-\d+" class="(wpbf-post-layout-default[^"]*)"/,
     articleOut: '<article id="post-{{POST_ID}}" class="{{ARTICLE_CLASS}}"',
   },
-  // Solutions: sayfalar tamamen OZEL Elementor tasarimlari -- ortak bir
-  // "baslik + icerik" yuvasi yok. Bu yuzden sablon, sayfanin KABUGUNU (head,
-  // ust menu, footer) alir ve wp-post bolgesinin ICINI kendi solution
-  // duzenimizle (hero + icerik) degistirir. Blog'dan tamamen ayri gorunum.
+  // Solutions: pages are fully CUSTOM Elementor designs -- there is no shared
+  // "title + content" slot. The template therefore takes the page SHELL (head,
+  // top menu, footer) and replaces the INTERIOR of the wp-post region with our
+  // own solution layout (hero + content). Completely different look from the blog.
   solutions: {
     dir: path.join("site", "solutions"),
     requireBodyClass: "single-solution",
-    region: /<div\s+data-elementor-type="wp-post"[^>]*>/,   // ici degistirilir
+    region: /<div\s+data-elementor-type="wp-post"[^>]*>/,   // interior is replaced
     titleRe: null, contentOpenRe: null, articleRe: null,
   },
   projects: {
     dir: path.join("site", "projects"),
-    // Elementor: heading-title widget + theme-post-content widget
+    // Elementor: heading-title widget + theme-post-content widget  (unchanged)
     titleRe: /<h1 class="elementor-heading-title elementor-size-default">[\s\S]*?<\/h1>/,
     titleOut: '<h1 class="elementor-heading-title elementor-size-default">{{ENTRY_TITLE}}</h1>',
     contentOpenRe: /<div class="elementor-element elementor-element-[0-9a-f]+ elementor-widget elementor-widget-theme-post-content"[^>]*>\s*<div class="elementor-widget-container">/,
     contentEndRe: /<\/div>\s*<\/div>/,
     contentCloseTag: null,          // ilk kapanisa kadar
-    articleRe: null,                // Elementor sayfalarinda wpbf article yok
-    // Elementor single-post sarmalayicisi post-<id> tasiyor; template id (7864)
-    // paylasilan ve kalmali, ama post id per-post.
+    articleRe: null,                // Elementor pages have no wpbf article element
+    // The Elementor single-post wrapper carries post-<id>; the template id (7864)
+    // is shared and must stay, but the post id is per-post.
     wrapperRe: /(<div  data-elementor-type="single-post" data-elementor-id="\d+" class=")([^"]*)(")/,
-    // Kaynak sayfanin (Castrol) hero gorseli sablona gomuluydu: her yeni proje
-    // sayfasinda o foto cikiyordu. Image widget'inin icindeki <picture>/<img>
-    // blogu {{HERO_IMAGE}} ile degistirilir -> her proje kendi kapagini gosterir.
+    // The source page's (Castrol) hero image was baked into the template: every new
+    // project page was showing that photo. The <picture>/<img> block inside the image
+    // widget is replaced with {{HERO_IMAGE}} -> each project shows its own cover.
     hero: true,
   },
 };
 
-// Solution sayfasinin KENDI duzeni (blog'dan tamamen ayri): koyu hero seridi
-// (baslik + ozet + kapak gorseli) ve altinda genis icerik alani. Yazi tipi ve
-// renkler sitenin kurumsal paletinden (#004165 / #0068A3 / #FE4F06).
+// Solution page's OWN layout (completely separate from the blog): a dark hero
+// stripe (title + teaser + cover image) with a wide content area below.
+// Typeface and colours from the site's corporate palette (#004165 / #0068A3 / #FE4F06).
 const SOLUTION_LAYOUT = `
 <style>
-/* Solution sayfasi duzeni:
-   USTTE mavi banner -> solda BASLIK, saginda GORSEL
-   ALTINDA icerik    -> ara baslik, ozet (teaser) ve metin                   */
+/* Solution page layout:
+   TOP: blue banner  -> title on the left, image on the right
+   BELOW: content    -> subheadings, teaser and body text                    */
 .xrm-sol-hero{background:linear-gradient(135deg,#013453 0%,#004165 55%,#0068A3 100%);color:#fff;padding:56px 24px 60px}
 .xrm-sol-hero-in{max-width:1180px;margin:0 auto;display:flex;gap:48px;align-items:center;flex-wrap:wrap}
 .xrm-sol-hero-text{flex:1 1 440px;min-width:300px;align-self:flex-start;padding-top:2px}
@@ -108,8 +109,8 @@ function ownCss(html) {
     .filter((id) => !SHARED_CSS.includes(id)).sort();
 }
 
-// Bir kaynagin template olabilmesi icin TUM bu bolgeler sayfada bulunmali.
-// (Ilk denemede en kucuk sayfa secilmisti ama onda meta description yoktu.)
+// ALL of these regions must be present in a page for it to be a valid template source.
+// (The first attempt picked the smallest page, but it had no meta description.)
 const REQUIRED = (cfg) => [
   ["title", /<title>[\s\S]*?<\/title>/],
   ["description", /<meta name="description" content="[^"]*"/],
@@ -122,18 +123,18 @@ const REQUIRED = (cfg) => [
   ["modified", /<meta property="article:modified_time" content="[^"]*"/],
   ["json-ld", /<script type="application\/ld\+json"[^>]*>/],
   ["body class", /<body class="[^"]*"/],
-  ...(cfg.region ? [["wp-post bolgesi", cfg.region]] : [["h1", cfg.titleRe], ["icerik kabi", cfg.contentOpenRe]]),
+  ...(cfg.region ? [["wp-post region", cfg.region]] : [["h1", cfg.titleRe], ["content container", cfg.contentOpenRe]]),
   ...(cfg.articleRe ? [["article", cfg.articleRe]] : []),
 ];
 
-// En uygun kaynak: en yaygin CSS kumesinde, tum bolgeleri olan, en kucuk sayfa.
+// Best source: smallest page that has the most common CSS set and all required regions.
 function pickSource(dir, cfg) {
   const rows = [];
   for (const slug of fs.readdirSync(dir).sort()) {
     const f = path.join(dir, slug, "index.html");
     if (!fs.existsSync(f)) continue;
     const html = fs.readFileSync(f, "utf8");
-    if (html.includes('class="xrm-schema"')) continue;      // bizim urettigimiz
+    if (html.includes('class="xrm-schema"')) continue;      // our own generated output
     if (cfg.requireBodyClass) {
       const bc = /<body class="([^"]*)"/.exec(html);
       if (!bc || !bc[1].split(/\s+/).includes(cfg.requireBodyClass)) continue;
@@ -148,17 +149,17 @@ function pickSource(dir, cfg) {
   const bySize = (a, b) => a.size - b.size;
   let pool = rows.filter((r) => r.css === common).sort(bySize);
   let valid = pool.filter((r) => req.every(([, re]) => re.test(r.html)));
-  // En yaygin CSS kumesinde uygun sayfa yoksa TUM sayfalara bak. Solutions'ta
-  // boyle oldu: en kalabalik kume, icerik bolgesi olmayan eski Elementor
-  // sayfalariydi -> script duruyordu, oysa uygun kaynak baska kumedeydi.
+  // If no valid page exists in the most common CSS set, search ALL pages.
+  // This happened with Solutions: the largest set was old Elementor pages with no
+  // content region -> the script was stopping, while a valid source was in another set.
   if (!valid.length) {
     pool = [...rows].sort(bySize);
     valid = pool.filter((r) => req.every(([, re]) => re.test(r.html)));
   }
   if (!valid.length) {
     const why = req.filter(([, re]) => !re.test(pool[0].html)).map(([n]) => n);
-    throw new Error(`${dir}: uygun kaynak yok. ${pool[0].slug} sayfasinda `
-      + `eksik bolgeler: ${why.join(", ")}`);
+    throw new Error(`${dir}: no valid source found. Missing regions in ${pool[0].slug}: `
+      + why.join(", "));
   }
   return {
     ...valid[0], commonCss: common,
@@ -177,8 +178,8 @@ function extract(typeName) {
     const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
     const all = [...html.matchAll(g)];
     if (all.length !== expect) {
-      throw new Error(`[${typeName}/${name}] ${expect} eslesme bekleniyordu, `
-        + `${all.length} bulundu (kaynak: ${src.slug})`);
+      throw new Error(`[${typeName}/${name}] expected ${expect} match(es), `
+        + `found ${all.length} (source: ${src.slug})`);
     }
     const m = all[0];
     html = html.slice(0, m.index) + out + html.slice(m.index + m[0].length);
@@ -186,12 +187,13 @@ function extract(typeName) {
     return m;
   };
 
-  // Solutions: once GOVDEYI degistir. Kaynak sayfanin ozel icerigi fazladan
-  // og:image/meta tasiyor; bolgeyi bastan atinca head yamalari tek eslesme bulur.
+  // Solutions: replace the BODY first. The source page's custom content carries
+  // extra og:image/meta tags; discarding the region up front ensures the head
+  // patches find exactly one match.
   if (cfg.region) {
-    // Kabugu koru, wp-post bolgesinin ICINI kendi solution duzenimizle degistir.
+    // Preserve the shell; replace the INTERIOR of the wp-post region with our solution layout.
     const m = cfg.region.exec(html);
-    if (!m) throw new Error(`[${typeName}] wp-post bolgesi bulunamadi`);
+    if (!m) throw new Error(`[${typeName}] wp-post region not found`);
     const start = m.index + m[0].length;
     let depth = 1, end = -1;
     const tags = /<\/?div\b[^>]*>/g;
@@ -201,8 +203,8 @@ function extract(typeName) {
       depth += t[0][1] === "/" ? -1 : 1;
       if (depth === 0) { end = t.index; break; }
     }
-    if (end === -1) throw new Error(`[${typeName}] wp-post kapanisi bulunamadi`);
-    applied.push({ name: "wp-post govdesi", chars: end - start });
+    if (end === -1) throw new Error(`[${typeName}] wp-post closing tag not found`);
+    applied.push({ name: "wp-post body", chars: end - start });
     html = html.slice(0, start) + SOLUTION_LAYOUT + html.slice(end);
   }
 
@@ -220,11 +222,11 @@ function extract(typeName) {
     '<meta property="og:url" content="{{CANONICAL}}">');
   const OG_IMG = /<meta property="og:image" content="[^"]*"\s*\/?>\s*(?:<meta property="og:image:(?:width|height)" content="[^"]*"\s*\/?>\s*)*/;
   if (cfg.region) {
-    // Solution sayfalarinin head'inde SEO eklentisi sayfadaki tum gorselleri
-    // og:image olarak listeliyor (5 adet). Ilki placeholder olur, kalanlar
-    // silinir: her solution kendi kapagini kullansin.
+    // The SEO plugin lists every image on a solution page as an og:image in the
+    // head (5 entries). The first becomes a placeholder; the rest are removed so
+    // each solution uses its own cover.
     const first = OG_IMG.exec(html);
-    if (!first) throw new Error(`[${typeName}] og:image bulunamadi`);
+    if (!first) throw new Error(`[${typeName}] og:image not found`);
     html = html.slice(0, first.index) + "{{OG_IMAGE_META}}\n"
       + html.slice(first.index + first[0].length);
     html = html.replace(
@@ -239,13 +241,13 @@ function extract(typeName) {
     '<meta property="article:modified_time" content="{{MODIFIED_TIME}}">');
 
 
-  // Twitter karti kaynak sayfanin basligini/ozetini tasiyordu (orn. projects
-  // sablonunda "Castrol Product Visualization"): her sayfa kendi degerini
-  // kullansin. Rocket'in preload linki de kaynak sayfanin hero gorselini
-  // on-yukluyordu -> silinir.
+  // The Twitter card was carrying the source page's title/description (e.g.
+  // "Castrol Product Visualization" in the projects template): each page should
+  // use its own values. Rocket's preload link was also pre-loading the source
+  // page's hero image -> removed.
   if (/<meta name="twitter:image"/.test(html)) {
-    // Kaynak sayfadan kalan SABIT gorsel her sayfada ayni yanlis onizlemeyi
-    // veriyordu; postun kendi kapagiyla doldurulur.
+    // The hardcoded image left over from the source page was showing the same
+    // wrong preview on every page; replaced with the post's own cover.
     replaceOne("twitter:image", /<meta name="twitter:image" content="[^"]*"\s*\/?>/,
       "{{TWITTER_IMAGE}}");
   }
@@ -268,15 +270,15 @@ function extract(typeName) {
   const bodyM = replaceOne("body class", /<body class="([^"]*)"/,
     '<body class="{{BODY_CLASS}}"');
 
-  // Breadcrumb'in SON ogesi kaynak sayfanin basligini tasiyordu (orn. projects
-  // sablonunda "Castrol Product Visualization"): her sayfa kendi basligini
-  // gostersin diye placeholder'a cevrilir.
+  // The LAST breadcrumb item was carrying the source page's title (e.g.
+  // "Castrol Product Visualization" in the projects template): replaced with
+  // a placeholder so each page shows its own title.
   const crumbRe = /(class="wpbf-breadcrumb wpbf-breadcrumb-last"><span itemprop="item"><span itemprop="name">)[^<]*(<\/span>)/;
   const crumb = crumbRe.exec(html);
   if (crumb) {
     html = html.slice(0, crumb.index) + crumb[1] + "{{ENTRY_TITLE}}" + crumb[2]
       + html.slice(crumb.index + crumb[0].length);
-    applied.push({ name: "breadcrumb basligi", chars: crumb[0].length });
+    applied.push({ name: "breadcrumb title", chars: crumb[0].length });
   }
 
   let articleClassRaw = null;
@@ -287,72 +289,72 @@ function extract(typeName) {
   let wrapperClassRaw = null;
   if (cfg.wrapperRe) {
     const w = cfg.wrapperRe.exec(html);
-    if (!w) throw new Error(`[${typeName}] elementor sarmalayici bulunamadi`);
+    if (!w) throw new Error(`[${typeName}] Elementor wrapper not found`);
     wrapperClassRaw = w[2];
     html = html.slice(0, w.index) + w[1] + "{{WRAPPER_CLASS}}" + w[3]
       + html.slice(w.index + w[0].length);
-    applied.push({ name: "elementor sarmalayici", chars: w[0].length });
+    applied.push({ name: "Elementor wrapper", chars: w[0].length });
   }
 
   if (cfg.hero) {
-    // Kaynak sayfanin (Castrol) hero gorseli sablona gomuluydu -> her yeni
-    // proje sayfasinda o fotograf cikiyordu. Hero, BASLIK widget'inin hemen
-    // ustundeki gorseldir: basliktan onceki SON <picture> blogu {{HERO_IMAGE}}
-    // ile degistirilir, boylece her proje kendi kapagini gosterir.
+    // The source page's (Castrol) hero image was baked into the template -> every new
+    // project page was showing that photo. The hero is the image immediately ABOVE the
+    // title widget: the LAST <picture> block before the title is replaced with
+    // {{HERO_IMAGE}}, so each project shows its own cover.
     const titleAt = html.indexOf("elementor-widget-theme-post-title");
     const picAt = titleAt === -1 ? -1 : html.lastIndexOf("<picture>", titleAt);
     if (picAt !== -1) {
       const close = html.indexOf("</picture>", picAt);
       const end = close === -1 ? -1 : close + "</picture>".length;
-      // Yalniz baslikla ARASINDA ise hero'dur (uzaksa sayfanin baska gorseli).
+      // Only a hero if it falls BETWEEN the picture and the title (if far apart it's another image).
       if (end !== -1 && titleAt - picAt < 4000) {
-        applied.push({ name: "hero gorseli", chars: end - picAt });
+        applied.push({ name: "hero image", chars: end - picAt });
         html = html.slice(0, picAt) + "{{HERO_IMAGE}}" + html.slice(end);
       }
     }
   }
 
   if (cfg.hero) {
-    // Basligin hemen ALTINDAKI heading widget'i kaynak sayfanin alt basligiydi
-    // ("Castrol / Castrol Magnatec / XR-Masters") -> her projede kendi ozeti.
+    // The heading widget IMMEDIATELY BELOW the title was the source page's subtitle
+    // ("Castrol / Castrol Magnatec / XR-Masters") -> each project uses its own teaser.
     const sub = /(<div class="elementor-element elementor-element-\w+ elementor-widget elementor-widget-heading"[^>]*>\s*<div class="elementor-widget-container">\s*<h2 class="elementor-heading-title elementor-size-default">)[^<]*(<\/h2>)/;
     const sm = sub.exec(html);
     if (sm && sm.index > html.indexOf("{{ENTRY_TITLE}}")) {
       html = html.slice(0, sm.index) + sm[1] + "{{TEASER}}" + sm[2]
         + html.slice(sm.index + sm[0].length);
-      applied.push({ name: "alt baslik", chars: sm[0].length });
+      applied.push({ name: "subtitle", chars: sm[0].length });
     }
   }
 
-  // Elementor JS config'indeki excerpt kaynak sayfanin metniydi -> bosalt.
+  // The excerpt in the Elementor JS config was the source page's text -> clear it.
   html = html.replace(/"excerpt":"[^"]*"/g, '"excerpt":""');
 
   if (!cfg.region) {
 
   replaceOne("h1", cfg.titleRe, cfg.titleOut);
 
-  // --- govde ---
+  // --- body ---
   const open = cfg.contentOpenRe.exec(html);
-  if (!open) throw new Error(`[${typeName}] icerik kabi bulunamadi`);
+  if (!open) throw new Error(`[${typeName}] content container not found`);
   const afterOpen = open.index + open[0].length;
   const endRe = new RegExp(cfg.contentEndRe.source, "g");
   endRe.lastIndex = afterOpen;
   const end = endRe.exec(html);
-  if (!end) throw new Error(`[${typeName}] icerik sonu bulunamadi`);
+  if (!end) throw new Error(`[${typeName}] content end not found`);
   let bodyEnd = end.index;
   if (cfg.contentCloseTag) {
     const seg = html.slice(afterOpen, end.index);
     const ci = seg.lastIndexOf(cfg.contentCloseTag);
-    if (ci === -1) throw new Error(`[${typeName}] ${cfg.contentCloseTag} bulunamadi`);
+    if (ci === -1) throw new Error(`[${typeName}] ${cfg.contentCloseTag} not found`);
     bodyEnd = afterOpen + ci;
   }
-  applied.push({ name: "govde", chars: bodyEnd - afterOpen });
+  applied.push({ name: "body", chars: bodyEnd - afterOpen });
   html = html.slice(0, afterOpen) + "\n{{ENTRY_CONTENT}}\n" + html.slice(bodyEnd);
   }
 
-  // --- gizli per-post izleri ---
+  // --- hidden per-post traces ---
   if (/<link rel="alternate" title="JSON"/.test(html)) {
-    replaceOne("wp-json linki (silindi)",
+    replaceOne("wp-json link (removed)",
       /<link rel="alternate" title="JSON" type="application\/json" href="[^"]*"\s*\/?>/, "");
   }
   if (/"post":\{"id":\d+,"title":"/.test(html)) {
@@ -365,7 +367,7 @@ function extract(typeName) {
   }
   html = html.replace(/\s*<!-- This website is like a Rocket[\s\S]*?-->\s*$/, "\n");
 
-  // --- kalan iz kontrolu ---
+  // --- remaining trace check ---
   const srcId = (/postid-(\d+)/.exec(html0) || [])[1];
   const leftover = {
     postId: srcId ? (html.match(new RegExp(srcId, "g")) || []).length : 0,
@@ -398,15 +400,15 @@ function extract(typeName) {
 for (const name of Object.keys(TYPES)) {
   const r = extract(name);
   console.log(`\n=== ${name} ===`);
-  console.log(`  kaynak    : ${r.src.slug}`);
-  console.log(`  ortak CSS : ${r.src.commonCss || "(yok)"}  `
-    + `(${r.src.poolSize}/${r.src.total} sayfa ayni kumede)`);
-  console.log(`  template  : ${r.size.toLocaleString()} krk, ${r.applied.length} bolge`);
-  const body = r.applied.find((a) => a.name === "govde" || a.name === "wp-post govdesi");
-  console.log(`  govde     : ${body.chars.toLocaleString()} krk`);
-  console.log(`  kalan iz  : postid=${r.leftover.postId}x slug=${r.leftover.slug}x`);
-  console.log(`  placeholder: ${r.leftover.placeholders.length} cesit`);
+  console.log(`  source    : ${r.src.slug}`);
+  console.log(`  common CSS: ${r.src.commonCss || "(none)"}  `
+    + `(${r.src.poolSize}/${r.src.total} pages share the set)`);
+  console.log(`  template  : ${r.size.toLocaleString()} chars, ${r.applied.length} regions`);
+  const body = r.applied.find((a) => a.name === "body" || a.name === "wp-post body");
+  console.log(`  body      : ${body.chars.toLocaleString()} chars`);
+  console.log(`  traces    : postid=${r.leftover.postId}x slug=${r.leftover.slug}x`);
+  console.log(`  placeholders: ${r.leftover.placeholders.length} distinct`);
   if (r.leftover.postId || r.leftover.slug) {
-    console.log(`  !! UYARI: kaynak kimligi hala iceride`);
+    console.log(`  !! WARNING: source identity still present`);
   }
 }

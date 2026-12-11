@@ -1,16 +1,16 @@
-// site/ icindeki dosyalari istenen duzene TASIR (adresler degismez).
+// MOVES files inside site/ into the desired layout (URLs do not change).
 //
-//   node tools/restructure-site.mjs --dry     # ne yapacagini yazar, dokunmaz
-//   node tools/restructure-site.mjs           # tasir (git mv, gecmis korunur)
+//   node tools/restructure-site.mjs --dry     # prints what it would do, no changes
+//   node tools/restructure-site.mjs           # moves (git mv, history preserved)
 //
-// Hedef:
-//   site/news/<slug>/      blog postlari (+ mevcut /news/ liste sayfasi)
-//   site/projects/<slug>/  projeler      (+ mevcut /projects/ liste sayfasi)
-//   site/solutions/<slug>/ solution'lar
-//   site/forms/<ad>.html   form sayfalari
-//   site/<ad>.html         tekil sayfalar (about-us, privacy-policy, ...)
+// Target layout:
+//   site/news/<slug>/      blog posts (+ existing /news/ list page)
+//   site/projects/<slug>/  projects   (+ existing /projects/ list page)
+//   site/solutions/<slug>/ solutions
+//   site/forms/<name>.html form pages
+//   site/<name>.html       standalone pages (about-us, privacy-policy, ...)
 //
-// HICBIR SEY SILINMEZ: her sey tasinir. Adres cevrimi paths.js'te.
+// NOTHING IS DELETED: everything is moved. URL mapping in paths.js.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -18,7 +18,7 @@ import { execFileSync } from "node:child_process";
 
 const SITE = "site";
 const DRY = process.argv.includes("--dry");
-// WordPress altyapisi ve uretilmis varliklar yerinde kalir.
+// WordPress infrastructure and generated assets stay in place.
 const KEEP = new Set(["wp-content", "wp-includes", "assets", "cdn-cgi", "elementor_reflogo",
   "news", "projects", "solutions", "forms", "index.html", "robots.txt", "sitemap.xml"]);
 // Form sayfalari forms/ altina gider.
@@ -31,7 +31,7 @@ for (const name of fs.readdirSync(SITE).sort()) {
   const p = path.join(SITE, name);
   if (KEEP.has(name) || !fs.statSync(p).isDirectory()) continue;
 
-  // Eski klasor adlari -> yeni klasor (icindeki TUM sayfalar birlikte tasinir).
+  // Old folder names -> new folder (ALL pages inside are moved together).
   if (name === "xperiences" || name === "solution") {
     const target = name === "xperiences" ? "projects" : "solutions";
     for (const sub of fs.readdirSync(p)) {
@@ -45,15 +45,15 @@ for (const name of fs.readdirSync(SITE).sort()) {
   const cls = bodyClassOf(fs.readFileSync(index, "utf8"));
 
   if (cls.includes("single-post")) {
-    moves.push([p, path.join(SITE, "news", name)]);          // blog postu
+    moves.push([p, path.join(SITE, "news", name)]);          // blog post
   } else if (FORMS.has(name)) {
     moves.push([index, path.join(SITE, "forms", `${name}.html`)]);
   } else {
-    moves.push([index, path.join(SITE, `${name}.html`)]);    // tekil sayfa
+    moves.push([index, path.join(SITE, `${name}.html`)]);    // standalone page
   }
 }
 
-console.log(`${moves.length} tasima${DRY ? " (DENEME)" : ""}`);
+console.log(`${moves.length} moves${DRY ? " (DRY RUN)" : ""}`);
 const bucket = {};
 for (const [, to] of moves) {
   const k = path.relative(SITE, to).split(path.sep)[0];
@@ -71,10 +71,10 @@ for (const [from, to] of moves) {
   try {
     execFileSync("git", ["mv", from, to], { stdio: "pipe" });
   } catch {
-    fs.renameSync(from, to);                      // takip edilmeyen dosyalar
+    fs.renameSync(from, to);                      // untracked files
   }
-  // Sayfasi alinan klasor bossa kaldir (icerik tasindi, kayip yok).
+  // Remove the now-empty directory the page was taken from (content moved, no loss).
   const dir = path.dirname(from);
   if (dir !== SITE && fs.existsSync(dir) && !fs.readdirSync(dir).length) fs.rmdirSync(dir);
 }
-console.log("tasima bitti. simdi: node tools/build.js && node tools/url-map.mjs --diff .url-before.json");
+console.log("move complete. next: node tools/build.js && node tools/url-map.mjs --diff .url-before.json");

@@ -1,5 +1,5 @@
-// Frontmatter ayristirici. YAML'in sadece ihtiyac duydugumuz alt kumesi:
-// key: value, tirnakli stringler, boolean, liste yok. Harici bagimlilik yok.
+// Frontmatter parser. Only the YAML subset we need:
+// key: value, quoted strings, boolean, no lists. No external dependencies.
 
 const FENCE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 
@@ -17,9 +17,9 @@ function coerce(raw) {
 
 export function parseFrontmatter(text) {
   if (typeof text !== "string") throw new Error("Expected text");
-  // Windows editorleri (ve PowerShell'in Set-Content'i) dosya basina BOM
-  // yazar. BOM kalirsa '---' satirbasinda sayilmaz, frontmatter hic
-  // gorulmez ve hata "'title' zorunlu" diye yanlis yerden gelir.
+  // Windows editors (and PowerShell's Set-Content) write a BOM at the start of
+  // the file. If the BOM remains, '---' is not seen at column 0, the frontmatter
+  // is not found at all, and the error "'title' is required" comes from the wrong place.
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   const m = FENCE.exec(text);
   if (!m) return { data: {}, body: text, hasFrontmatter: false };

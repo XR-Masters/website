@@ -1,19 +1,19 @@
-// Canli sayfadan KAYNAK markdown'i geri uretir (kurtarma araci).
+// Recovers the SOURCE markdown from a live page (recovery tool).
 //
 //   node tools/recover-page.mjs <url> <content/solutions/YYYY-MM-DD-slug.md>
 //
-// Neden: panelden yayinlanan bir solution ("Location-aware AI Agents") canli
-// konteynerin diskinde duruyordu ama GitHub'a yazilmamisti. Deploy konteyneri
-// yeniden kurdugu icin o sayfa KAYBOLACAKTI. Bu script yayinlanmis HTML'deki
-// serbest tuvali (xb-canvas) okuyup blok agacina ve frontmatter'a cevirir,
-// boylece icerik depoya girer ve panelden yine duzenlenebilir.
+// Why: a solution published from the panel ("Location-aware AI Agents") was living
+// on the live container's disk but had never been written to GitHub. When the deploy
+// container was rebuilt that page WOULD HAVE BEEN LOST. This script reads the free
+// canvas (xb-canvas) from the published HTML, converts it to a block tree and
+// frontmatter, so the content enters the repo and can be edited from the panel again.
 
 import fs from "node:fs";
 import path from "node:path";
 
 const [url, out] = process.argv.slice(2);
 if (!url || !out) {
-  console.error("kullanim: node tools/recover-page.mjs <url> <hedef.md>");
+  console.error("usage: node tools/recover-page.mjs <url> <target.md>");
   process.exit(1);
 }
 
@@ -29,7 +29,7 @@ const date = pick(/<meta property="article:published_time" content="(\d{4}-\d{2}
   || new Date().toISOString().slice(0, 10);
 
 const canvas = /<div class="xb-page xb-canvas"[^>]*>([\s\S]*?)<\/section>/.exec(html);
-if (!canvas) { console.error("sayfada serbest tuval (xb-canvas) yok"); process.exit(1); }
+if (!canvas) { console.error("no free canvas (xb-canvas) found on page"); process.exit(1); }
 
 const uid = () => "rec" + Math.random().toString(36).slice(2, 9);
 const num = (s, k) => {
@@ -39,8 +39,9 @@ const num = (s, k) => {
   return m[2] === "%" ? Math.round((v / 100) * 1200) : Math.round(v);
 };
 
-// Yayinlanmis blok kabugundan (xb-teaser / xb-text / xb-head / img) blok tipini
-// ve ic HTML'i cikar. Tuval konumu (left/top/width) props.pos'a geri yazilir.
+// Extract block type and inner HTML from each published block shell
+// (xb-teaser / xb-text / xb-head / img). Canvas position (left/top/width) is
+// written back to props.pos.
 const BLOCK = /<div class="xb-abs[^"]*"(?: style="([^"]*)")?>([\s\S]*?)(?=<div class="xb-abs|\s*<\/div>\s*$)/g;
 const blocks = [];
 for (const m of canvas[1].matchAll(BLOCK)) {
@@ -64,7 +65,7 @@ for (const m of canvas[1].matchAll(BLOCK)) {
   } else if (body) blocks.push({ id: uid(), type: "text", props: { style: {}, pos, html: body } });
 }
 
-// Tuvaldeki Y'ler banner yuksekligini iceriyordu; kaynakta oldugu gibi kalir.
+// The Y values in the canvas included the banner height; kept as-is from the source.
 const fm = [
   "---",
   `title: ${JSON.stringify(title)}`,
@@ -80,5 +81,5 @@ const fm = [
 
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, fm, "utf8");
-console.log(`${out}: ${blocks.length} blok, baslik "${title}", banner ${layout}`);
-console.log("tipler:", blocks.map((b) => b.type).join(", "));
+console.log(`${out}: ${blocks.length} blocks, title "${title}", banner ${layout}`);
+console.log("types:", blocks.map((b) => b.type).join(", "));

@@ -1,110 +1,116 @@
 # website
 
-XR Masters kurumsal sitesi + uzerine icerik ekleyen kendi yapim panel.
-`site/` bir WordPress export'unun STATIK kopyasidir (canli, ~300+ sayfa); panel
-onun uzerine markdown/blok icerik uretir. Cerceve (framework) yok, calisma
-zamani bagimliligi sadece `marked`.
+XR Masters corporate site + a custom-built content panel that publishes to it.
+`site/` is a STATIC copy of a WordPress export (live, ~300+ pages); the panel
+generates markdown/block content on top of it. No framework; the only runtime
+dependency is `marked`.
 
-## Yapi
+## Structure
 
 ```
-site/      statik site (yayina giden klasor, canli WordPress export'u)
-content/   panelden gelen icerik: content/news, content/projects, content/pages
-panel/     icerik paneli (index.html + app.js + builder.js + style.css, framework yok)
-tools/     build, denetim, dev-server, sablon cikarma
-tools/lib/ paylasilan moduller (render, blocks, homepage, sanitize, github-auth, ...)
-tests/     node:test (199+ test)
+site/      static site (the folder that gets served; live WordPress export)
+content/   content from the panel: content/news, content/projects, content/pages
+panel/     content panel (index.html + app.js + builder.js + style.css, no framework)
+tools/     build, audit, dev-server, template extraction
+tools/lib/ shared modules (render, blocks, homepage, sanitize, github-auth, ...)
+tests/     node:test (199+ tests)
 ```
 
-## Icerik tipleri ve URL yapisi
+## Content types and URL structure
 
-URL yapisi canli siteyle BIREBIR aynidir ve oyle kalmali (`tools/lib/content-types.js`):
+The URL structure is IDENTICAL to the live site and must stay that way (`tools/lib/content-types.js`):
 
-| tip | panel kategorisi | URL |
+| type | panel category | URL |
 |---|---|---|
-| haber/blog | `news` | `/<slug>/` |
-| proje | `projects` | `/xperiences/<slug>/` |
+| news/blog | `news` | `/<slug>/` |
+| project | `projects` | `/xperiences/<slug>/` |
 
-Her post **her zaman** bir blog postudur. Ayrica sifir veya daha fazla
-**yerlesim etiketi** (`sections`) alabilir — bunlar URL'yi/sablonu DEGISTIRMEZ,
-sadece ana sayfada nerede gorunecegini belirler: `featured`, `media`,
-`customer-success`. Frontmatter'da virgullu tek string (`sections: "featured, media"`).
+Every post is **always** a blog post. It can additionally have zero or more
+**placement tags** (`sections`) — these do NOT change the URL or template;
+they only control where the post appears on the homepage: `featured`, `media`,
+`customer-success`. Stored in frontmatter as a comma-separated single string
+(`sections: "featured, media"`).
 
-> `site/` icindeki `/solution/...`, `/elementor_reflogo/...` gibi diger yollar
-> donmus WordPress sayfalaridir; panelin uretti tip degiller, elle degismezler.
+> Other paths inside `site/` such as `/solution/...` and `/elementor_reflogo/...`
+> are frozen WordPress pages; they are not produced by the panel and must not be
+> edited manually.
 
-## Ana sayfa bolumleri (stack modeli)
+## Homepage sections (stack model)
 
-Ana sayfa her build'de **TEMIZ pristine temelden** (`tools/generated/home-base.html`,
-bir kez saklanir) + guncel postlardan uretilir — asla kendi ciktisindan. Boylece
-bolumler deterministik bir "stack"tir: yeni post ustte, eskiler hatirlanir,
-silince onceki OTOMATIK geri gelir, hepsi silinince orijinal WP postlari doner.
-Siralama kalici `published` ISO damgasina gore (ayni gun coklu post icin de dogru).
+The homepage is regenerated on every build from a **CLEAN pristine base**
+(`tools/generated/home-base.html`, stored once) plus the current posts — never
+from its own previous output. This makes the sections a deterministic "stack":
+new posts appear at the top, older ones are remembered, deleting a post
+automatically restores the previous one, and deleting all posts restores the
+original WordPress posts. Ordering uses the permanent `published` ISO timestamp
+(also correct for multiple posts on the same day).
 
-| bolum | nerede | gosterir |
+| section | location | shows |
 |---|---|---|
-| Featured | "Updates & Recent" altindaki 2 buyuk post (`wpcap-grid-desktop-2`) | en yeni 2 `featured` + orijinaller |
-| Recent (9-grid) | onun altinda (`wpcap-grid-desktop-3`) | en yeni 9 news |
-| Media Coverage | sayfa sonu ("XR Masters Media Coverage") | en yeni 2 `media` |
-| Customer Success | logo carousel | `customer-success` + logo (ONUR sistemi: eklenir, kalir, panelden silinebilir) |
+| Featured | 2 large posts below "Updates & Recent" (`wpcap-grid-desktop-2`) | newest 2 `featured` + originals |
+| Recent (9-grid) | below that (`wpcap-grid-desktop-3`) | newest 9 news |
+| Media Coverage | bottom of page ("XR Masters Media Coverage") | newest 2 `media` |
+| Customer Success | logo carousel | `customer-success` + logo (HONOUR system: added, persists, removable from panel) |
 
-Mantik `tools/lib/homepage.js` + `tools/build.js` icinde. Hepsi idempotent.
+Logic lives in `tools/lib/homepage.js` + `tools/build.js`. Everything is idempotent.
 
-## Sayfa Oluşturucu (blok editoru)
+## Page Builder (block editor)
 
-Panelde gorsel bir blok editoru var (`panel/builder.js`); icerik JSON blok
-dizisi olarak saklanir (`editor: blocks`) ve `tools/lib/blocks.js` ile GUVENLI
-HTML'e cevrilir (ayni renderer hem canvas hem yayin). Ham HTML yok; stil
-allowlist'ten, video ID'si kati regex'ten gecer (YouTube -> youtube-nocookie).
+The panel includes a visual block editor (`panel/builder.js`); content is
+stored as a JSON array of blocks (`editor: blocks`) and converted to SAFE HTML
+by `tools/lib/blocks.js` (the same renderer is used for both the canvas and
+published output). No raw HTML; styles go through an allowlist, video IDs
+through a strict regex (YouTube -> youtube-nocookie).
 
-## Komutlar
+## Commands
 
 ```
-npm test                      testler (node:test)
-npm run build                 content/*.md -> site/ + ana sayfa + sitemap + robots
-npm run audit                 tum sayfalarin TUM referanslarini kontrol eder
-npm run extract-templates     sablonlari mevcut sayfalardan yeniden cikarir
-npm run test-panel            Playwright panel kontrolleri (dev bagimliligi)
-node tools/dev-server.js      panel + site -> http://127.0.0.1:4000 (panel /admin)
+npm test                      run tests (node:test)
+npm run build                 content/*.md -> site/ + homepage + sitemap + robots
+npm run audit                 checks ALL references on ALL pages
+npm run extract-templates     re-extracts templates from existing pages
+npm run test-panel            Playwright panel checks (dev dependency)
+node tools/dev-server.js      panel + site -> http://127.0.0.1:4000 (panel at /admin)
 ```
 
-`site/` icinde bir degisiklikten sonra `npm run audit` **"SORUN YOK"** demeli.
+After any change to `site/`, `npm run audit` **must report "NO ISSUES"**.
 
-## Panel girisi (GitHub OAuth)
+## Panel login (GitHub OAuth)
 
-Giris sadece GitHub ile; e-posta/sifre YOK, bypass YOK, yapilandirma yoksa
-tamamen kapali (fail-closed). Yetkili hesaplar `tools/lib/github-auth.js`
-icindeki `ALLOWED` listesinde, **numeric GitHub user ID'sine** gore tutulur
-(kullanici adi degistirilebildigi icin ada guvenilmez). Her yazma endpoint'i
-gecerli oturum ister. `client_secret` sunucuda kalir; oturum httpOnly +
-SameSite=Strict + (https'te) Secure cookie'de.
+Login is via GitHub only; no email/password, no bypass, completely closed if
+unconfigured (fail-closed). Authorised accounts are stored in `tools/lib/github-auth.js`
+in the `ALLOWED` list, keyed by **numeric GitHub user ID** (usernames are not
+trusted because they can be changed). Every write endpoint requires a valid session.
+`client_secret` stays on the server; sessions are stored in an httpOnly +
+SameSite=Strict + (on HTTPS) Secure cookie.
 
-Lokal kurulum:
+Local setup:
 
 1. GitHub > Settings > Developer settings > OAuth Apps > **New OAuth App**
    - Homepage URL: `http://127.0.0.1:4000/`
    - Authorization callback URL: `http://127.0.0.1:4000/api/callback`
-2. `tools/lib/oauth.local.example.js` -> `oauth.local.js` (kopyala, doldur; `.gitignore`'da).
-   Alternatif: `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` ortam degiskenleri.
+2. `tools/lib/oauth.local.example.js` -> `oauth.local.js` (copy and fill in; in `.gitignore`).
+   Alternative: `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` environment variables.
 3. `node tools/dev-server.js`
 
-## Dagitim (Railway)
+## Deployment (Railway)
 
-Panel + site Railway'de Docker image olarak calisir (`Dockerfile`: `npm ci
---omit=dev` + `npm run build`). Panelden yayinlanan icerik GitHub Contents API
-ile repoya yazilir (`tools/lib/github-content.js`), yuklenen medya da; boylece
-deploy'lar arasi hayatta kalir (`GITHUB_TOKEN` env gerekir). `site/index.html`
-repoda TEMIZ kalir — her deploy onu pristine temelden yeniden uretir.
+The panel + site run as a Docker image on Railway (`Dockerfile`: `npm ci
+--omit=dev` + `npm run build`). Content published from the panel is written to
+the repo via the GitHub Contents API (`tools/lib/github-content.js`), as are
+uploaded media files; this ensures they survive across deploys (`GITHUB_TOKEN`
+env var required). `site/index.html` stays CLEAN in the repo — every deploy
+regenerates it from the pristine base.
 
-Servis default branch `main`'de ama panel kodu `panel/wp-block-post-editor`
-branch'inde; otomatik deploy YOK. Belirli bir commit SHA'si GraphQL API ile
-deploy edilir (`serviceInstanceDeployV2`). Env: `PUBLIC_URL`, `GIT_BRANCH`,
-`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_TOKEN`.
+The service tracks the default branch `main` but the panel code lives on
+`panel/wp-block-post-editor`; automatic deploy is OFF. A specific commit SHA is
+deployed via the GraphQL API (`serviceInstanceDeployV2`). Env vars: `PUBLIC_URL`,
+`GIT_BRANCH`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_TOKEN`.
 
-## Guvenlik kurallari
+## Security rules
 
-`site/` CANLI sitedir: toplu islem/format/silme yasak. Uretilen sayfalar
-`class="xrm-schema"` ile isaretlenir; silme ancak bu isaret varken yapilir.
-Markdown ham HTML'i tamamen kacirir (`tools/lib/sanitize.js`). Detayli kurallar
-icin depo kokundeki `PANEL-TUNING-PROMPT.md` (F1-F20) ve `PANEL-PROMPT-NL.md`
-(F21-F27).
+`site/` is the LIVE site: bulk operations, reformatting, and deletion are
+prohibited. Generated pages are marked with `class="xrm-schema"`; deletion is
+only allowed when that marker is present. Markdown strips all raw HTML completely
+(`tools/lib/sanitize.js`). For detailed rules see `PANEL-TUNING-PROMPT.md`
+(F1-F20) and `PANEL-PROMPT-NL.md` (F21-F27) at the repo root.

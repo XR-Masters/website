@@ -1,8 +1,8 @@
-// Export hatasini duzeltir: canonical, og:url ve paylasim gorselleri goreli
-// kalmis. Sosyal medya tarayicilari goreli URL cozemez; paylasim onizlemeleri
-// bozuk gorunur. Hepsini sayfanin kendi mutlak URL'ine cevirir.
+// Fixes an export bug: canonical, og:url and sharing images were left as relative URLs.
+// Social media crawlers cannot resolve relative URLs; share previews break.
+// Converts all of them to the page's own absolute URL.
 //
-// Tekrar calistirilabilir (idempotent): zaten mutlak olanlara dokunmaz.
+// Re-runnable (idempotent): does not touch URLs that are already absolute.
 //
 //   node tools/fix-seo.js [--dry]
 
@@ -12,9 +12,9 @@ import { SITE_URL } from "./lib/render.js";
 
 const SITE = "site";
 const DRY = process.argv.includes("--dry");
-// Cozulemeyen paylasim gorselleri icin sitenin KENDI varsayilan kapagi.
-// Sunucuda 404 olan gorseller yerine bu kullanilir; boylece paylasim
-// onizlemesi bos kalmaz. Sitede 78 post zaten bu gorseli kullaniyor.
+// Site's own default cover used for sharing images that cannot be resolved.
+// Replaces images that are 404 on the server so the share preview is never empty.
+// 78 posts on the site already use this image.
 const FALLBACK = "wp-content/uploads/2020/12/XRM-Default-Blog-Featured-Image-1.jpg";
 const USE_FALLBACK = process.argv.includes("--fallback");
 const ASSET_TOP = new Set(["wp-content", "wp-includes", "_ext", "cdn-cgi", "assets"]);
@@ -22,14 +22,14 @@ const ASSET_TOP = new Set(["wp-content", "wp-includes", "_ext", "cdn-cgi", "asse
 // Sayfa klasoru -> mutlak URL
 const urlOf = (rel) => (rel === "" ? `${SITE_URL}/` : `${SITE_URL}/${rel}/`);
 
-// Paylasim gorselini mutlak URL'e cevir.
+// Convert a sharing image to an absolute URL.
 //
-// Dikkat: export sirasinda og:image yollari YANLIS derinlikte yazilmis
-// (sayfa 2 seviye derinde ama yolda tek '../' var). Bu yuzden naif cozum
-// olmayan bir dosyaya isaret ediyor. Dogru yaklasim: asset kok klasorunden
-// ('wp-content', 'assets' ...) itibaren cozup dosyanin DISKTE oldugunu
-// dogrulamak. Cozemezsek hic dokunmuyoruz - uydurma URL yazmaktansa
-// oldugu gibi birakmak yeterli.
+// Caution: during the export, og:image paths were written at the WRONG depth
+// (the page is 2 levels deep but the path has only one '../'). The naive
+// resolution therefore points to a non-existent file. The correct approach is
+// to resolve from the asset root folder ('wp-content', 'assets' ...) and verify
+// that the file actually EXISTS on disk. If we cannot resolve it, leave it alone
+// -- writing a made-up URL is worse than leaving it as-is.
 const ASSET_ROOTS = ["wp-content", "wp-includes", "assets", "_ext", "cdn-cgi"];
 
 function existsFromSite(relPath) {
@@ -37,19 +37,19 @@ function existsFromSite(relPath) {
   return fs.existsSync(p);
 }
 
-// Donus degerleri birbirinden AYRI olmali: "zaten dogru, dokunma" ile
-// "cozemedim" ayni sey degil. Ilk versiyonda ikisi de null donuyordu ve
-// --fallback bayragi dogru URL'leri varsayilan gorselle ezdi.
-export const KEEP = Symbol("zaten dogru");
+// Return values must be DISTINCT: "already correct, leave alone" is not the same
+// as "could not resolve". In the first version both returned null, and the
+// --fallback flag was overwriting correct URLs with the default image.
+export const KEEP = Symbol("already correct");
 
 function absAsset(ref, pageRel) {
   if (ref.startsWith("//")) ref = "https:" + ref;
   let candidate = null;
 
   if (/^https?:\/\//i.test(ref)) {
-    if (!ref.startsWith(SITE_URL)) return KEEP;              // dis host: dokunma
+    if (!ref.startsWith(SITE_URL)) return KEEP;              // external host: leave alone
     candidate = decodeURIComponent(ref.slice(SITE_URL.length).replace(/^\/+/, ""));
-    if (existsFromSite(candidate)) return KEEP;              // dogru, dokunma
+    if (existsFromSite(candidate)) return KEEP;              // correct, leave alone
   } else {
     const pageDir = pageRel === "" ? SITE : path.join(SITE, ...pageRel.split("/"));
     const abs = path.normalize(path.join(pageDir, decodeURIComponent(ref)));
@@ -57,17 +57,17 @@ function absAsset(ref, pageRel) {
     if (!fromSite.startsWith("..") && existsFromSite(fromSite)) {
       candidate = fromSite;                                  // naif cozum dogru
     } else {
-      candidate = decodeURIComponent(ref);                   // asset kokunden deneyecegiz
+      candidate = decodeURIComponent(ref);                   // will try from the asset root
     }
   }
 
-  // Asset kok klasorunden itibaren kes ve diskte ara.
+  // Strip everything before the asset root folder and look for the file on disk.
   if (!existsFromSite(candidate)) {
     const parts = candidate.split("/");
     const i = parts.findIndex((seg) => ASSET_ROOTS.includes(seg));
     if (i === -1) return null;
     const fixed = parts.slice(i).join("/");
-    if (!existsFromSite(fixed)) return null;                 // bulunamadi: dokunma
+    if (!existsFromSite(fixed)) return null;                 // not found: leave alone
     candidate = fixed;
   }
   return `${SITE_URL}/${candidate.split("/").map(encodeURIComponent).join("/")}`;
@@ -120,14 +120,14 @@ for (const rel of list) {
       return a + pageUrl + c;
     });
 
-  // 3. paylasim gorselleri (og:image, og:image:secure_url, twitter:image)
+  // 3. sharing images (og:image, og:image:secure_url, twitter:image)
   html = html.replace(
     /(<meta (?:property|name)="(?:og:image(?::secure_url)?|twitter:image)" content=")([^"]*)(")/gi,
     (m, a, val, c) => {
       if (!val || /^data:/i.test(val)) return m;
       const abs = absAsset(val, rel);
-      if (abs === KEEP) return m;                  // zaten dogru: dokunma
-      if (abs === null) {                          // gercekten cozemedik
+      if (abs === KEEP) return m;                  // already correct: leave alone
+      if (abs === null) {                          // genuinely could not resolve
         if (USE_FALLBACK && existsFromSite(FALLBACK)) {
           stats.fallback++;
           return a + `${SITE_URL}/${FALLBACK}` + c;
@@ -147,12 +147,12 @@ for (const rel of list) {
   }
 }
 
-console.log(`${DRY ? "[DENEME] " : ""}${list.length} sayfa tarandi`);
-console.log(`  degisen dosya      : ${stats.files}`);
-console.log(`  dokunulmayan       : ${stats.skipped}`);
-console.log(`  canonical duzeltildi: ${stats.canonical}`);
-console.log(`  og:url duzeltildi   : ${stats.ogUrl}`);
-console.log(`  paylasim gorseli    : ${stats.images}`);
-console.log(`  varsayilana dusen   : ${stats.fallback}`);
-console.log(`  cozulemeyen gorsel  : ${stats.unresolved}  (dokunulmadi)`);
-if (DRY) console.log(`\n(hicbir sey yazilmadi - --dry)`);
+console.log(`${DRY ? "[DRY RUN] " : ""}${list.length} pages scanned`);
+console.log(`  files changed        : ${stats.files}`);
+console.log(`  untouched            : ${stats.skipped}`);
+console.log(`  canonical fixed      : ${stats.canonical}`);
+console.log(`  og:url fixed         : ${stats.ogUrl}`);
+console.log(`  sharing image fixed  : ${stats.images}`);
+console.log(`  fell back to default : ${stats.fallback}`);
+console.log(`  unresolved image     : ${stats.unresolved}  (not touched)`);
+if (DRY) console.log(`\n(nothing written - --dry)`);

@@ -1,14 +1,16 @@
-// Panel mantigi. Framework yok.
+// Panel logic. No framework.
 //
-// Arka uc degistirilebilir: lokal modda tools/dev-server.js, uretimde
-// GitHub API. Tum cagrilar api.* icinden gectigi icin degisecek tek yer orasi.
+// The back-end is swappable: local mode uses tools/dev-server.js, production
+// uses the GitHub API. All calls go through api.*, so that is the only place
+// that needs to change.
 
 import { slugify, isSafeSlug } from "/lib/slug.js";
 
 const $ = (id) => document.getElementById(id);
 
-// Oturum httpOnly cookie'de: JavaScript ona erisemez, dolayisiyla XSS ile
-// calinamaz. Burada token yonetimi YOK - tarayici cookie'yi kendi gonderir.
+// Session is stored in an httpOnly cookie: JavaScript cannot access it, so it
+// cannot be stolen via XSS. No token management here — the browser sends the
+// cookie automatically.
 const SAME_ORIGIN = { credentials: "same-origin" };
 
 const api = {
@@ -38,10 +40,10 @@ async function handle(res) {
 
 let posts = [];
 let editable = new Set();
-let current = null;          // duzenlenen slug, yeni icerikte null
+let current = null;          // slug being edited; null for new content
 let categories = [];
 
-// ---------- bildirim ----------
+// ---------- notification ----------
 let toastTimer;
 function toast(msg, kind = "") {
   const t = $("toast");
@@ -52,7 +54,7 @@ function toast(msg, kind = "") {
   toastTimer = setTimeout(() => { t.hidden = true; }, 4000);
 }
 
-// ---------- giris ----------
+// ---------- login ----------
 function showLogin(message) {
   $("app").hidden = true;
   $("login").hidden = false;
@@ -62,12 +64,12 @@ function showLogin(message) {
 }
 
 async function boot() {
-  // /api/callback basarisiz olursa ?error=... ile girise doner
+  // If /api/callback fails it redirects back to the login screen with ?error=...
   const err = new URLSearchParams(location.search).get("error");
   if (err) {
     $("login-error").textContent = err;
     $("login-error").hidden = false;
-    history.replaceState(null, "", location.pathname);   // adres cubugunu temizle
+    history.replaceState(null, "", location.pathname);   // clean up the address bar
   }
 
   let cfg;
@@ -91,15 +93,15 @@ async function boot() {
   $("login-hint").textContent =
     "Local mode: writes to content/ and runs the build.";
 
-  // Cookie hala gecerliyse girisi atla.
+  // Skip login if the cookie is still valid.
   //
-  // Bilerek api.get DEGIL duz fetch: api.get'in 401 isleyicisi "oturum
-  // suresi doldu" uyarisini gosteriyor. Bu bir YOKLAMA - ilk ziyarette
-  // oturum olmamasi normal, kullaniciya hata gibi gorunmemeli.
+  // Intentionally using plain fetch, NOT api.get: api.get's 401 handler shows
+  // a "session expired" warning. This is a probe — on the first visit there is
+  // no session yet, and that should not look like an error to the user.
   try {
     const r = await fetch("/api/user", SAME_ORIGIN);
     if (r.ok) return enterApp(await r.json());
-  } catch { /* sunucuya ulasilamadi: giris ekrani kalir */ }
+  } catch { /* could not reach server: stay on login screen */ }
 }
 
 function fillCategorySelects() {
@@ -135,14 +137,14 @@ function enterApp(user) {
   syncNewButton();
   updateCatHint();
   loadList();
-  // Yenilemeden sonra KALDIGIN YERDEN devam: son acik editor durumu varsa don.
+  // Resume where you left off after a page refresh: return to the last open editor state if any.
   const last = window.XBuilder?.readLast?.();
   if (last && last.draftId) window.XPanel.showBuilderArchive(last.draftId);
   else if (last && (last.slug || last.cat)) window.XPanel.showBuilder(last.slug, last.cat);
 }
 
 $("btn-logout").onclick = async () => {
-  try { await api.post("/api/logout", {}); } catch { /* yoksay */ }
+  try { await api.post("/api/logout", {}); } catch { /* ignore */ }
   location.href = "/admin/";    // cookie sunucuda silindi
 };
 
@@ -155,7 +157,7 @@ function updateCatHint() {
 $("f-cat").onchange = updateCatHint;
 $("filter-cat").onchange = () => { syncNewButton(); renderList(); };
 
-// ---------- liste ----------
+// ---------- list ----------
 async function loadList() {
   try {
     const data = await api.get("/api/posts");
@@ -167,24 +169,24 @@ async function loadList() {
   }
 }
 
-// Haberlerin sitePath'i BOS (sitenin kokunde: /<slug>/), projelerin
-// 'xperiences'. Bos parcayi atmadan birlestirirsek '//slug/' olur.
+// News sitePath is EMPTY (at the site root: /<slug>/), projects use
+// 'xperiences'. Joining without dropping the empty part would produce '//slug/'.
 const sitePathOf = (key) => categories.find((c) => c.key === key)?.sitePath ?? "";
 const underCat = (key, ...rest) => [sitePathOf(key), ...rest].filter(Boolean).join("/");
 const labelOf = (key) => categories.find((c) => c.key === key)?.label ?? key;
 
-// Kapak yolu uc bicimde gelebilir: tam URL (eski WordPress icerikleri
-// og:image'dan mutlak okunuyor), kok-mutlak ('/wp-content/...') veya eski
-// export kalintisi goreli ('../../wp-content/...'). Hepsini /site/ altinda
-// servis edilen yola cevir.
+// Cover path can arrive in three forms: a full URL (old WordPress content
+// reads og:image as an absolute URL), a root-absolute path ('/wp-content/...'),
+// or a legacy export relative path ('../../wp-content/...'). Convert all of
+// them to the path served under /site/.
 function mediaUrl(cover) {
   if (!cover) return null;
   if (/^https?:\/\//i.test(cover)) return cover;
   return `/site/${String(cover).replace(/^(?:\.\.\/)+/, "").replace(/^\/+/, "")}`;
 }
 
-// Yerlesim etiketi gorunumu (orn. "customer-success"): kategori degil, posttaki
-// sections tag'ine gore filtreler -> Blog ve Projects'teki CS'ler birlikte gorulur.
+// Section label view (e.g. "customer-success"): filters by the sections tag on
+// the post, not by category -> Blog and Projects CS entries appear together.
 let sectionFilter = "";
 
 function renderList() {
@@ -256,7 +258,7 @@ function renderList() {
       del.onclick = () => askDelete(p);
       actions.append(edit, del);
     } else {
-      // Eski (WordPress) postlar editlenemez ama SILINEBILIR.
+      // Old (WordPress) posts cannot be edited but CAN be deleted.
       const note = document.createElement("span");
       note.className = "muted";
       note.style.fontSize = "12px";
@@ -282,15 +284,16 @@ function renderList() {
 }
 
 $("search").oninput = renderList;
-// Liste hangi kategorideyse O TURDE yeni icerik acilir (Projects listesinde
-// "New Project", Solutions'ta "New Solution"); eskiden hepsi Blog aciyordu.
+// New content opens in whichever category the list is currently showing
+// ("New Project" in the Projects list, "New Solution" in Solutions);
+// previously everything opened as a Blog post.
 function newLabelFor(key) {
   if (key === "projects") return "+ New Project";
   if (key === "solutions") return "+ New Solution";
   return "+ New Blog Post";
 }
 function syncNewButton() {
-  const key = $("filter-cat").value;              // "" = tum kategoriler
+  const key = $("filter-cat").value;              // "" = all categories
   $("btn-new").textContent = newLabelFor(key);
   $("btn-new").dataset.cat = key || "news";
 }
@@ -300,9 +303,9 @@ $("btn-new").onclick = () => {
 };
 $("btn-back").onclick = () => showView("list");
 
-// ---------- sol menu (WordPress tarzi) ----------
-// Yalnizca calisan hedefler var (F22): news/projects listeyi filtreler,
-// "new" editoru acar. Dashboard/Medya kendi bloklarinda eklenecek.
+// ---------- left menu (WordPress-style) ----------
+// Only working targets exist here (F22): news/projects filter the list,
+// "new" opens the editor. Dashboard/Media will be added in their own blocks.
 function setActiveNav(nav) {
   for (const b of document.querySelectorAll(".wp-nav-item")) {
     b.classList.toggle("active", b.dataset.nav === nav);
@@ -311,9 +314,9 @@ function setActiveNav(nav) {
 for (const b of document.querySelectorAll(".wp-nav-item")) {
   b.onclick = () => {
     const nav = b.dataset.nav;
-    document.body.classList.remove("nav-open");    // dar ekranda menuyu kapat
+    document.body.classList.remove("nav-open");    // close the menu on narrow screens
     if (nav === "new") { setActiveNav("new"); window.XPanel.showBuilder(); return; }
-    // Proje olusturma: ayni builder, kategori Projects'e sabit (Blog kategorileri yok).
+    // Project creation: same builder, category fixed to Projects (no Blog categories).
     if (nav === "new-project") {
       setActiveNav("new-project");
       window.XPanel.showBuilder(null, "projects");
@@ -326,7 +329,7 @@ for (const b of document.querySelectorAll(".wp-nav-item")) {
     }
     if (nav === "archive") { window.XPanel.showArchive(); return; }
     if (nav === "customer-success") {
-      // Yerlesim gorunumu: kategori farketmez (Blog+Projects), sections'a gore suz.
+      // Section view: category does not matter (Blog+Projects), filter by sections.
       sectionFilter = "customer-success";
       $("filter-cat").value = "";
       syncNewButton();
@@ -335,7 +338,7 @@ for (const b of document.querySelectorAll(".wp-nav-item")) {
       renderList();
       return;
     }
-    sectionFilter = "";                            // normal kategori gorunumu
+    sectionFilter = "";                            // normal category view
     $("filter-cat").value = nav;
     syncNewButton();
     setActiveNav(nav);
@@ -344,12 +347,12 @@ for (const b of document.querySelectorAll(".wp-nav-item")) {
   };
 }
 
-// builder.js panel gorunumlerini bu kucuk kopru uzerinden yonetir.
+// builder.js manages panel views through this small bridge.
 window.XPanel = {
   showList() {
     sectionFilter = "";
     setActiveNav("");
-    window.XBuilder?.clearLast?.();        // listeye donunce "kaldigin yer" biter
+    window.XBuilder?.clearLast?.();        // "resume where you left off" ends on return to list
     showView("list");
   },
   showBuilder(slug, category) {
@@ -365,7 +368,7 @@ window.XPanel = {
   toast,
 };
 
-// hamburger: dar ekranda sol menuyu ac/kapat
+// hamburger: open/close the left menu on narrow screens
 $("nav-toggle").onclick = () => {
   const open = document.body.classList.toggle("nav-open");
   $("nav-toggle").setAttribute("aria-expanded", String(open));
@@ -379,7 +382,7 @@ function showView(which) {
   if (which === "list") loadList();
 }
 
-// ---------- editor ----------
+// ---------- editor (markdown) ----------
 function setCoverType(type) {
   $("cover-image").hidden = type !== "image";
   $("cover-video").hidden = type !== "video";
@@ -456,7 +459,7 @@ async function openEditor(slug) {
   $("f-title").focus();
 }
 
-// slug: baslikdan otomatik, elle duzenlenebilir
+// slug: auto-generated from title, manually editable
 let slugTouched = false;
 $("f-slug").oninput = () => { slugTouched = true; updateSlugPreview(); };
 $("f-title").oninput = () => {
@@ -486,10 +489,10 @@ function updateDesc() {
   $("desc-warn").textContent = n > 160 ? "— Google may truncate" : "";
 }
 
-// ---------- markdown editor ----------
+// ---------- markdown toolbar ----------
 const body = () => $("f-body");
 
-// Secimi isaretle: **kalin**. Zaten isaretliyse kaldir (toggle).
+// Wrap selection: **bold**. If already wrapped, remove it (toggle).
 function wrap(mark) {
   const ta = body();
   const [s, e] = [ta.selectionStart, ta.selectionEnd];
@@ -504,9 +507,9 @@ function wrap(mark) {
   ta.focus();
 }
 
-// Prefix SATIR BASINA gelir, imlecin durduğu yere degil: '## ' cumle
-// ortasina eklenirse markdown basligi olusmaz. Secili tum satirlara
-// uygulanir, hepsinde varsa kaldirilir.
+// Prefix goes at the START OF THE LINE, not at the cursor: inserting '## '
+// mid-sentence does not create a markdown heading. Applied to all selected
+// lines; if all already have the prefix it is removed (toggle).
 function prefix(mark) {
   const ta = body();
   const v = ta.value;
@@ -540,12 +543,12 @@ function link() {
 function image() {
   const ta = body();
   const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
-  // Kapak yuklediyse onun yolunu oneriyoruz; yoksa bos birakir.
+  // If a cover has been uploaded, suggest its path; otherwise leave empty.
   const src = $("f-cover").value.trim();
   insert(`![${sel || "image description"}](${src ? "/" + src.replace(/^\/+/, "") : ""})`);
 }
 
-// WordPress "Add Media": gorsel yukle ve imlecin oldugu yere markdown olarak ek.
+// WordPress "Add Media": upload an image and insert it as markdown at the cursor.
 $("f-media-file").onchange = async () => {
   const file = $("f-media-file").files[0];
   if (!file) return;
@@ -562,8 +565,8 @@ $("f-media-file").onchange = async () => {
   $("f-media-file").value = "";
 };
 
-// Afsprakenin sabit govde iskeleti (T0): giris, video, metin, gorsel, metin.
-// Galeri ayri alandan gelir, o yuzden iskelette yok.
+// Fixed body skeleton (T0): intro, video, text, image, text.
+// Gallery comes from a separate field, so it is not in the skeleton.
 const BODY_SKELETON = `## Introduction
 
 Introduction text here...
@@ -599,9 +602,10 @@ for (const b of document.querySelectorAll(".md-tools button")) {
   };
 }
 
-// ---------- canli onizleme (Visual) ----------
-// Gercek render.js ciktisini (tam sayfa sablonu) iframe'de gosterir; yazarken
-// /api/preview'e gonderip tazeler. Debounce: her tusa degil, durunca.
+// ---------- live preview (Visual) ----------
+// Shows the real render.js output (full page template) in an iframe; sends to
+// /api/preview while typing and refreshes. Debounced: fires on pause, not on
+// every keystroke.
 let liveOn = false;
 let liveTimer;
 
@@ -624,14 +628,14 @@ async function refreshLive() {
   try {
     const r = await api.post("/api/preview", previewPayload());
     $("live-frame").src = `${r.href}?t=${Date.now()}`;
-  } catch { /* icerik yarim/sunucu kapali: sessizce bekle */ }
+  } catch { /* content is incomplete / server is down: wait silently */ }
 }
 
-// Editordeki her degisiklik canli onizlemeyi (acikken) tazeler.
+// Every change in the editor refreshes the live preview (when it is open).
 $("view-editor").addEventListener("input", scheduleLive);
 $("view-editor").addEventListener("change", scheduleLive);
 
-// klavye kisayollari
+// keyboard shortcuts
 body().addEventListener("keydown", (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
   const k = e.key.toLowerCase();
@@ -640,7 +644,7 @@ body().addEventListener("keydown", (e) => {
   else if (k === "k") { e.preventDefault(); link(); }
 });
 
-// kelime / karakter sayaci
+// word / character counter
 function updateBodyStats() {
   const v = body().value;
   const words = v.trim() ? v.trim().split(/\s+/).length : 0;
@@ -649,7 +653,7 @@ function updateBodyStats() {
 }
 body().addEventListener("input", updateBodyStats);
 
-// ---------- gorsel: tarayicida kucult ----------
+// ---------- image: resize in the browser ----------
 $("f-file").onchange = async () => {
   const file = $("f-file").files[0];
   if (!file) return;
@@ -662,8 +666,8 @@ $("f-file").onchange = async () => {
     const name = file.name.replace(/\.[^.]+$/, "") + ".webp";
     const r = await api.post("/api/media", { filename: name, dataUrl });
     $("f-cover").value = r.path;
-    // Olculeri sakla: og:image boyutlari ve /news/ kartindaki img
-    // width/height icin gerekli (yoksa sayfa yuklenirken ziplama olur).
+    // Store dimensions: needed for og:image dimensions and for img
+    // width/height on the /news/ card (without them the page jumps on load).
     $("f-cover").dataset.w = w;
     $("f-cover").dataset.h = h;
     $("cover-thumb").src = `/site/${r.path}`;
@@ -676,7 +680,7 @@ $("f-file").onchange = async () => {
   }
 };
 
-// ---------- logo + galeri: cover ile ayni kucultme + /api/media yolu ----------
+// ---------- logo + gallery: same shrink + /api/media path as cover ----------
 async function uploadShrunk(file) {
   const { dataUrl, w, h, bytes } = await shrink(file, 1920);
   const name = file.name.replace(/\.[^.]+$/, "") + ".webp";
@@ -703,7 +707,7 @@ $("f-logo-file").onchange = async () => {
   }
 };
 
-// Galeri yollari ayri durumda tutulur; collect() virgulle birlestirir (F16).
+// Gallery paths are kept in separate state; collect() joins them with commas (F16).
 let galleryPaths = [];
 
 function drawGallery() {
@@ -747,7 +751,7 @@ $("f-gallery-file").onchange = async () => {
   $("f-gallery-file").value = "";
 };
 
-// Bolum checkbox'larini virgullu stringden isaretle.
+// Check section checkboxes from a comma-separated string.
 function setSections(value) {
   const set = new Set(String(value || "").split(",").map((s) => s.trim()));
   for (const c of document.querySelectorAll('input[name="section"]')) {
@@ -755,7 +759,7 @@ function setSections(value) {
   }
 }
 
-// canvas ile yeniden boyutlandir + WebP'ye cevir
+// resize with canvas + convert to WebP
 function shrink(file, maxSide) {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith("image/")) {
@@ -788,9 +792,10 @@ function shrink(file, maxSide) {
   });
 }
 
-// ---------- form -> nesne ----------
-// Dogrulamasiz ham okuma. Canli onizleme yarim formda da calismali, o yuzden
-// collect'in aksine hata ATMAZ (/api/preview eksik alanlara varsayilan verir).
+// ---------- form -> object ----------
+// Raw read without validation. Live preview must work even on a half-filled
+// form, so unlike collect() this does NOT throw (/api/preview fills in
+// defaults for missing fields).
 function previewPayload() {
   const type = document.querySelector('input[name="covertype"]:checked').value;
   const cover = type === "image" ? ($("f-cover").value.trim() || null) : null;
@@ -824,7 +829,7 @@ function collect(draft) {
   return { ...p, slug, draft };
 }
 
-// ---------- onizleme ----------
+// ---------- preview ----------
 $("btn-preview").onclick = async () => {
   try {
     const r = await api.post("/api/preview", collect(true));
@@ -840,7 +845,7 @@ $("preview-close").onclick = () => {
   $("preview-frame").src = "about:blank";
 };
 
-// ---------- kaydet / yayinla ----------
+// ---------- save / publish ----------
 async function save(draft) {
   let post;
   try {
@@ -887,7 +892,7 @@ async function save(draft) {
 $("btn-draft").onclick = () => save(true);
 $("btn-publish").onclick = () => save(false);
 
-// ---------- silme ----------
+// ---------- delete ----------
 let pendingDelete = null;
 function askDelete(p) {
   pendingDelete = p;

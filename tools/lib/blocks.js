@@ -1,17 +1,17 @@
-// Gorsel sayfa olusturucunun PAYLASILAN cekirdegi: JSON blok agacini GUVENLI
-// HTML'e cevirir. Hem tarayicida (canli canvas) hem sunucuda (yayinlama) AYNI
-// kod calisir -> canvas'ta gordugun, yayinlanan sayfadir.
+// SHARED core of the visual page builder: converts a JSON block tree into SAFE
+// HTML. The SAME code runs in the browser (live canvas) and on the server (publishing)
+// -> what you see on the canvas is exactly what gets published.
 //
-// Guvenlik (F4): kullanicidan gelen hicbir ham HTML gecmez. Metin escape edilir;
-// sadece bizim urettigimiz etiketler cikar. Stil degerleri bir allowlist'ten
-// gecer (url(), expression, javascript: imkansiz). Link/gorsel/video URL'leri
-// sema allowlist'inden gecer; video ID'si KATI regex ile dogrulanir.
+// Security (F4): no raw HTML from the user ever passes through. Text is escaped;
+// only tags we generate come out. Style values pass through an allowlist
+// (url(), expression, javascript: are impossible). Link/image/video URLs go through
+// a scheme allowlist; video IDs are validated with a STRICT regex.
 //
-// Bagimlilik YOK: saf ES modulu, Node 18+ ve tarayicida calisir (F13).
+// NO DEPENDENCIES: pure ES module, runs in Node 18+ and the browser (F13).
 
 import { sanitizeRich, richToText, firstSentences } from "./richtext.js";
 
-// ---------- kacirma ----------
+// ---------- escaping ----------
 export function esc(s) {
   return String(s ?? "")
     .replace(/&/g, "&amp;")
@@ -29,11 +29,11 @@ export function safeUrl(url) {
   if (!s) return null;
   const m = SCHEME.exec(s);
   if (m) return ALLOWED_SCHEMES.has(m[1].toLowerCase()) ? s : null;
-  if (s.startsWith("//")) return null;      // protokol-goreli //evil.com engelli
-  return s;                                  // goreli yol / capa
+  if (s.startsWith("//")) return null;      // protocol-relative //evil.com blocked
+  return s;                                  // relative path / anchor
 }
 
-// Kok-mutlak asset yolu. http(s) ve zaten "/" ile baslayanlar oldugu gibi.
+// Root-absolute asset path. http(s) and paths already starting with "/" pass through as-is.
 function rootSrc(s) {
   const v = String(s || "");
   if (!v) return "";
@@ -41,16 +41,17 @@ function rootSrc(s) {
   return "/" + v.replace(/^(?:\.\.\/)+/, "").replace(/^\/+/, "");
 }
 
-// Gorsel src: once sema dogrula (javascript: vb. at), sonra kok-mutlak yap.
-// "assets/blog/x.webp" -> "/assets/blog/x.webp" (hem editorde hem canli sitede calisir).
+// Image src: validate scheme first (drop javascript: etc.), then make root-absolute.
+// "assets/blog/x.webp" -> "/assets/blog/x.webp" (works in both the editor and the live site).
 function imgSrc(s) {
   const u = safeUrl(s);
   return u ? rootSrc(u) : null;
 }
 
-// Kapak yoksa haber karti + og:image govdedeki ILK fotografa dussun diye:
-// bloklari (ic ice kolonlar dahil) SIRAYLA tarar, ilk gecerli gorselin src'sini
-// kapak bicimine cevirir ("assets/blog/x.webp" - bassiz; harici http oldugu gibi).
+// When there is no cover, the news card + og:image should fall back to the FIRST
+// photo in the body: scans blocks in order (including nested columns), converts
+// the first valid image src into cover form ("assets/blog/x.webp" without leading
+// slash; external http passed through as-is).
 export function firstImageSrc(blocks) {
   for (const b of (Array.isArray(blocks) ? blocks : [])) {
     if (!b || typeof b !== "object") continue;
@@ -73,10 +74,10 @@ export function firstImageSrc(blocks) {
   return null;
 }
 
-// Govdenin ilk GERCEK metnini (ilk 3-4 cumle) dondurur: teaser elle girilmemisse
-// WordPress excerpt gibi kullanilir. HEADING bloklari ATLANIR -- istenen sey
-// projenin basligi degil, govde metni. Metin tasiyan bloklari (kolonlar dahil)
-// SIRAYLA toplar, sonra firstSentences ile kirpar.
+// Returns the first REAL text of the body (first 3-4 sentences): used like a
+// WordPress excerpt when no teaser was entered manually. HEADING blocks are SKIPPED
+// -- we want the body text, not the project title. Collects text-carrying blocks
+// (including columns) IN ORDER, then trims with firstSentences.
 const TEXT_BLOCKS = new Set(["text", "quote", "callout", "bubble", "list"]);
 function collectText(blocks, out) {
   for (const b of (Array.isArray(blocks) ? blocks : [])) {
@@ -87,8 +88,8 @@ function collectText(blocks, out) {
       continue;
     }
     if (!TEXT_BLOCKS.has(b.type)) continue;
-    // Metin blogunun ICINDEKI h1-h6 (Word'den yapistirilmis ara basliklar) teaser'a
-    // girmemeli: teaser basligi degil GOVDE metnini cekmeli.
+    // h1-h6 tags INSIDE a text block (sub-headings pasted from Word) must not
+    // enter the teaser: the teaser should pull BODY text, not headings.
     const raw = p.html != null && p.html !== ""
       ? String(p.html).replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/gi, " ")
       : (p.text ?? p.items ?? "");
@@ -102,8 +103,9 @@ export function firstText(blocks) {
   return firstSentences(parts.join(" "));
 }
 
-// Teaser blogunun duz metni (kolonlar dahil ilk teaser blogu). Varsa ana sayfa/
-// liste kartlarindaki ozet SADECE buradan gelir; govde metnine bakilmaz.
+// Plain text of the teaser block (first teaser block, including inside columns).
+// When present, the summary shown on homepage/listing cards comes ONLY from here;
+// the body text is not consulted.
 export function teaserBlockText(blocks) {
   for (const b of (Array.isArray(blocks) ? blocks : [])) {
     if (!b || typeof b !== "object") continue;
@@ -117,21 +119,21 @@ export function teaserBlockText(blocks) {
     }
     if (b.type !== "teaser") continue;
     const t = richToText(p.html != null && p.html !== "" ? p.html : (p.text ?? ""));
-    // Kart alanina sigsin diye ust sinir; cumle kirpma YOK (yazar ne yazdiysa o).
+    // Upper limit to fit the card area; NO sentence trimming (verbatim from the author).
     if (t) return t.length <= 500 ? t : t.slice(0, 497).trimEnd() + "...";
   }
   return "";
 }
 
-// Govdenin ILK blogu, post basligini (neredeyse) birebir tekrarlayan bir heading
-// ise: onu govdeden CIKAR ve bicimli HTML'ini dondur. Cagiran taraf bunu sablonun
-// BASLIK (H1) yuvasina basar. Boylece (a) baslik iki kez cikmaz, (b) yazar bu
-// heading blogunu panelde bicimlendirerek BASLIGIN fontunu/rengini/boyutunu
-// degistirebilir (sablondaki H1 duz metindi, hic stil almiyordu).
-// Yalnizca ILK blok ve yalnizca baslikla eslesirse devreye girer.
-// title/heading'in yaninda TEXT de kabul edilir: yazarlar basligi sik sik normal
-// metin blogunda (buyutulmus/kalin span'larla) yaziyor -> o da baslik sayilir,
-// yoksa sayfada baslik IKI kez cikiyordu (sablon H1 + govdedeki metin blogu).
+// If the FIRST block of the body is a heading that (nearly) repeats the post title:
+// REMOVE it from the body and return its formatted HTML. The caller inserts this
+// into the template's TITLE (H1) slot. This way (a) the title does not appear twice,
+// (b) the author can style the TITLE's font/color/size by formatting this heading
+// block in the panel (the template's H1 was plain text and received no styling).
+// Only fires for the FIRST block and only when it matches the title.
+// TEXT is accepted alongside title/heading: authors often write the title in a
+// normal text block (with enlarged/bold spans) -> that also counts as the title,
+// otherwise the title appeared TWICE (template H1 + the text block in the body).
 const TITLE_CANDIDATES = new Set(["title", "heading", "text"]);
 function normTitle(s) { return String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
 export function takeTitleHeading(blocks, title) {
@@ -142,8 +144,8 @@ export function takeTitleHeading(blocks, title) {
     const raw = p.html != null && p.html !== "" ? p.html : null;
     const text = richToText(raw != null ? raw : (p.text ?? ""));
     if (normTitle(text) && normTitle(text) === normTitle(title)) {
-      // Baslik yuvasina SATIR-ICI (inlineOnly) temizlenmis HTML girer: p/h2/li gibi
-      // blok etiketleri H1 icine girmez, stiller beyaz listeden gecer (F4).
+      // The title slot receives INLINE-ONLY sanitized HTML: block tags like p/h2/li
+      // are not allowed inside H1, and styles pass through the allowlist (F4).
       const html = raw != null ? sanitizeRich(raw, { inlineOnly: true }) : esc(text);
       return { blocks: list.slice(1), titleHtml: html };
     }
@@ -151,9 +153,9 @@ export function takeTitleHeading(blocks, title) {
   return { blocks: list, titleHtml: null };
 }
 
-// ---------- kucuk, guvenli satir-ici bicimlendirme ----------
-// Once TUM metin escape edilir (etiket enjeksiyonu imkansiz), sonra yalnizca
-// **kalin**, *egik*, [metin](url) ve satir sonu bizim etiketlerimize cevrilir.
+// ---------- small, safe inline formatting ----------
+// ALL text is escaped first (tag injection is impossible), then only
+// **bold**, *italic*, [text](url) and line breaks are converted to our tags.
 export function inline(text) {
   let t = esc(text);
   t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, url) => {
@@ -167,8 +169,8 @@ export function inline(text) {
   return t.replace(/\r?\n/g, "<br>");
 }
 
-// Metin tasiyan bloklar: Word tarzi zengin HTML varsa (props.html) onu KATI
-// beyaz listeden gecirip bas; yoksa duz metin + mini-markdown (geriye donuk).
+// Text-carrying blocks: if Word-style rich HTML is present (props.html), run it
+// through the STRICT allowlist; otherwise fall back to plain text + mini-markdown (backward compat).
 function rich(p, inlineOnly) {
   return (p.html != null && p.html !== "")
     ? sanitizeRich(p.html, { inlineOnly })
@@ -191,16 +193,16 @@ export function videoEmbed(url) {
   return null;
 }
 
-// Video kapak/thumbnail'i: foto yoksa haber karti + og:image bunu kullanabilsin.
-// YouTube mqdefault = 16:9, siyah bant YOK, her video icin her zaman vardir.
-// Vimeo'nun tahmin edilebilir thumbnail URL'i yok (API gerek) -> null.
+// Video cover/thumbnail: when there is no photo, the news card + og:image can use this.
+// YouTube mqdefault = 16:9, NO black bars, always available for every video.
+// Vimeo has no predictable thumbnail URL (API needed) -> null.
 export function videoThumb(url) {
   const m = YT_ID.exec(String(url ?? ""));
   return m ? `https://i.ytimg.com/vi/${m[1]}/mqdefault.jpg` : null;
 }
 
-// Bloklari (kolonlar dahil) sirayla tarar, ilk YouTube blogunun thumbnail'ini
-// dondurur. firstImageSrc foto bulamazsa kapak icin buna dusulur.
+// Scans blocks in order (including columns), returns the thumbnail of the first
+// YouTube block. Fallen back to for the cover when firstImageSrc finds no photo.
 export function firstVideoThumb(blocks) {
   for (const b of (Array.isArray(blocks) ? blocks : [])) {
     if (!b || typeof b !== "object") continue;
@@ -218,9 +220,9 @@ export function firstVideoThumb(blocks) {
   return null;
 }
 
-// ---------- stil allowlist'i ----------
-// Sadece bu anahtarlar; her biri kendi dogrulamasindan gecer. Gecersiz deger
-// sessizce atlanir. Hicbir deger url()/expression/; iceremez.
+// ---------- style allowlist ----------
+// Only these keys; each passes its own validation. Invalid values are silently
+// skipped. No value may contain url()/expression/;.
 const HEX = /^#[0-9a-fA-F]{3,8}$/;
 const NAMED = new Set(["transparent", "white", "black"]);
 const ALIGN = new Set(["left", "center", "right"]);
@@ -235,11 +237,11 @@ function px(v, min, max) {
   return `${n}px`;
 }
 
-// style nesnesi -> guvenli "a:b;c:d" dizesi
+// style object -> safe "a:b;c:d" string
 export function styleString(style = {}) {
   const out = [];
-  // val yalnizca gecerli bir deger (dogrulamadan gecmis dize) ise eklenir;
-  // eksik alanlar null/false dondurur ve atlanir.
+  // val is added only when it is a valid value (a string that passed validation);
+  // missing fields return null/false and are skipped.
   const push = (prop, val) => { if (val) out.push(`${prop}:${val}`); };
   push("color", style.color && colorVal(style.color));
   push("background-color", style.background && colorVal(style.background));
@@ -249,7 +251,7 @@ export function styleString(style = {}) {
   push("margin-top", style.marginTop != null && px(style.marginTop, 0, 400));
   push("margin-bottom", style.marginBottom != null && px(style.marginBottom, 0, 400));
   push("border-radius", style.radius != null && px(style.radius, 0, 200));
-  // tutamacla boyutlandirma: genislik/yukseklik (px)
+  // handle-based sizing: width/height (px)
   push("width", style.width != null && px(style.width, 20, 2000));
   push("height", style.height != null && px(style.height, 10, 2000));
   push("max-width", style.maxWidth != null && px(style.maxWidth, 40, 2000));
@@ -264,9 +266,9 @@ const styleAttr = (style) => {
   return s ? ` style="${s}"` : "";
 };
 
-// ---------- blok tipi tanimlari (semaya dayali ayarlar) ----------
-// fields -> ayar panelinde "Icerik" sekmesini uretir. Her tipin STIL ve
-// GELISMIS sekmeleri ortaktir (asagidaki STYLE_FIELDS).
+// ---------- block type definitions (schema-driven settings) ----------
+// fields -> generates the "Content" tab in the settings panel. The STYLE and
+// ADVANCED tabs are shared across all types (see STYLE_FIELDS below).
 export const CATEGORIES = [
   { key: "layout", label: "Layout" },
   { key: "text", label: "Text" },
@@ -275,9 +277,10 @@ export const CATEGORIES = [
 ];
 
 export const TYPES = {
-  // Sayfa basligi: govdenin EN BASINA konur ve metni post basligiyla ayni olursa
-  // sablonun H1'ine (entry-title) tasinir -> baslik tek cikar ve BICIMI (font,
-  // boyut, renk) buradan degistirilebilir. Render yolu heading ile ayni.
+  // Page title: placed at the VERY TOP of the body; if its text matches the post
+  // title it is moved into the template's H1 (entry-title) -> the title appears
+  // only once and its STYLING (font, size, color) can be controlled from here.
+  // Render path is the same as heading.
   title: {
     label: "Title", cat: "text", icon: "T", inlineEdit: "text",
     fields: [
@@ -285,9 +288,10 @@ export const TYPES = {
       { k: "level", type: "select", label: "Level", opts: ["h1", "h2"], def: "h1" },
     ],
   },
-  // Teaser: basligin ALTINDAKI kisa ozet (alt baslik). Sayfada basilir VE
-  // ana sayfa/liste kartlarindaki o kucuk parca BURADAN alinir. Teaser blogu
-  // varsa govde metnine HIC bakilmaz (teaser'in tek kaynagi bu blok).
+  // Teaser: the short summary BELOW the title (sub-heading). It is printed on
+  // the page AND the small snippet on homepage/listing cards is taken FROM HERE.
+  // When a teaser block exists the body text is NEVER consulted (this block is
+  // the sole source of the teaser).
   teaser: {
     label: "Teaser", cat: "text", icon: "≡", inlineEdit: "text",
     fields: [
@@ -299,7 +303,7 @@ export const TYPES = {
     label: "Text", cat: "text", icon: "¶", inlineEdit: "text",
     fields: [{ k: "text", type: "textarea", label: "Text", def: "Write here. **bold**, *italic*, [link](https://) are supported." }],
   },
-  // Govde ARA basliklari icin (bolum basliklari). Palet sirasi: Title, Teaser, Text.
+  // For body sub-headings (section headings). Palette order: Title, Teaser, Text.
   heading: {
     label: "Heading", cat: "text", icon: "H", inlineEdit: "text",
     fields: [
@@ -315,8 +319,8 @@ export const TYPES = {
     ],
   },
   list: {
-    // Palette'ten gizli: liste artik Text blogunun ici (rtbar liste butonlari).
-    // Tip korunuyor ki eski list bloklari render/edit edilebilsin (geriye donuk).
+    // Hidden from palette: lists are now created inside a Text block (rtbar list buttons).
+    // The type is kept so old list blocks can still be rendered/edited (backward compat).
     label: "List", cat: "text", icon: "•", inlineEdit: "text", hidden: true,
     fields: [
       { k: "items", type: "textarea", label: "Items (one per line)", def: "First\nSecond\nThird" },
@@ -388,7 +392,7 @@ export const TYPES = {
   },
 };
 
-// Her blokta ortak STIL ve GELISMIS alanlari.
+// STYLE and ADVANCED fields shared across every block.
 export const STYLE_FIELDS = [
   { k: "align", type: "select", label: "Alignment", opts: ["left", "center", "right"], def: "left" },
   { k: "color", type: "color", label: "Text color" },
@@ -407,20 +411,20 @@ export const ADVANCED_FIELDS = [
   { k: "hideMobile", type: "bool", label: "Hide on mobile", def: false },
 ];
 
-// Yeni blok: varsayilan props.
+// New block: default props.
 export function defaultProps(type) {
   const t = TYPES[type];
-  if (!t) throw new Error(`Bilinmeyen blok tipi: ${type}`);
+  if (!t) throw new Error(`Unknown block type: ${type}`);
   const props = { style: {} };
   for (const f of t.fields) props[f.k] = f.def ?? "";
-  // kolonlar: her kolon kendi blok dizisi (tek seviye nesting)
+  // columns: each column is its own block array (single-level nesting)
   if (type === "columns") props.children = [[], []];
   if (type === "gallery") props.images = [];
   if (type === "slider") props.slides = [];
   return props;
 }
 
-// ---------- blok -> HTML ----------
+// ---------- block -> HTML ----------
 function visibilityClass(style = {}) {
   const c = [];
   if (style.hideDesktop) c.push("xb-hide-desktop");
@@ -438,7 +442,7 @@ export function renderBlock(block, ctx) {
   const vis = visibilityClass(style);
 
   switch (type) {
-    // title: ayri palet ogesi, AYNI render (varsayilan seviye h1).
+    // title: separate palette entry, SAME render path (default level h1).
     case "title":
     case "heading": {
       const dfl = type === "title" ? "h1" : "h2";
@@ -455,8 +459,8 @@ export function renderBlock(block, ctx) {
     }
     case "list": {
       const tag = p.ordered ? "ol" : "ul";
-      // Yeni: satir-ici zengin duzenleme -> props.html (<li>..</li>). Eski bloklar:
-      // props.items (satir basina bir oge) -> geriye donuk uretim.
+      // New: inline rich editing -> props.html (<li>..</li>). Old blocks:
+      // props.items (one item per line) -> backward-compat generation.
       const items = (p.html != null && p.html !== "")
         ? sanitizeRich(p.html, { inlineOnly: false })
         : String(p.items ?? "").split("\n").map((s) => s.trim()).filter(Boolean)
@@ -488,9 +492,9 @@ export function renderBlock(block, ctx) {
       return `<figure class="xb-video${vis}"${sa}>`
         + `<div class="xb-video-frame" style="padding-bottom:${pad}">`
         + `<iframe src="${esc(v.src)}" title="Video" loading="lazy" `
-        // referrerpolicy=origin: domeini (xr-masters.com) referer olarak gonderir.
-        // no-referrer kullanirsak YouTube bazi videolarda gomulemeyi dogrulayamaz
-        // ve "video player configuration error" verir (thumbnail bile gelmez).
+        // referrerpolicy=origin: sends the domain (xr-masters.com) as the referer.
+        // If we use no-referrer, YouTube cannot verify the embed for some videos
+        // and throws "video player configuration error" (even the thumbnail fails to load).
         + `referrerpolicy="origin" allowfullscreen `
         + `allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>${cap}</figure>`;
     }
@@ -557,9 +561,10 @@ export function renderBlock(block, ctx) {
   }
 }
 
-// Doldurulmamis blok: editorde yer tutucu gosterilir ama YAYINDA basilmamalidir
-// (yoksa canli sayfada "Enter a valid YouTube/Vimeo link" gibi editor yazilari
-// cikar). Baslangic sablonu bos bloklarla acildigi icin bu sart.
+// Unfilled block: a placeholder is shown in the editor but it must NOT be printed
+// on the LIVE page (otherwise editor strings like "Enter a valid YouTube/Vimeo link"
+// would appear on the live site). This check is necessary because the initial
+// template opens with empty blocks.
 export function isEmptyBlock(b) {
   if (!b || typeof b !== "object") return true;
   const p = b.props || {};
@@ -575,45 +580,46 @@ export function isEmptyBlock(b) {
       return !(Array.isArray(p.images) && p.images.some((im) => im && imgSrc(im.src)));
     case "slider":
       return !(Array.isArray(p.slides) && p.slides.some((s) => s && imgSrc(s.src)));
-    default: return false;        // divider/spacer/columns/postlist: bos sayilmaz
+    default: return false;        // divider/spacer/columns/postlist: not considered empty
   }
 }
 
-// Tum kategorilerde AYNI duzen: bloklar DOM sirasiyla alt alta. (Solutions'a
-// ozel "serbest tuval" kaldirildi -- kullanici blog paneliyle ayni duzeni
-// istedi; banner ve uc sablon duruyor. Eski kayitlardaki props.pos artik
-// yok sayilir, veri silinmez.)
+// SAME layout in all categories: blocks stack top-to-bottom in DOM order. (The
+// Solutions-specific "free canvas" was removed -- the user wanted the same layout
+// as the blog panel; the banner and three templates remain. The props.pos field in
+// old records is now ignored; data is not deleted.)
 export function renderBlocks(blocks, ctx) {
   const list = Array.isArray(blocks) ? blocks : [];
   return `<div class="xb-page">${list.map((x) => renderBlock(x, ctx)).join("")}</div>`;
 }
 
-// Hem canvas hem yayinlanan sayfa AYNI gorunmesi icin ortak temel stil.
-// builder.js bunu panele <style> olarak enjekte eder; yayinlamada da gomulur.
+// Shared base style so the canvas and the published page look IDENTICAL.
+// builder.js injects this into the panel as a <style> tag; also embedded at publish time.
 export function pageCss({ editor = false } = {}) {
-  // Blok cercevesi (siyah border) SADECE panel editorunde gorunur; hangi blok
-  // nerede belli olsun diye. Yayinlanan sitede ve onizlemede cerceve YOK.
+  // Block outlines (black border) are shown ONLY in the panel editor so it is clear
+  // which block is where. The published site and preview have NO outlines.
   const editBorders = editor
     ? `.xb-page>*{border:1.5px solid #1a1a1a;}.xb-page>.xb-cols{border:0;}.xb-col>*{border:1.5px solid #1a1a1a;}`
     : "";
   return `${editBorders}
 .xb-page{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;color:#2b2f31;line-height:1.7;font-size:17px;}
-/* BLOK ARASI BOSLUK -- TEK STANDART (10px). Daha once ucu uc uste biniyordu:
-   blogun kendi 10px'i + basligin 24px ust bosluk + blok ICINDEKI <p>/<ul> icin
-   kuralimiz olmadigi icin WordPress TEMASININ p margin'i (~25px). Sonuc cok
-   acik araliklardi. Artik govde icindeki p/ul/ol da ayni 10px'i kullanir
-   (bizim <style> icerigin icinde, tema CSS'inden SONRA geldigi icin kazanir).
-   Daha fazla bosluk isteyen blok: Advanced sekmesindeki Margin top/bottom. */
+/* SPACING BETWEEN BLOCKS -- SINGLE STANDARD (10px). Previously edges were
+   colliding: the block's own 10px + the heading's 24px top margin + the
+   WordPress THEME's p margin (~25px) because we had no rule for <p>/<ul>
+   inside a block. The result was overly wide gaps. Now p/ul/ol inside the
+   body also use the same 10px (our <style> comes AFTER the theme CSS inside
+   the content, so it wins). Block that needs more space: use Margin top/bottom
+   in the Advanced tab. */
 .xb-page>*{margin:0 0 10px;padding:2px 16px;}
 .xb-page>.xb-cols{border:0;padding:0;}
 .xb-col>*{padding:14px 16px;}
 .xb-page>*:first-child{margin-top:0;}
 .xb-page p,.xb-page ul,.xb-page ol{margin:0 0 10px;}
 .xb-page p:last-child,.xb-page ul:last-child,.xb-page ol:last-child{margin-bottom:0;}
-/* LINKLER HER ZAMAN MAVI. Word'den yapistirilan icerikte link metni genelde
-   kendi INLINE rengi olan bir <span> icinde geliyor (orn. koyu gri) ve linkin
-   rengini eziyordu -> link duz metin gibi gorunuyordu. Inline style'i yalnizca
-   !important gecebilir; bu yuzden link ve ICINDEKI tum ogeler zorla mavi. */
+/* LINKS ARE ALWAYS BLUE. In content pasted from Word, link text typically arrives
+   inside a <span> with its own INLINE color (e.g. dark grey) which overrides the
+   link color -> the link looked like plain text. Only !important can beat an inline
+   style; that's why the link AND all elements inside it are forced blue. */
 .xb-page a:not(.xb-button):not(.xb-post),
 .xb-page a:not(.xb-button):not(.xb-post) *{color:#0068A3!important;}
 .xb-page a:not(.xb-button):not(.xb-post){text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px;}
@@ -626,9 +632,9 @@ h2.xb-heading{font-size:28px;}
 h3.xb-heading{font-size:21px;}
 h4.xb-heading{font-size:17px;letter-spacing:0;}
 .xb-text{font-size:17px;}
-/* SERBEST TUVAL (solutions): bloklar editorde birakildiklari yerde durur.
-   Konumlar yuzde oldugu icin genislikle birlikte orantili olcekler.
-   860px alti: mutlak konum birakilir -> DOM sirasiyla alt alta (telefon). */
+/* FREE CANVAS (solutions): blocks stay where they were placed in the editor.
+   Positions are percentages so they scale proportionally with width.
+   Below 860px: absolute positioning is released -> DOM order, stacked (mobile). */
 
 
 
@@ -637,10 +643,10 @@ h4.xb-heading{font-size:17px;letter-spacing:0;}
 
 width:auto!important;margin:0 0 18px;}
 }
-/* Metin/teaser blogunun ICINE yazilmis (Word'den yapistirilmis) duz h2/h3/h4:
-   class'siz geldikleri icin bicimsiz kaliyordu -> ara BASLIK gorunumu verilir.
-   :not(.xb-heading) ile Heading blogunun kendi kurallari ezilmez; yazarin
-   satir-ici (inline) stili her zaman bunlari gecer. */
+/* Plain h2/h3/h4 written INSIDE a text/teaser block (pasted from Word):
+   they arrived without a class so they were unstyled -> give them a sub-HEADING
+   appearance. :not(.xb-heading) prevents overriding the Heading block's own rules;
+   the author's inline style always wins over these. */
 .xb-page h2:not(.xb-heading),.xb-page h3:not(.xb-heading),.xb-page h4:not(.xb-heading){
 font-weight:700;line-height:1.18;color:#004165;margin:16px 0 6px;letter-spacing:-.01em;}
 .xb-page>*>h2:first-child,.xb-page>*>h3:first-child,.xb-page>*>h4:first-child{margin-top:0;}

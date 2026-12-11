@@ -1,26 +1,26 @@
-// Eski WordPress sayfasinin ICERIGINI panel bloklarina cevirir.
+// Converts the CONTENT of a legacy WordPress page into panel blocks.
 //
-// Neden: /xperiences/ altindaki eski projelerin markdown kaynagi yok, bu
-// yuzden panelde "not editable" gorunuyorlardi. Kullanici bunlari da
-// duzenleyebilsin ama ICERIK KAYBOLMASIN istiyor. Burasi sayfanin icerik
-// bolgesini okuyup ayni metni/gorseli/videoyu blok agacina cevirir; panel
-// kaydettiginde icerik content/ altina markdown olarak yazilir ve sayfa
-// sablondan yeniden uretilir.
+// Why: legacy projects under /xperiences/ had no markdown source, so they
+// appeared as "not editable" in the panel. The user wants to edit them without
+// losing the existing content. This reads the content region of the page and
+// converts the same text/images/video into a block tree; when the panel saves,
+// the content is written as markdown under content/ and the page is regenerated
+// from the template.
 //
-// Guvenlik (F4): hicbir ham HTML aktarilmaz. Metin sanitizeRich'ten gecer
-// (beyaz liste), gorsel/video URL'leri sema kontrolunden gecer.
+// Security (F4): no raw HTML is passed through. Text goes through sanitizeRich
+// (allowlist), image/video URLs are checked against a scheme allowlist.
 
 import { sanitizeRich, richToText } from "./richtext.js";
 import { videoEmbed } from "./blocks.js";
 import { localizeCover } from "./legacy.js";
 
-// Elementor "theme-post-content" widget'i: projelerin govdesi burada.
+// Elementor "theme-post-content" widget: the project body lives here.
 const CONTENT_OPEN =
   /<div class="elementor-element elementor-element-[0-9a-f]+ elementor-widget elementor-widget-theme-post-content"[^>]*>\s*<div class="elementor-widget-container">/;
 // WordPress temasi (blog): entry-content bolumu.
 const ENTRY_OPEN = /<(section|div)[^>]*class="[^"]*entry-content[^"]*"[^>]*>/;
 
-// Acilis etiketinden sonraki ic icerigi, esleyen kapanisa kadar dondurur.
+// Returns inner content after the opening tag, up to the matching closing tag.
 function regionAfter(html, openEnd, tag = "div") {
   const re = new RegExp(`</?${tag}\\b[^>]*>`, "g");
   re.lastIndex = openEnd;
@@ -42,16 +42,16 @@ export function contentRegion(html) {
 
 const uid = () => "imp" + Math.random().toString(36).slice(2, 9);
 
-// Lazy-load'lu gorsellerde gercek adres data-lazy-src'de durur.
+// In lazy-loaded images the real URL is in data-lazy-src.
 function imgSrc(tag) {
   const lazy = /data-lazy-src="([^"]+)"/.exec(tag);
   const src = /\ssrc="([^"]+)"/.exec(tag);
   const raw = (lazy && lazy[1]) || (src && src[1]) || "";
-  if (!raw || raw.startsWith("data:")) return null;           // yer tutucu
+  if (!raw || raw.startsWith("data:")) return null;           // placeholder
   return localizeCover(raw);
 }
 
-// Sayfa govdesini SIRAYLA bloklara cevirir: baslik, metin, gorsel, video.
+// Converts the page body into blocks IN ORDER: heading, text, image, video.
 export function htmlToBlocks(html) {
   const region = contentRegion(html);
   if (!region) return [];
@@ -83,7 +83,7 @@ export function htmlToBlocks(html) {
   return out;
 }
 
-// Panelin bekledigi bicim: { data, body } -- body blok JSON'u.
+// Format expected by the panel: { data, body } -- body is the block JSON.
 export function importLegacyPost(html, { title, date, cover }) {
   const blocks = htmlToBlocks(html);
   return {

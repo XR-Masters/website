@@ -1,3 +1,3 @@
-# Projectoverdracht voor ChatGPT
+# Project handover for ChatGPT
 
-Lees [CHATGPT/README.md](CHATGPT/README.md) en de nieuwste notities in die map voor de overdracht van Claude. Schrijf je eigen overdracht voor Claude in [CLAUDE/](CLAUDE/README.md).
+Read [CHATGPT/README.md](CHATGPT/README.md) and the latest notes in that folder for the handover from Claude. Write your own handover for Claude in [CLAUDE/](CLAUDE/README.md).

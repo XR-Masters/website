@@ -1,4 +1,4 @@
-/* XR Masters blog paneli. Sitenin renkleri ve Roboto fontu. */
+/* XR Masters blog panel. Site colours and Roboto font. */
 
 :root {
   --primary: #6EC1E4;
@@ -18,9 +18,9 @@
 
 * { box-sizing: border-box; }
 
-/* KRITIK: display veren class'lar (.modal, .thumb) tarayicinin zayif
-   [hidden] kuralini eziyordu; gizli kutular ekrani kaplayip tum tiklamalari
-   yutuyordu. Bu kural hidden'i her zaman kazandirir. */
+/* CRITICAL: classes that set display (.modal, .thumb) were overriding the
+   browser's weak [hidden] rule; hidden boxes were covering the screen and
+   swallowing all clicks. This rule makes [hidden] always win. */
 [hidden] { display: none !important; }
 
 body {
@@ -37,7 +37,7 @@ h1, h2, h3 { font-weight: 600; margin: 0; }
 .warn { color: var(--accent); font-weight: 500; }
 .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 13px; }
 
-/* ---- giris ---- */
+/* ---- login ---- */
 .login {
   min-height: 100vh; display: grid; place-items: center;
   background: linear-gradient(140deg, var(--navy), var(--deep) 60%, var(--primary));
@@ -52,18 +52,18 @@ h1, h2, h3 { font-weight: 600; margin: 0; }
 .login-box h1 { font-size: 23px; color: var(--navy); margin-bottom: 4px; letter-spacing: -.01em; }
 .login-box h1 span { display: block; font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 4px; letter-spacing: 0; }
 .login-box .btn { margin-top: 22px; width: 100%; }
-/* GitHub butonu: ikon + metin ortada. <a> oldugu icin text-decoration gider.
-   display veriyoruz ama [hidden] yukarida !important ile korunuyor. */
+/* GitHub button: icon + text centred. text-decoration is removed because it is an <a>.
+   We set display, but [hidden] above is protected with !important. */
 .login-box .btn-lg {
   display: inline-flex; align-items: center; justify-content: center;
   gap: 9px; text-decoration: none;
 }
 .login-box .btn-lg svg { flex: none; }
-/* href kaldirildiginda (OAuth yapilandirilmamis) tiklanamaz gorunur */
+/* when href is removed (OAuth not configured) it looks non-clickable */
 .login-box a.btn:not([href]) { opacity: .5; cursor: not-allowed; }
 .hint { font-size: 12px; color: var(--muted); margin: 14px 0 0; }
 
-/* ---- ust bar (WordPress tarzi) ---- */
+/* ---- top bar (WordPress-style) ---- */
 .wp-topbar {
   display: flex; align-items: center; gap: 12px;
   background: var(--navy); color: #fff; padding: 0 16px; height: 56px;
@@ -82,7 +82,7 @@ h1, h2, h3 { font-weight: 600; margin: 0; }
 }
 .wp-icon-btn:hover { background: rgba(255, 255, 255, .12); }
 
-/* ---- kabuk: sol menu + icerik ---- */
+/* ---- shell: left menu + content ---- */
 .wp-shell { display: flex; align-items: stretch; min-height: calc(100vh - 56px); }
 .wp-sidebar {
   flex: none; width: 210px; background: #22303c; color: #cdd7df;
@@ -113,7 +113,7 @@ h1, h2, h3 { font-weight: 600; margin: 0; }
   display: grid; place-items: center; color: var(--navy); font-weight: 600; font-size: 13px;
 }
 
-/* ---- gorunum ---- */
+/* ---- view ---- */
 .view { max-width: 1180px; margin: 0 auto; padding: 22px 18px 60px; }
 .view-head {
   display: flex; align-items: center; justify-content: space-between;
@@ -121,14 +121,14 @@ h1, h2, h3 { font-weight: 600; margin: 0; }
 }
 .view-head h2 { font-size: 20px; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-/* Input + yanindaki kucuk buton ayni satirda kalsin. .input'un
-   width:100%'i .row'un wrap'iyle birlesince butonu alt satira itiyordu. */
+/* Keep input + its small button on the same line. .input's width:100%
+   combined with .row's wrap was pushing the button to the next line. */
 .row.tight { gap: 6px; flex-wrap: nowrap; }
 .row.tight .input { width: auto; flex: 1 1 auto; min-width: 0; }
 .row.tight .btn { flex: none; }
 .row.end { justify-content: flex-end; margin-top: 18px; }
 
-/* ---- butonlar ---- */
+/* ---- buttons ---- */
 .btn {
   font: inherit; font-weight: 500; cursor: pointer;
   border: 1px solid var(--line); background: var(--card); color: var(--text);
@@ -145,8 +145,9 @@ h1, h2, h3 { font-weight: 600; margin: 0; }
 .btn-lg { padding: 12px 18px; font-size: 16px; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 
-/* --- Knop-mikrointeractie: hover'da buyur, tiklayinca veerend iciner (yamulup
-   buyur). Yay egrisi (>1) hafif tasma verir -> o guzel esnek his. --- */
+/* --- Button micro-interaction: grows on hover, springs inward on click (squash
+   and grow). Overshoot cubic-bezier (>1) gives a slight bounce -> that nice
+   elastic feel. --- */
 .btn, .wp-icon-btn, .wp-box-actions .btn, .login-box .btn {
   transition: transform .2s cubic-bezier(.34, 1.56, .64, 1),
               background .15s ease, border-color .15s ease,
@@ -159,13 +160,13 @@ h1, h2, h3 { font-weight: 600; margin: 0; }
 .wp-nav-item { transition: background .15s, color .15s, transform .12s ease; }
 .wp-nav-item:active { transform: scale(.98); }
 
-/* Erisilebilirlik: "hareketi azalt" tercihi varsa olcek efekti kapanir (saglam). */
+/* Accessibility: when "reduce motion" is preferred, scale effects are disabled (safe). */
 @media (prefers-reduced-motion: reduce) {
   .btn, .wp-icon-btn { transition: background .15s, border-color .15s, color .15s; }
   .btn:hover, .btn:active, .wp-icon-btn:active, .wp-nav-item:active { transform: none; }
 }
 
-/* ---- form ---- */
+/* ---- forms ---- */
 .input {
   font: inherit; width: 100%; padding: 10px 12px; color: var(--text);
   border: 1px solid var(--line); border-radius: 8px; background: #fff;
@@ -175,11 +176,11 @@ label { display: block; margin-bottom: 16px; font-weight: 500; font-size: 14px; 
 label .input, label small { margin-top: 5px; font-weight: 400; }
 label small { display: block; font-size: 12px; }
 textarea.input { resize: vertical; }
-/* Govde editoru: yazi yazilan alan, o yuzden biraz daha buyuk ve ferah. */
+/* Body editor: the main writing area, so it is a bit larger and more spacious. */
 .body { min-height: 480px; line-height: 1.7; font-size: 14px; padding: 14px; }
 
-/* Canli onizleme: editor solda, gercek render sagda. iframe gizliyken
-   textarea tum genisligi alir (flex tek cocuk). */
+/* Live preview: editor on the left, real render on the right. When the iframe
+   is hidden, the textarea takes the full width (sole flex child). */
 .body-split { display: flex; gap: 14px; align-items: stretch; }
 .body-split .body { flex: 1; min-width: 0; }
 .live-frame {
@@ -200,11 +201,11 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 .status.err { color: var(--danger); font-weight: 500; }
 .status.ok { color: var(--ok); }
 
-/* bolum checkbox'lari: alt alta, ferah tiklama alani */
+/* section checkboxes: stacked vertically, comfortable click target */
 .checks { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
 .checks .radio { margin: 0; }
 
-/* galeri kucuk resimleri: silme butonu kosede */
+/* gallery thumbnails: delete button in the corner */
 .gallery-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .gallery-item { position: relative; width: 84px; height: 60px; }
 .gallery-item img {
@@ -217,27 +218,27 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
   font-size: 14px; line-height: 1; cursor: pointer; padding: 0;
 }
 
-/* ---- editor duzeni (WordPress tarzi: ana govde solda, ayarlar sagda) ---- */
+/* ---- editor layout (WordPress-style: main body on left, settings on right) ---- */
 .editor-topbar { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
 .editor-heading { font-size: 18px; }
 .editor-grid { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
 .col-side, .col-body {
   background: var(--card); padding: 18px; border-radius: var(--radius); box-shadow: var(--shadow);
 }
-/* buyuk WordPress tarzi baslik girdisi */
+/* large WordPress-style title input */
 .field-title { margin-bottom: 14px; }
 .title-input { font-size: 22px; font-weight: 600; padding: 12px 14px; }
-/* yayinla kutusu */
+/* publish box */
 .wp-box { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin: 0 0 16px; }
 .wp-box legend { font-size: 13px; font-weight: 600; padding: 0 6px; color: var(--deep); }
 .wp-box-actions { display: flex; flex-direction: column; gap: 8px; }
 .wp-box-actions .btn { width: 100%; }
-/* yalniz ekran okuyucu icin */
+/* screen-reader only */
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
-/* gorunur odak (erisilebilirlik) */
+/* visible focus (accessibility) */
 .wp-nav-item:focus-visible, .btn:focus-visible, .input:focus-visible {
   outline: 2px solid var(--primary); outline-offset: 2px;
 }
@@ -257,7 +258,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 .md-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
 .body-stats { display: block; margin-top: 6px; text-align: right; font-size: 12px; }
 
-/* ---- liste ---- */
+/* ---- list ---- */
 .list { display: grid; gap: 10px; }
 .item {
   display: grid; grid-template-columns: 76px 1fr auto; gap: 14px; align-items: center;
@@ -283,7 +284,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 #login-form { text-align: left; margin-top: 18px; }
 #login-form label { font-size: 13px; }
 
-/* ---- ilerleme ---- */
+/* ---- progress ---- */
 .progress {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px;
   background: var(--card); padding: 16px 20px; border-radius: var(--radius);
@@ -293,7 +294,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 .bar > div { height: 100%; width: 0; background: var(--deep); transition: width .35s; }
 .progress p { font-size: 13px; margin: 10px 0 0; }
 
-/* ---- modal ---- */
+/* ---- modals ---- */
 .modal {
   position: fixed; inset: 0; background: rgba(0, 32, 50, .55);
   display: flex; flex-direction: column; z-index: 50;
@@ -309,7 +310,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 }
 .confirm-box h3 { margin-bottom: 8px; }
 
-/* ---- toast ---- */
+/* ---- notifications (toast) ---- */
 .toast {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
   background: var(--navy); color: #fff; padding: 11px 18px; border-radius: 8px;
@@ -318,7 +319,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 .toast.err { background: var(--danger); }
 .toast.ok { background: var(--ok); }
 
-/* ===================== gorsel sayfa olusturucu ===================== */
+/* ===================== visual page builder ===================== */
 .bld { max-width: none; margin: 0; padding: 0; }
 .bld-topbar {
   display: flex; align-items: center; gap: 10px; height: 52px;
@@ -334,7 +335,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 
 .bld-body { display: flex; height: calc(100vh - 56px - 52px); }
 
-/* --- sol palet --- */
+/* --- left palette --- */
 .bld-palette {
   flex: none; width: 230px; background: var(--card); border-right: 1px solid var(--line);
   padding: 12px; overflow-y: auto;
@@ -352,10 +353,10 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 .bld-el-ic { font-size: 18px; }
 .bld-el-lb { font-size: 11px; text-align: center; }
 
-/* --- orta tuval --- */
+/* --- centre canvas --- */
 .bld-canvas-wrap { flex: 1; min-width: 0; overflow-y: auto; background: #eef2f5; padding: 24px; }
 
-/* Word tarzi zengin metin araç çubuğu */
+/* Word-style rich text toolbar */
 .bld-rtbar {
   position: sticky; top: -24px; z-index: 6; max-width: 1000px; margin: 0 auto 14px;
   display: flex; gap: 4px; align-items: center; flex-wrap: wrap;
@@ -387,7 +388,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 }
 .bld-drop:hover .bld-drop-plus, .bld-drop.active .bld-drop-plus { opacity: 1; }
 .bld-drop.active { height: 22px; }
-/* surukleme sirasinda: her birakma noktasi ince cizgi; hedef kalin mavi olur */
+/* while dragging: each drop zone shows a thin line; the target becomes a thick blue bar */
 .bld-dragging .bld-drop { height: 16px; }
 .bld-dragging .bld-drop-plus { opacity: 0; }
 .bld-dragging .bld-drop::after {
@@ -397,7 +398,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 .bld-drop.over { height: 22px; background: transparent; }
 .bld-dragging .bld-drop.over::after { height: 5px; background: var(--deep); box-shadow: 0 0 0 3px rgba(0, 104, 163, .15); }
 .bld-drag-src { opacity: .35; }
-/* Surukleme hayaleti: fareyle sarkac gibi sallanan etiket (konum+egim JS'te). */
+/* Drag ghost: a label that swings like a pendulum as it follows the cursor (position+tilt in JS). */
 .bld-drag-ghost {
   position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none;
   padding: 7px 12px; border-radius: 8px; white-space: nowrap;
@@ -407,13 +408,13 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
   will-change: transform;
 }
 
-/* her blok her zaman SIYAH kenarlikla cikar (editorde = yayinda, WYSIWYG) */
+/* every block always shows a BLACK border (editor = published, WYSIWYG) */
 .bld-block { position: relative; border: 1.5px solid #1a1a1a; border-radius: 3px; padding: 8px; margin: 8px 0; cursor: pointer; background: #fff; }
 .bld-block:hover { box-shadow: 0 0 0 2px #9fcfe8; }
 .bld-block.sel { box-shadow: 0 0 0 2px var(--deep); }
 
-/* Yercekim: yeni eklenen/tasinan blok hizlanarak duser, zemine carpip hafif
-   zipler ve oturur. Her keyframe kendi hizlanmasini verir -> gercek fizik hissi. */
+/* Gravity: a newly added/moved block accelerates downward, bounces lightly off
+   the ground, and settles. Each keyframe has its own easing -> real physics feel. */
 @keyframes bld-gravity-drop {
   0%   { transform: translateY(-22px); opacity: .25; animation-timing-function: cubic-bezier(.45, 0, .9, .55); }
   50%  { transform: translateY(7px);   opacity: 1;  animation-timing-function: ease-out; }
@@ -444,7 +445,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 .bld-block-tb button:hover { background: rgba(255, 255, 255, .18); }
 .bld-editable:focus { outline: 2px dashed var(--primary); outline-offset: 2px; }
 
-/* boyutlandirma tutamaclari: yalnizca secili blokta gorunur */
+/* resize handles: visible only on the selected block */
 .bld-resize { position: absolute; background: var(--deep); border: 1.5px solid #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, .3); display: none; z-index: 4; }
 .bld-block.sel > .bld-resize { display: block; }
@@ -452,7 +453,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 .bld-resize-s { width: 26px; height: 8px; bottom: -5px; left: 50%; transform: translateX(-50%); border-radius: 3px; cursor: ns-resize; }
 .bld-resize-se { width: 13px; height: 13px; right: -6px; bottom: -6px; border-radius: 50%; cursor: nwse-resize; }
 
-/* kolonlar (editor icinde): her kolon kendi drop alani */
+/* columns (inside editor): each column is its own drop target */
 .bld-cols { display: flex; gap: 10px; }
 .bld-col {
   flex: 1; min-width: 0; min-height: 64px; padding: 8px;
@@ -460,7 +461,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 }
 .bld-col-hint { text-align: center; color: #9bb3c2; font-size: 12px; padding: 10px 4px; pointer-events: none; }
 
-/* --- sag ayar paneli --- */
+/* --- right settings panel --- */
 .bld-settings {
   flex: none; width: 290px; background: var(--card); border-left: 1px solid var(--line);
   padding: 14px; overflow-y: auto;
@@ -485,7 +486,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 .bld-field-row input[type="color"] { width: 40px; height: 32px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; }
 .bld-clear { padding: 4px 8px; }
 
-/* sablon secici */
+/* template picker */
 .bld-tpl-head { font-size: 15px; font-weight: 600; color: var(--deep); margin-bottom: 10px; }
 .bld-tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .bld-tpl {
@@ -497,7 +498,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 .bld-tpl strong { color: var(--navy); }
 .bld-tpl span { font-size: 12px; }
 
-/* galeri/slider gorsel listesi */
+/* gallery/slider image list */
 .bld-imglist { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
 .bld-imgitem { display: flex; gap: 8px; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
 .bld-imgthumb { width: 46px; height: 36px; object-fit: cover; border-radius: 4px; background: #dde6ec; flex: none; }
@@ -506,14 +507,14 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
 .bld-imgops { display: flex; gap: 2px; flex: none; }
 .bld-mini { padding: 3px 7px; font-size: 12px; }
 
-/* ---- tablet ---- */
+/* ---- tablet breakpoint ---- */
 @media (max-width: 1000px) {
   .editor-grid { grid-template-columns: 1fr; }
   .bld-palette { width: 180px; }
   .bld-settings { width: 240px; }
 }
 
-/* ---- mobil: sol menu disari kayar, hamburger ile acilir ---- */
+/* ---- mobile: left menu slides out, opened with hamburger ---- */
 @media (max-width: 860px) {
   .wp-icon-btn { display: inline-flex; }
   .wp-sidebar {
@@ -521,7 +522,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
     transform: translateX(-100%); transition: transform .2s;
   }
   body.nav-open .wp-sidebar { transform: translateX(0); }
-  /* menu acikken arka plani karart (tiklayinca kapanir js'de degil; sade) */
+  /* dim the background when the menu is open (closing on click is in JS; kept simple) */
   body.nav-open .wp-content::before {
     content: ""; position: fixed; inset: 56px 0 0 0; background: rgba(0, 32, 50, .4); z-index: 24;
   }
@@ -533,15 +534,15 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
   .view-head { flex-direction: column; align-items: stretch; }
 }
 
-/* --- SERBEST TUVAL (yalniz Solutions) ---------------------------------- */
-/* Bloklar alt alta degil, surüklendikleri yerde durur (n8n tarzi).
-   Tuval 1200px tasarim genisligindedir; kab yatay/dikey kaydirilabilir ve
-   ORTA FARE TUSU ile gezinilir. */
-/* Tuval: ince kareler (20px) + her 100px'te kalin cizgi -> ne kadar yer
-   kullandigin ve bloklarin nereye hizalandigi bir bakista gorulur. */
-/* Yayinlanan solution sayfasinin mavi HERO banner'i -- tuvalde SOLUK onizleme.
-   Blok degildir: tiklanmaz, surüklenmez; sadece sayfanin nasil basladigini
-   gosterir (sablondan gelir). */
+/* --- FREE CANVAS (Solutions only) ---------------------------------- */
+/* Blocks stay where they are dropped, not stacked (n8n-style).
+   The canvas is 1200px wide; the container scrolls horizontally/vertically
+   and can be panned with the MIDDLE MOUSE BUTTON. */
+/* Canvas: fine grid (20px) + thick line every 100px -> a quick visual read
+   of how much space you are using and where blocks align. */
+/* Blue HERO banner of the published solutions page -- faint PREVIEW on the canvas.
+   Not a block: not clickable, not draggable; only shows how the page starts
+   (comes from the template). */
 .bld-canvas .bld-hero-prev {
   position: relative; margin: 0 0 18px; border-radius: 8px;
   padding: 34px 44px; box-sizing: border-box;
@@ -566,7 +567,7 @@ fieldset.cover legend { font-size: 13px; font-weight: 600; padding: 0 6px; color
   padding: 2px 8px; border-radius: 10px;
 }
 
-/* Banner onizlemesi: solda baslik, saginda kapak (sablonla ayni duzen). */
+/* Banner preview: title on the left, cover on the right (same layout as the template). */
 .bld-canvas .bld-hero-img {
   position: relative; flex: 0 0 300px; height: 150px; border-radius: 10px; overflow: hidden;
   background: rgba(255, 255, 255, .14); display: flex; align-items: center;

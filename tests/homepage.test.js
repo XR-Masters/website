@@ -10,7 +10,7 @@ const post = (over = {}) => ({
   id: 20001, cover: "assets/blog/a.webp", sections: [], ...over,
 });
 
-// mevcut homepage iskeleti: wpcap-grid-container + bir legacy wpcap-post kart
+// existing homepage skeleton: wpcap-grid-container + a legacy wpcap-post card
 const legacy = (id, slug, title) =>
   `<article id="post-${id}" class="wpcap-post post-${id} post type-post category-featured wpbf-post">`
   + `<div class="post-grid-inner"><div class="post-grid-text-wrap">`
@@ -20,12 +20,12 @@ const page = (...cards) =>
   `<head></head><div class="wpcap-grid"><div class="wpcap-grid-container elementor-grid wpcap-grid-desktop-3">`
   + cards.join("\n") + `</div></div><footer>x</footer>`;
 
-// Featured: 2 kolonlu grid (desktop-2), 9-grid'den kolon-sinifiyla ayrilir.
+// Featured: 2-column grid (desktop-2), distinguished from the 9-grid by column class.
 const featuredPage = (...cards) =>
   `<head></head><div class="wpcap-grid-container elementor-grid wpcap-grid-desktop-2">`
   + cards.join("\n") + `</div><footer>x</footer>`;
 
-test("renderHomeCard: wpcap-post markup + kapak + link", () => {
+test("renderHomeCard: wpcap-post markup + cover + link", () => {
   const html = renderHomeCard(post());
   assert.match(html, /class="wpcap-post xrm-home-card post-20001/);
   assert.match(html, /href="\/yeni\/"/);
@@ -34,80 +34,80 @@ test("renderHomeCard: wpcap-post markup + kapak + link", () => {
   assert.match(html, /Read More/);
 });
 
-test("renderHomeCard: kapak yoksa thumbnail + class yok", () => {
+test("renderHomeCard: no thumbnail class or block when cover is missing", () => {
   const html = renderHomeCard(post({ cover: null }));
   assert.ok(!html.includes("post-grid-thumbnail"));
   assert.ok(!html.includes("has-post-thumbnail"));
 });
 
-test("renderHomeCard: baslik/ozet XSS kacirilir", () => {
+test("renderHomeCard: title/teaser XSS is escaped", () => {
   const html = renderHomeCard(post({ title: "<script>x</script>", teaser: `a & b` }));
   assert.ok(!html.includes("<script>x"));
   assert.match(html, /&lt;script&gt;/);
   assert.match(html, /a &amp; b/);
 });
 
-test("fillRecent: grid'i verilen postlarla TAMAMEN degistirir, sira korunur", () => {
+test("fillRecent: COMPLETELY replaces the grid with given posts, order preserved", () => {
   const out = fillRecent(page(legacy(11, "eski", "Eski")),
     [post({ slug: "a", id: 1, url: "/a/" }), post({ slug: "b", id: 2, url: "/b/" })]);
-  assert.ok(out.includes("/a/") && out.includes("/b/"), "verilen postlar render edilir");
-  assert.ok(!out.includes("/eski/") && !out.includes("Eski"), "eski grid icerigi degisir");
-  assert.ok(out.indexOf("/a/") < out.indexOf("/b/"), "sira korunur (en yeni once)");
+  assert.ok(out.includes("/a/") && out.includes("/b/"), "given posts are rendered");
+  assert.ok(!out.includes("/eski/") && !out.includes("Eski"), "old grid content is replaced");
+  assert.ok(out.indexOf("/a/") < out.indexOf("/b/"), "order preserved (newest first)");
 });
 
-test("fillRecent: en fazla limit kadar kart (en yeni N)", () => {
+test("fillRecent: at most limit cards (most recent N)", () => {
   const posts = Array.from({ length: 12 }, (_, i) =>
     post({ slug: `p${i}`, id: 100 + i, url: `/p${i}/` }));
   const out = fillRecent(page(), posts, { limit: 9 });
-  assert.equal((out.match(/class="wpcap-post/g) || []).length, 9, "sadece 9");
+  assert.equal((out.match(/class="wpcap-post/g) || []).length, 9, "only 9");
   assert.ok(out.includes("/p0/") && out.includes("/p8/"));
-  assert.ok(!out.includes("/p9/"), "limit sonrasi girmez");
+  assert.ok(!out.includes("/p9/"), "posts beyond limit must not enter");
 });
 
-test("prependHomeRecent: ayni post tekrar eklenince cogalmaz", () => {
+test("prependHomeRecent: same post added twice does not duplicate", () => {
   const once = fillRecent(page(legacy(11, "eski", "Eski")), [post()]);
   const twice = fillRecent(once, [post()]);
   assert.equal((twice.match(/id="post-20001"/g) || []).length, 1);
 });
 
-test("prependHomeRecent: widget yoksa HTML degismez", () => {
+test("prependHomeRecent: HTML is unchanged when widget is absent", () => {
   const h = "<div>geen widget</div>";
   assert.equal(fillRecent(h, [post()]), h);
 });
 
 const f = (n) => post({ slug: `f${n}`, id: 30000 + n, url: `/f${n}/`, sections: ["featured"] });
 
-test("fillFeatured: yeni featured basa, mevcut buyuk post korunur (limit 2)", () => {
+test("fillFeatured: new featured prepended, existing large post kept (limit 2)", () => {
   const out = fillFeatured(featuredPage(legacy(11, "eski", "Eski")), [f(1)]);
-  assert.equal((out.match(/class="wpcap-post/g) || []).length, 2, "yeni + 1 mevcut");
-  assert.ok(out.indexOf("/f1/") < out.indexOf("/eski/"), "yeni once");
-  assert.ok(!out.includes(">Featured<"), "ayri bir Featured basligi EKLENMEZ");
+  assert.equal((out.match(/class="wpcap-post/g) || []).length, 2, "new + 1 existing");
+  assert.ok(out.indexOf("/f1/") < out.indexOf("/eski/"), "new comes first");
+  assert.ok(!out.includes(">Featured<"), "no separate Featured heading added");
 });
 
-test("fillFeatured: 2 asilinca en eski (legacy) duser", () => {
+test("fillFeatured: oldest (legacy) is dropped when limit of 2 is exceeded", () => {
   const out = fillFeatured(featuredPage(legacy(11, "eski", "Eski")), [f(1), f(2)]);
   assert.equal((out.match(/class="wpcap-post/g) || []).length, 2);
   assert.ok(out.includes("/f1/") && out.includes("/f2/") && !out.includes("/eski/"));
 });
 
-test("fillFeatured: featured yoksa legacy buyuk postlar kalir, panel karti eklenmez", () => {
+test("fillFeatured: no featured posts keeps legacy large posts, no panel card added", () => {
   const out = fillFeatured(featuredPage(legacy(11, "eski", "Eski")), []);
-  assert.ok(out.includes("/eski/"), "legacy buyuk post korunur");
-  assert.ok(!out.includes("xrm-home-card"), "panel karti eklenmez");
+  assert.ok(out.includes("/eski/"), "legacy large post is kept");
+  assert.ok(!out.includes("xrm-home-card"), "no panel card added");
 });
 
-test("fillFeatured: panelden SILINEN featured gride takili kalmaz", () => {
+test("fillFeatured: featured deleted from panel does not get stuck in the grid", () => {
   const added = fillFeatured(featuredPage(legacy(11, "eski", "Eski")), [f(1)]);
-  assert.ok(added.includes("/f1/"), "once eklenmis olmali");
-  const afterDelete = fillFeatured(added, []);   // f1 silindi -> artik posts'ta yok
-  assert.ok(!afterDelete.includes("/f1/"), "silinen featured kalkar");
-  assert.ok(afterDelete.includes("/eski/"), "legacy kalir");
+  assert.ok(added.includes("/f1/"), "must have been added first");
+  const afterDelete = fillFeatured(added, []);   // f1 deleted -> no longer in posts
+  assert.ok(!afterDelete.includes("/f1/"), "deleted featured must be removed");
+  assert.ok(afterDelete.includes("/eski/"), "legacy post stays");
 });
 
-test("fillFeatured: ayni featured iki build'de cogalmaz (idempotent)", () => {
+test("fillFeatured: same featured on two builds does not duplicate (idempotent)", () => {
   const once = fillFeatured(featuredPage(legacy(11, "eski", "Eski")), [f(1)]);
   const twice = fillFeatured(once, [f(1)]);
-  assert.equal(once, twice, "ikinci build degistirmemeli");
+  assert.equal(once, twice, "second build must not change anything");
   assert.equal((twice.match(/class="wpcap-post/g) || []).length, 2);
 });
 
@@ -120,31 +120,31 @@ const mediaPage = (...cards) =>
 
 const md = (n) => post({ slug: `md${n}`, id: 40000 + n, url: `/md${n}/`, sections: ["media"] });
 
-test("fillMedia: yeni Media basa, legacy korunur (limit dolmadan)", () => {
+test("fillMedia: new Media item prepended, legacy kept (below limit)", () => {
   const out = fillMedia(mediaPage(mediaLegacy(9001, "eski")), [md(1)], { limit: 2 });
-  assert.equal((out.match(/class="elementor-post /g) || []).length, 2, "yeni + legacy");
-  assert.ok(out.indexOf("/md1/") < out.indexOf("/eski/"), "yeni once");
+  assert.equal((out.match(/class="elementor-post /g) || []).length, 2, "new + legacy");
+  assert.ok(out.indexOf("/md1/") < out.indexOf("/eski/"), "new comes first");
 });
 
-test("fillMedia: limit 2 asilinca en eski (legacy) duser", () => {
+test("fillMedia: oldest (legacy) is dropped when limit of 2 is exceeded", () => {
   const out = fillMedia(mediaPage(mediaLegacy(9001, "eski")), [md(1), md(2), md(3)], { limit: 2 });
   assert.equal((out.match(/class="elementor-post /g) || []).length, 2);
   assert.ok(out.includes("/md1/") && out.includes("/md2/"));
-  assert.ok(!out.includes("/md3/") && !out.includes("/eski/"), "3. ve legacy dusmeli");
+  assert.ok(!out.includes("/md3/") && !out.includes("/eski/"), "3rd and legacy must be dropped");
 });
 
-test("fillMedia: media yoksa legacy kalir, panel media eklenmez", () => {
+test("fillMedia: no media posts keeps legacy, no panel media added", () => {
   const out = fillMedia(mediaPage(mediaLegacy(1, "x")), []);
-  assert.ok(out.includes("/x/"), "legacy media korunur");
-  assert.ok(!out.includes("xrm-media-card"), "panel media eklenmez");
+  assert.ok(out.includes("/x/"), "legacy media is kept");
+  assert.ok(!out.includes("xrm-media-card"), "no panel media added");
 });
 
-test("fillMedia: panelden SILINEN media gride takili kalmaz", () => {
+test("fillMedia: media deleted from panel does not get stuck in the grid", () => {
   const added = fillMedia(mediaPage(mediaLegacy(1, "x")), [md(1)]);
-  assert.ok(added.includes("/md1/"), "once eklenmis olmali");
-  const afterDelete = fillMedia(added, []);      // md1 silindi
-  assert.ok(!afterDelete.includes("/md1/"), "silinen media kalkar");
-  assert.ok(afterDelete.includes("/x/"), "legacy media kalir");
+  assert.ok(added.includes("/md1/"), "must have been added first");
+  const afterDelete = fillMedia(added, []);      // md1 deleted
+  assert.ok(!afterDelete.includes("/md1/"), "deleted media must be removed");
+  assert.ok(afterDelete.includes("/x/"), "legacy media stays");
 });
 
 test("renderMediaCard: elementor-post markup + XSS", () => {
@@ -160,7 +160,7 @@ const logoSlide = (id) =>
   `<div data-elementor-type="loop-item" class="elementor swiper-slide e-loop-item post-${id} elementor_reflogo">`
   + `<section><div class="x">logo</div></section></div>`;
 
-test("renderLogoSlide: logo + posta link; logosuz bos", () => {
+test("renderLogoSlide: logo + link to post; empty string when no logo", () => {
   const html = renderLogoSlide(post({ logo: "assets/blog/l.png", sections: ["customer-success"] }));
   assert.match(html, /elementor_reflogo/);
   assert.match(html, /src="\/assets\/blog\/l\.png"/);
@@ -168,36 +168,36 @@ test("renderLogoSlide: logo + posta link; logosuz bos", () => {
   assert.equal(renderLogoSlide(post({ logo: null })), "");
 });
 
-test("fillCustomerSuccess: yeni logo basa, mevcut 2 logo KORUNUR", () => {
+test("fillCustomerSuccess: new logo prepended, existing 2 logos KEPT", () => {
   const before = csPage(logoSlide(901), logoSlide(902));
   const out = fillCustomerSuccess(before, [post({ logo: "assets/blog/l.png", sections: ["customer-success"] })]);
-  // mevcut 2 + 1 yeni = 3 slide
+  // existing 2 + 1 new = 3 slides
   assert.equal((out.match(/swiper-slide/g) || []).length, 3);
-  assert.ok(out.includes("post-901") && out.includes("post-902"), "mevcut logolar durmali");
-  assert.ok(out.indexOf("/yeni/") < out.indexOf("post-901"), "yeni basa");
+  assert.ok(out.includes("post-901") && out.includes("post-902"), "existing logos must remain");
+  assert.ok(out.indexOf("/yeni/") < out.indexOf("post-901"), "new prepended");
 });
 
-test("fillCustomerSuccess: CS postu yoksa HTML degismez (logolar korunur)", () => {
+test("fillCustomerSuccess: HTML unchanged when no CS posts (logos kept)", () => {
   const before = csPage(logoSlide(901));
   assert.equal(fillCustomerSuccess(before, []), before);
   assert.equal(fillCustomerSuccess(before, [post({ logo: null })]), before);
 });
 
-test("fillCustomerSuccess: iki kez cagrilinca logolar COGALMAZ (idempotent)", () => {
+test("fillCustomerSuccess: logos do NOT multiply on second call (idempotent)", () => {
   const cs = post({ logo: "assets/blog/l.png", sections: ["customer-success"] });
   const once = fillCustomerSuccess(csPage(logoSlide(901)), [cs]);
   const twice = fillCustomerSuccess(once, [cs]);
-  // bir build daha ayni sonucu verir: tekrarlanan enjeksiyon slide cogaltmaz
-  assert.equal(once, twice, "ikinci build HTML'i degistirmemeli");
-  assert.equal((twice.match(/swiper-slide/g) || []).length, 2, "mevcut 1 + panel 1 = 2");
-  assert.ok(twice.includes("post-901"), "WP logosu durmali");
+  // one more build gives the same result: repeated injection must not add slides
+  assert.equal(once, twice, "second build must not change the HTML");
+  assert.equal((twice.match(/swiper-slide/g) || []).length, 2, "existing 1 + panel 1 = 2");
+  assert.ok(twice.includes("post-901"), "WP logo must remain");
 });
 
-test("fillCustomerSuccess: CS postu silinince (posts=[]) enjekte logo kalkar, WP durur", () => {
+test("fillCustomerSuccess: injected logo is removed when CS post is deleted (posts=[])", () => {
   const cs = post({ logo: "assets/blog/l.png", sections: ["customer-success"] });
   const added = fillCustomerSuccess(csPage(logoSlide(901)), [cs]);
-  const removed = fillCustomerSuccess(added, []);   // panelden silindi -> gelmez
-  assert.ok(!removed.includes("/yeni/"), "panel logosu kalkmali");
-  assert.ok(removed.includes("post-901"), "WP logosu durmali");
+  const removed = fillCustomerSuccess(added, []);   // deleted from panel -> no longer in posts
+  assert.ok(!removed.includes("/yeni/"), "panel logo must be removed");
+  assert.ok(removed.includes("post-901"), "WP logo must remain");
   assert.equal((removed.match(/swiper-slide/g) || []).length, 1);
 });

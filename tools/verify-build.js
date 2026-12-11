@@ -1,4 +1,4 @@
-// Her iki kategoride uretilen sayfayi kaynagiyla karsilastir + HTTP testi.
+// Compare the generated page in each category against the source + HTTP test.
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
@@ -34,28 +34,28 @@ for (const { type, slug } of CASES) {
   const src = fs.readFileSync(page(type, meta.sourceSlug), "utf8");
 
   console.log(`\n=== ${TYPES[type].label} (${type}) ===`);
-  console.log(`  kaynak : ${meta.sourceSlug}`);
+  console.log(`  source : ${meta.sourceSlug}`);
 
   const a = cssOf(src), b = cssOf(mine);
   const sameCss = JSON.stringify(a) === JSON.stringify(b);
-  console.log(`  CSS    : ${sameCss ? "AYNI" : "FARKLI"}  kaynak=[${a}] yeni=[${b}]`);
+  console.log(`  CSS    : ${sameCss ? "SAME" : "DIFFERENT"}  source=[${a}] new=[${b}]`);
   if (!sameCss) fail++;
 
   const own = b.filter((x) => !SHARED.includes(x));
-  console.log(`  kendi CSS'i : ${own.length ? own.join(",") : "(yok)"}`
-    + `  beklenen: ${meta.commonOwnCss || "(yok)"}`);
+  console.log(`  own CSS      : ${own.length ? own.join(",") : "(none)"}`
+    + `  expected: ${meta.commonOwnCss || "(none)"}`);
 
   const ra = localRefs(src), rb = localRefs(mine);
   const onlyNew = [...rb].filter((x) => !ra.has(x));
-  console.log(`  asset ref   : kaynak=${ra.size} yeni=${rb.size}`
-    + `  yenide fazla=${onlyNew.length}`);
+  console.log(`  asset refs   : source=${ra.size} new=${rb.size}`
+    + `  extra in new=${onlyNew.length}`);
 
   const leaks = {
     postid: meta.sourcePostId ? (mine.match(new RegExp(meta.sourcePostId, "g")) || []).length : 0,
     slug: (mine.match(new RegExp(meta.sourceSlug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) || []).length,
     ph: (mine.match(/\{\{[A-Z_]+\}\}/g) || []).length,
   };
-  console.log(`  sizinti     : postid=${leaks.postid} slug=${leaks.slug} placeholder=${leaks.ph}`);
+  console.log(`  leakage      : postid=${leaks.postid} slug=${leaks.slug} placeholder=${leaks.ph}`);
   if (leaks.postid || leaks.slug || leaks.ph) fail++;
 
   // HTTP
@@ -65,17 +65,17 @@ for (const { type, slug } of CASES) {
     const r = await fetch(new URL(ref, base)).catch(() => null);
     if (r?.ok) ok++; else bad.push(`${ref.slice(0, 70)} (${r?.status ?? "err"})`);
   }
-  console.log(`  HTTP        : ${ok}/${rb.size} calisiyor, ${bad.length} bozuk`);
+  console.log(`  HTTP         : ${ok}/${rb.size} working, ${bad.length} broken`);
   for (const x of bad.slice(0, 5)) console.log(`      404: ${x}`);
   fail += bad.length;
 
   const title = (/<title>([\s\S]*?)<\/title>/.exec(mine) || [])[1] || "";
   const h1 = (/<h1[^>]*>([\s\S]{0,120}?)<\/h1>/.exec(mine) || [])[1] || "";
-  console.log(`  title       : ${title.slice(0, 70)}`);
-  console.log(`  h1          : ${h1.replace(/<[^>]+>/g, "").trim().slice(0, 70)}`);
-  console.log(`  govde geldi : ${/Türkçe karakterler|Projenin Kapsam|Alt baslik|Başlık/.test(mine)}`);
+  console.log(`  title        : ${title.slice(0, 70)}`);
+  console.log(`  h1           : ${h1.replace(/<[^>]+>/g, "").trim().slice(0, 70)}`);
+  console.log(`  body present : ${/Türkçe karakterler|Projenin Kapsam|Alt baslik|Başlık/.test(mine)}`);
 }
 
 server.close();
-console.log(`\n${fail === 0 ? "TUM KONTROLLER GECTI" : `${fail} SORUN VAR`}`);
+console.log(`\n${fail === 0 ? "ALL CHECKS PASSED" : `${fail} ISSUE(S) FOUND`}`);
 process.exit(fail === 0 ? 0 : 1);

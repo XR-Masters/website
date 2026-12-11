@@ -1,4 +1,4 @@
-// Proje sayfalarinin yapisi ne? Ortak bir iskelet var mi?
+// What is the structure of project pages? Is there a shared skeleton?
 import fs from "node:fs";
 import path from "node:path";
 
@@ -8,16 +8,16 @@ const slugs = fs.readdirSync(DIR).filter((s) =>
 
 const read = (s) => fs.readFileSync(path.join(DIR, s, "index.html"), "utf8");
 
-// 3 sayfanin ortak prefix/suffix'i: sabit iskelet ne kadar?
+// Common prefix/suffix of 3 pages: how much is a fixed skeleton?
 const a = read(slugs[0]), b = read(slugs[1]), c = read(slugs[2]);
 let i = 0;
 while (i < Math.min(a.length, b.length, c.length)
   && a[i] === b[i] && b[i] === c[i]) i++;
-console.log(`3 proje sayfasinin ortak bas kismi: ${i.toLocaleString()} karakter`);
-console.log(`  ilk ayrisma: ${JSON.stringify(a.slice(i - 60, i + 80))}\n`);
+console.log(`common header of 3 project pages: ${i.toLocaleString()} chars`);
+console.log(`  first divergence: ${JSON.stringify(a.slice(i - 60, i + 80))}\n`);
 
-// icerik kabi adaylari
-console.log("=== yapisal kaplar (ilk sayfada) ===");
+// content container candidates
+console.log("=== structural containers (first page) ===");
 for (const [name, re] of Object.entries({
   "elementor-location-single": /elementor-location-single/g,
   "elementor-location-header": /elementor-location-header/g,
@@ -32,8 +32,8 @@ for (const [name, re] of Object.entries({
   console.log(`  ${name.padEnd(42)} ${(a.match(re) || []).length}x`);
 }
 
-// her sayfanin kendi CSS'i ve element sayisi
-console.log("\n=== sayfa basina Elementor yuku ===");
+// each page's own CSS and element count
+console.log("\n=== Elementor load per page ===");
 for (const s of slugs.slice(0, 6)) {
   const h = read(s);
   const own = [...new Set([...h.matchAll(/post-(\d+)\.css/g)].map((m) => m[1]))]
@@ -43,19 +43,19 @@ for (const s of slugs.slice(0, 6)) {
   console.log(`  ${s.slice(0, 44).padEnd(46)} ownCSS=${own.join(",") || "-"}  element=${els}  kit=${kit}`);
 }
 
-// baslik nerede?
-console.log("\n=== baslik nasil isaretli? ===");
+// where is the title?
+console.log("\n=== how is the title marked? ===");
 for (const s of slugs.slice(0, 4)) {
   const h = read(s);
   const t = (/<meta property="og:title" content="([^"]*)"/.exec(h) || [])[1] || "";
   const h1 = [...h.matchAll(/<h1[^>]*>([\s\S]{0,90}?)<\/h1>/g)]
     .map((m) => m[1].replace(/<[^>]+>/g, "").trim()).filter(Boolean);
   const h2 = (h.match(/<h2[^>]*>/g) || []).length;
-  console.log(`  ${s.slice(0, 40).padEnd(42)} og:title="${t.slice(0, 34)}"  h1=${JSON.stringify(h1.slice(0, 2))} h2sayi=${h2}`);
+  console.log(`  ${s.slice(0, 40).padEnd(42)} og:title="${t.slice(0, 34)}"  h1=${JSON.stringify(h1.slice(0, 2))} h2count=${h2}`);
 }
 
-// kendi CSS dosyasi gercekten var mi diskte?
-console.log("\n=== kendi CSS dosyalari diskte var mi? ===");
+// do the page-specific CSS files actually exist on disk?
+console.log("\n=== page-specific CSS files present on disk? ===");
 let varsa = 0, yok = 0;
 for (const s of slugs) {
   const h = read(s);
@@ -66,4 +66,4 @@ for (const s of slugs) {
     if (fs.existsSync(f)) varsa++; else yok++;
   }
 }
-console.log(`  diskte var: ${varsa}   eksik: ${yok}`);
+console.log(`  present on disk: ${varsa}   missing: ${yok}`);

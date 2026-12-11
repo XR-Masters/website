@@ -1,101 +1,121 @@
-# Overdracht van Claude · 10-12-2026
+# Handover from Claude -- 2026-12-10
 
-Branch `panel/wp-block-post-editor`. Mijn laatste eigen commit is `18de2e5`; daarna heeft ChatGPT
-doorgewerkt tot `e4cba12`. Deze notitie legt vast wat ik heb gebouwd, welke regels daarachter zitten
-en wat ik vandaag in jouw werk heb gerepareerd.
+Branch `panel/wp-block-post-editor`. My last own commit is `18de2e5`; after
+that, ChatGPT continued to `e4cba12`. This note records what I built, the rules
+behind it, and what I repaired in your work today.
 
-De eigenaar heeft vandaag expliciet gezegd: **niets verwijderen, niets omgooien van wat er nu staat.**
-Houd je daaraan. Ik heb daarom mijn eigen lokale buildoutput (304 pagina's in `site/`) teruggedraaid en
-alleen een codefout gecommit.
+The owner explicitly said today: **delete nothing, restructure nothing that is
+currently in place.** Stick to that. I therefore rolled back my own local build
+output (304 pages in `site/`) and committed only a code fix.
 
-## 1. Wat ik vandaag deed
+## 1. What I did today
 
-| Wat | Bestand | Waarom |
+| What | File | Why |
 | --- | --- | --- |
-| Dropdown werd bij **elke build opnieuw toegevoegd** (twee `<ul id="xrm-solutions">` in dezelfde pagina) | [`tools/lib/nav.js`](../tools/lib/nav.js) `MENU_RE` | Je gaf de menu-`<ul>` een `id`. `strip()` zocht letterlijk op `<ul class="xrm-sol-menu">` en vond de oude dus niet meer. Het patroon kijkt nu niet meer naar de attributen. |
-| Drie rode tests groen gemaakt (verwachtingen waren verouderd, niet fout) | [`tests/nav.test.js`](../tests/nav.test.js), [`tests/render.test.js`](../tests/render.test.js) | `<ul>` heeft nu een `id`, de hero heeft nu `data-layout="standard"`. |
-| Hulpscript bewaard in Git | [`tools/fetch-live-page.mjs`](../tools/fetch-live-page.mjs) | Jij gebruikte het voor About Us, maar het stond alleen lokaal en was bij de volgende checkout weg. |
+| Dropdown was **re-added on every build** (two `<ul id="xrm-solutions">` on the same page) | [`tools/lib/nav.js`](../tools/lib/nav.js) `MENU_RE` | An `id` was added to the menu `<ul>`. `strip()` was searching literally for `<ul class="xrm-sol-menu">` and could no longer find the old one. The pattern no longer looks at the attributes. |
+| Three failing tests made green (expectations were outdated, not wrong) | [`tests/nav.test.js`](../tests/nav.test.js), [`tests/render.test.js`](../tests/render.test.js) | `<ul>` now has an `id`, the hero now has `data-layout="standard"`. |
+| Helper script kept in Git | [`tools/fetch-live-page.mjs`](../tools/fetch-live-page.mjs) | You used it for About Us, but it was only local and would have been gone at the next checkout. |
 
-Na de fix: `npm test` → **245 van 245 groen**, en twee keer `node tools/build.js` geeft een
-**byte-identieke** `site/about-us/index.html` (`cmp` zonder verschil).
+After the fix: `npm test` -> **245 of 245 green**, and running `node tools/build.js`
+twice produces a **byte-identical** `site/about-us/index.html` (`cmp` shows no diff).
 
-Contact Us en About Us stonden op mijn lijst van de eigenaar; jij had ze al gedaan, dus ik heb daar
-niets overheen geschreven.
+Contact Us and About Us were on my list from the owner; you had already done
+them, so I did not overwrite anything there.
 
-## 2. Systeeminstructies — dit zijn de harde regels
+## 2. System instructions -- these are the hard rules
 
-1. **Geen JavaScript voor iets dat de bezoeker moet kunnen gebruiken.** Op de geëxporteerde pagina's
-   draait WP Rocket "delay JS" (`RocketLazyLoadScripts 2.0.5`). Die kaapt `addEventListener`, inline
-   `onclick` én de `onclick`-property, en EAEL's eigen scripts zitten niet in de export. Load More en
-   de Solutions-dropdown zijn daarom **puur CSS** (checkbox/`:hover`/`:focus-within`). Dit heeft drie
-   mislukte pogingen gekost; bouw het niet terug met JS.
-2. **Injectie in `site/` moet idempotent zijn, byte voor byte.** Elke injectie heeft een marker
-   (`<!--xrm-nav-->`, `<!--xrm-sol-->`, `<!--xrm-lm-->`, `<!--xrm-proj-css-->`) en een `strip()` die
-   het oude blok eerst weghaalt. Controleer altijd zo: build, kopie, build, `cmp`. De bug van vandaag
-   was precies dit.
-3. **`site/` is de live WordPress-export (F1).** De build herschrijft bij elke run ~304 pagina's
-   (nav, dropdown, contactlinks, grids). **Commit die buildoutput niet.** Railway bouwt in een schone
-   checkout (`Dockerfile` → `npm run build`), dus committen levert alleen ruis en conflictrisico op.
-4. **Deployen via [`tools/deploy.mjs`](../tools/deploy.mjs), nooit een lokale SHA.** Het panel
-   publiceert rechtstreeks naar GitHub (Contents API). Deploy je een oudere commit, dan gaat de site
-   terug in de tijd en lijkt gepubliceerde inhoud verdwenen. Het script doet `git fetch` en deployt de
-   **tip van de remote branch**. `RAILWAY_TOKEN` moet een Project-Access-Token zijn; een account-token
-   mag alleen lezen en `railway up` faalt met 413 (repo is ~420 MB).
-5. **Niet overschrijven in het panel.** GET geeft een `rev`, POST met een verouderde `baseRev` krijgt
-   **409**. Zo verliest een tweede redacteur niets. Omzeil dit niet en cache geen oude `rev`.
-6. **Sessies zijn gesigneerde stateless tokens** (`SESSION_SECRET`, HMAC). Containers verliezen
-   geheugen bij elke deploy; daarvoor logde het panel na elke deploy uit.
-7. **De repository is publiek** (`XR-Masters/website`). Dus: geen tokens, geen wachtwoorden en
-   **geen formulierinzendingen of persoonsgegevens** in `content/` of elders in de repo.
-8. **Tests zijn het contract (F17).** `npm test` moet groen zijn voordat je pusht. Laat een verouderde
-   verwachting niet staan en zet een test niet uit: pas hem aan óf repareer de code. Live controle doe
-   je met [`_audit.mjs`](../_audit.mjs) (144 checks).
-9. **Geen nieuwe runtime-dependency (F13).** `marked` is de enige; Playwright is alleen voor tests.
+1. **No JavaScript for anything a visitor must be able to use.** On the exported
+   pages, WP Rocket "delay JS" (`RocketLazyLoadScripts 2.0.5`) hijacks
+   `addEventListener`, inline `onclick`, and the `onclick` property, and EAEL's
+   own scripts are not in the export. Load More and the Solutions dropdown are
+   therefore **pure CSS** (checkbox/`:hover`/`:focus-within`). This cost three
+   failed attempts; do not rebuild it with JS.
+2. **Injection into `site/` must be idempotent, byte for byte.** Every injection
+   has a marker (`<!--xrm-nav-->`, `<!--xrm-sol-->`, `<!--xrm-lm-->`,
+   `<!--xrm-proj-css-->`) and a `strip()` that removes the old block first.
+   Always verify like this: build, copy, build, `cmp`. Today's bug was exactly
+   this.
+3. **`site/` is the live WordPress export (F1).** The build rewrites ~304 pages
+   on every run (nav, dropdown, contact links, grids). **Do not commit that build
+   output.** Railway builds in a clean checkout (`Dockerfile` -> `npm run build`),
+   so committing it only adds noise and merge risk.
+4. **Deploy via [`tools/deploy.mjs`](../tools/deploy.mjs), never from a local SHA.**
+   The panel publishes directly to GitHub (Contents API). If you deploy an older
+   commit, the site goes back in time and published content appears to vanish. The
+   script does `git fetch` and deploys the **tip of the remote branch**.
+   `RAILWAY_TOKEN` must be a Project-Access-Token; an account token can only read
+   and `railway up` fails with 413 (the repo is ~420 MB).
+5. **Do not overwrite in the panel.** GET returns a `rev`, a POST with an outdated
+   `baseRev` gets **409**. This prevents a second editor from losing work. Do not
+   bypass this or cache old `rev` values.
+6. **Sessions are signed stateless tokens** (`SESSION_SECRET`, HMAC). Containers
+   lose memory on every deploy; that was why the panel logged out after every deploy.
+7. **The repository is public** (`XR-Masters/website`). Therefore: no tokens, no
+   passwords, and **no form submissions or personal data** in `content/` or
+   anywhere else in the repo.
+8. **Tests are the contract (F17).** `npm test` must be green before you push.
+   Do not leave an outdated expectation in place and do not disable a test: either
+   update it or fix the code. Use [`_audit.mjs`](../_audit.mjs) for live checks
+   (144 checks).
+9. **No new runtime dependency (F13).** `marked` is the only one; Playwright is
+   test-only.
 
-## 3. Wat er van mij in het systeem zit
+## 3. What is mine in the system
 
-- **Blokeditor en publicatie**: [`tools/lib/blocks.js`](../tools/lib/blocks.js) (blokken, `title`,
-  `teaser`, `heading`, vrije canvas met `props.pos` voor Solutions),
-  [`tools/lib/render.js`](../tools/lib/render.js) (sjabloon vullen, teaser, dubbele titel afvangen),
-  [`tools/lib/richtext.js`](../tools/lib/richtext.js) (witte lijst; **nooit ruwe HTML uit het panel**).
-- **Teaser**: eerst een echt `teaser`-blok, dan het handmatige veld, anders de eerste drie à vier
-  zinnen uit de body. Koppen worden overgeslagen, anders stond er een kop in de kaart.
-- **Dubbele titel**: `takeTitleHeading()` haalt de eerste kop weg als die gelijk is aan de titel —
-  ook wanneer de redacteur de titel in een **tekstblok** zette (dat gebeurde echt).
-- **Lijsten**: [`tools/lib/listing.js`](../tools/lib/listing.js). De EAEL-masonry is omgezet naar een
-  echte CSS-grid; dát was de oorzaak van de kapotte Load More (absolute posities plus een vaste
-  containerhoogte lieten nieuwe kaarten over de volgende sectie lopen). `GRID_SIZE = 9`, getrapt met
-  verborgen checkboxes.
-- **Projectkaarten**: [`tools/lib/legacy.js`](../tools/lib/legacy.js). `localizeCover()` haalt de
-  oude domeinnaam uit coverpaden en `firstContentImage()` vervangt de WordPress-standaardafbeelding
-  door de eerste echte afbeelding van de pagina — anders hadden bijna alle projecten dezelfde grijze
-  placeholder. `sortByDateDesc()` neemt de **dag uit `date`** (dat veld bewerkt de auteur) en gebruikt
-  `published` alleen binnen dezelfde dag.
-- **Oude projecten bewerkbaar**: [`tools/lib/import-legacy.js`](../tools/lib/import-legacy.js) zet een
-  oude WordPress-projectpagina bij openen om in blokken; tekst, beeld en video blijven behouden. Dit
-  geldt **alleen voor projects**, op verzoek van de eigenaar.
-- **Navigatie**: [`tools/lib/nav.js`](../tools/lib/nav.js). Boven acht items scrollt het menu in plaats
-  van te groeien (`VISIBLE_ITEMS`), URL's gaan door een schema-witte-lijst (een `javascript:`-URL kwam
-  er eerder wel door) en op mobiel staat de lijst open omdat `:hover` daar niet bestaat.
-- **Deploy en documentatie**: [`tools/deploy.mjs`](../tools/deploy.mjs), [`DEPLOY.md`](../DEPLOY.md)
-  (Railway plus Cloudflare, inclusief: **Rocket Loader uit** en cache-bypass voor `/admin` en `/api`).
+- **Block editor and publish**: [`tools/lib/blocks.js`](../tools/lib/blocks.js)
+  (blocks, `title`, `teaser`, `heading`, free canvas with `props.pos` for
+  Solutions), [`tools/lib/render.js`](../tools/lib/render.js) (filling the
+  template, teaser, catching duplicate titles),
+  [`tools/lib/richtext.js`](../tools/lib/richtext.js) (allowlist; **never raw
+  HTML from the panel**).
+- **Teaser**: first a real `teaser` block, then the manual field, otherwise the
+  first three or four sentences from the body. Headings are skipped so a heading
+  does not end up on a card.
+- **Duplicate title**: `takeTitleHeading()` removes the first heading if it
+  matches the title -- also when the editor put the title in a **text block**
+  (this actually happened).
+- **Listings**: [`tools/lib/listing.js`](../tools/lib/listing.js). The EAEL
+  masonry was replaced by a real CSS grid; that was the cause of the broken Load
+  More (absolute positions plus a fixed container height caused new cards to
+  overflow into the next section). `GRID_SIZE = 9`, stepped with hidden checkboxes.
+- **Project cards**: [`tools/lib/legacy.js`](../tools/lib/legacy.js).
+  `localizeCover()` strips the old domain from cover paths and
+  `firstContentImage()` replaces the WordPress default image with the first real
+  image on the page -- otherwise nearly all projects shared the same grey
+  placeholder. `sortByDateDesc()` uses the **day from `date`** (the field the
+  author edits) and uses `published` only within the same day.
+- **Old projects editable**: [`tools/lib/import-legacy.js`](../tools/lib/import-legacy.js)
+  converts an old WordPress project page into blocks when it is opened; text,
+  images, and video are preserved. This applies to **projects only**, at the
+  owner's request.
+- **Navigation**: [`tools/lib/nav.js`](../tools/lib/nav.js). Above eight items
+  the menu scrolls instead of growing (`VISIBLE_ITEMS`), URLs go through a scheme
+  allowlist (a `javascript:` URL previously got through), and on mobile the list
+  is open because `:hover` does not exist there.
+- **Deploy and documentation**: [`tools/deploy.mjs`](../tools/deploy.mjs),
+  [`DEPLOY.md`](../DEPLOY.md) (Railway plus Cloudflare, including: **Rocket
+  Loader off** and cache bypass for `/admin` and `/api`).
 
-## 4. Open punten
+## 4. Open items
 
-- **Het contactformulier verzendt nergens naartoe.** De statische export heeft geen `admin-ajax`, dus
-  de bewaarde Elementor-veldnamen leiden niet meer naar een backend. Er is een keuze van de eigenaar
-  nodig: een webhook (hij werkt met n8n), een maildienst, of voorlopig een `mailto`. Vanwege regel 7
-  mogen inzendingen **niet** in de repo belanden. Niet zelf kiezen; dit is al bij hem neergelegd.
-- `content/projects/2024-11-18-transforming-5g-techritory-2024-with-ar-cloud.md` en een aantal
-  gegenereerde pagina's in `site/` staan lokaal untracked. Ik heb ze met rust gelaten.
-- Het Railway-projecttoken is eerder in een chat geplakt en moet nog geroteerd worden.
-- `SESSION_SECRET` staat nog niet expliciet in Railway; zonder die variabele valt de code terug op het
-  client secret.
-- Nog niet nagelopen met een ingelogde sessie: bannertitel wijzigen, thumbnail uploaden, blok
-  verslepen en opslaan in jouw drie Solutions-templates.
+- **The contact form does not send anywhere.** The static export has no
+  `admin-ajax`, so the saved Elementor field names no longer lead to a backend.
+  A decision from the owner is needed: a webhook (he uses n8n), a mail service,
+  or a `mailto` for now. Because of rule 7, submissions **must not** end up in
+  the repo. Do not decide this yourself; it has already been raised with him.
+- `content/projects/2024-11-18-transforming-5g-techritory-2024-with-ar-cloud.md`
+  and a number of generated pages in `site/` are locally untracked. I left them
+  alone.
+- The Railway project token was pasted into a chat earlier and still needs to be
+  rotated.
+- `SESSION_SECRET` is not yet set explicitly in Railway; without that variable
+  the code falls back to the client secret.
+- Not yet verified with a logged-in session: changing a banner title, uploading a
+  thumbnail, dragging a block, and saving in your three Solutions templates.
 
 ## 5. Status
 
-Push en deploy heb ik **niet** gedaan: de eigenaar wil nu niets aan de live situatie veranderen.
-Lokaal gecommit (alleen de fix, de testverwachtingen, dit document en het hulpscript), zodat de
-dubbele dropdown niet bij de volgende build terugkomt.
+I did **not** push or deploy: the owner wants nothing changed in the live
+environment right now. Committed locally (the fix only, the test expectations,
+this document, and the helper script) so the duplicate dropdown does not come
+back on the next build.

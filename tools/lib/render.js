@@ -1,5 +1,5 @@
-// Markdown -> gercek site sablonuyla doldurulmus HTML sayfa.
-// Iki kategori destekler: news (WordPress temasi) ve projects (Elementor).
+// Markdown -> HTML page filled with the real site template.
+// Supports two categories: news (WordPress theme) and projects (Elementor).
 
 import { escapeHtml, renderMarkdown, toPlainText } from "./sanitize.js";
 import { assertSafeSlug } from "./slug.js";
@@ -8,10 +8,10 @@ import { renderBlocks, pageCss, firstImageSrc, firstVideoThumb, videoThumb, firs
 import { firstSentences } from "./richtext.js";
 import { solutionHeroCss, solutionImage, solutionLayout } from "./solution-hero.js";
 
-// Mutlak adresler (canonical, og:url, og:image) buradan uretilir. Site henuz
-// kendi alan adina gecmediyse PUBLIC_URL ile gecerli adres verilir; yoksa
-// paylasilan baglantinin gorseli ESKI alan adindan istenir ve 404 doner
-// (WhatsApp/LinkedIn onizlemesi bos cikiyordu).
+// Absolute URLs (canonical, og:url, og:image) are built from here. If the site
+// has not yet switched to its own domain, the correct address is provided via
+// PUBLIC_URL; otherwise the shared link's image is requested from the OLD domain
+// and returns 404 (WhatsApp/LinkedIn preview was showing blank).
 export const SITE_URL = String(
   (typeof process !== "undefined" && process.env && process.env.PUBLIC_URL)
     || "https://www.xr-masters.com",
@@ -24,7 +24,7 @@ export function postUrl(slug, typeKey = "news") {
   return `${SITE_URL}/${underType(getType(typeKey), slug)}/`;
 }
 
-// Slug'dan tureyen kararli id.
+// Deterministic id derived from slug.
 export function postIdFor(slug) {
   let h = 0;
   for (let i = 0; i < slug.length; i++) h = (h * 31 + slug.charCodeAt(i)) % 100000;
@@ -37,17 +37,17 @@ function isoOf(value) {
   return d.toISOString().replace(/\.\d{3}Z$/, "+00:00");
 }
 
-// Kapak: sayfada kok-mutlak yol ('/wp-content/...'), og:image icin tam URL
-// (sosyal tarayicilar goreli yolu okumaz).
+// Cover: root-absolute path on the page ('/wp-content/...'), full URL for og:image
+// (social crawlers cannot resolve relative paths).
 //
-// Not: eskiden burada '../../' vardi. Haberler artik kokte (derinlik 1),
-// projeler bir klasor altinda (derinlik 2); sabit bir '../' sayisi ikisine
-// birden uymaz. Kok-mutlak yol derinlikten bagimsizdir.
+// Note: this used to have '../../' here. News posts are now at the root (depth 1),
+// projects are one folder deep (depth 2); a fixed number of '../' cannot work for
+// both. A root-absolute path is depth-independent.
 function coverPaths(cover) {
   if (!cover) return null;
   const s = String(cover);
-  // Harici tam URL (or. YouTube thumbnail, eski WP kapagi): oldugu gibi kullan,
-  // basina SITE_URL EKLEME (yoksa https://site/https://... bozuk olur).
+  // External full URL (e.g. YouTube thumbnail, old WP cover): use as-is,
+  // do NOT prepend SITE_URL (would produce the broken https://site/https://...).
   if (/^https?:\/\//i.test(s)) return { relative: s, absolute: s };
   const clean = s.replace(/^\/+/, "");
   return { relative: `/${clean}`, absolute: `${SITE_URL}/${clean}` };
@@ -62,9 +62,9 @@ function ogImageMeta(cover, width, height) {
   return out.join("\n");
 }
 
-// Paylasilan JSON-LD grafigini posta gore yamalar.
-// Not: BreadcrumbList ve author ust seviyede DEGIL, WebPage'in icinde.
-// Grafige yeni alan EKLEMIYORUZ; SEO eklentisinin urettigi sekle sadik kaliyoruz.
+// Patches the shared JSON-LD graph for the given post.
+// Note: BreadcrumbList and author are NOT at the top level, they are inside WebPage.
+// We do NOT add new fields to the graph; we stay faithful to what the SEO plugin produced.
 export function patchJsonLd(graph, post) {
   const out = JSON.parse(JSON.stringify(graph));
   const nodes = Array.isArray(out["@graph"]) ? out["@graph"] : [];
@@ -100,8 +100,9 @@ export function patchJsonLd(graph, post) {
   return out;
 }
 
-// JSON-LD <script> blogunun ICINE gomulur. JSON.stringify '<' ve '>'
-// kacirmaz; baslikta '</script>' varsa bloktan cikip XSS olur.
+// Embedded INSIDE the JSON-LD <script> block. JSON.stringify does not escape
+// '<' and '>'; if '</script>' appears in a value it would break out of the block
+// and create an XSS vector.
 const LS = String.fromCharCode(0x2028);
 const PS = String.fromCharCode(0x2029);
 
@@ -114,24 +115,24 @@ export function jsonLdSafe(obj) {
     .split(PS).join("\\u2029");
 }
 
-// Virgulle ayrilmis frontmatter alanini diziye cevir. Frontmatter duz kalir
-// (F16: liste yok); coklu deger tek string olarak yazilir, burada bolunur.
+// Converts a comma-separated frontmatter field into an array. Frontmatter stays flat
+// (F16: no lists); multiple values are written as a single string and split here.
 function parseList(value) {
   if (!value) return [];
   return String(value).split(",").map((s) => s.trim()).filter(Boolean);
 }
 
-// Asset yolu -> sayfada kullanilacak src. Panelden gelenler kok-mutlak
-// (assets/...), disaridan tam URL de olabilir. listing.js'teki coverSrc ile
-// ayni mantik.
+// Asset path -> src to use on the page. Paths coming from the panel are
+// root-absolute (assets/...), but a full external URL is also possible.
+// Same logic as coverSrc in listing.js.
 function assetSrc(s) {
   const v = String(s);
   if (/^https?:\/\//i.test(v)) return v;
   return "/" + v.replace(/^(?:\.\.\/)+/, "").replace(/^\/+/, "");
 }
 
-// T2: galeri govdenin EN ALTINA gelir. Ilk gorsel 'cover' olarak ayri kalir
-// (og:image ve /news/ karti onu kullanir); galeri kalan gorsellerdir.
+// T2: gallery goes at the VERY BOTTOM of the body. The first image stays separate
+// as the 'cover' (og:image and the /news/ card use it); the gallery holds the rest.
 function renderGallery(value) {
   const items = parseList(value);
   if (!items.length) return "";
@@ -141,15 +142,15 @@ function renderGallery(value) {
   return `\n<div class="xrm-gallery">${figs}</div>`;
 }
 
-// T3: yalniz basina (kendi paragrafinda) yazilan YouTube/Vimeo linkini gomulu
-// oynaticiya cevir. Donusumu sanitize.js DEGIL burada yapiyoruz: sanitize tum
-// ham HTML'i kacirir, oynatici <iframe> ancak guvenilir sablon ciktisina
-// eklenebilir. Guvenlik: ham linki URL'ye gommuyoruz; once KATI bir regex ile
-// 11 karakterlik YouTube ID'sini / sayisal Vimeo ID'sini cikarip dogruluyoruz,
-// URL'yi yalnizca o ID'den kuruyoruz (enjeksiyon savunmasi).
+// T3: convert a YouTube/Vimeo link that stands alone on its own paragraph into an
+// embedded player. We do the conversion HERE, not in sanitize.js: sanitize escapes
+// all raw HTML, and the player <iframe> can only be added to trusted template output.
+// Security: we do not embed the raw link in the URL; first we extract and validate
+// the 11-character YouTube ID / numeric Vimeo ID with a STRICT regex, then we build
+// the URL from that ID alone (injection defence).
 const YT_ID = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|shorts\/|watch\?(?:[^"]*&(?:amp;)?)?v=))([A-Za-z0-9_-]{11})/i;
 const VIMEO_ID = /(?:player\.)?vimeo\.com\/(?:video\/)?(\d{6,12})/i;
-// marked bir linki tek basina paragrafa koyunca: <p><a ...>...</a></p>.
+// When marked places a link alone in a paragraph: <p><a ...>...</a></p>.
 const LONE_LINK = /<p>\s*<a href="([^"]+)"[^>]*>.*?<\/a>\s*<\/p>/gi;
 
 function embedSrc(href) {
@@ -162,10 +163,10 @@ function embedSrc(href) {
 function embedVideoLinks(html) {
   return html.replace(LONE_LINK, (whole, href) => {
     const src = embedSrc(href);
-    if (!src) return whole;                 // normal link: oldugu gibi birak
+    if (!src) return whole;                 // regular link: leave as-is
     return `<div class="xrm-video"><iframe src="${src}" title="Video" `
-      // referrerpolicy=origin: no-referrer, YouTube'da "video player
-      // configuration error"a yol aciyordu (bkz. blocks.js youtube blogu).
+      // referrerpolicy=origin: no-referrer was causing "video player
+      // configuration error" on YouTube (see the youtube block in blocks.js).
       + `loading="lazy" referrerpolicy="origin" allowfullscreen `
       + `allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>`;
   });
@@ -180,44 +181,45 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
   const publishedIso = isoOf(data.date);
   const modifiedIso = data.modified ? isoOf(data.modified) : publishedIso;
   let cover = data.cover ?? null;
-  // Foto kapak yoksa ama kapak VIDEO'su varsa: karti/og:image'i video
-  // thumbnail'ine dusur (kullanici foto yuklemeden de thumbnail gorsun).
+  // No photo cover but there is a cover VIDEO: fall the card/og:image back to the
+  // video thumbnail (user sees a thumbnail even without uploading a photo).
   if (!cover && data.video) cover = videoThumb(data.video);
   const format = data.video ? "video" : "standard";
   const postId = postIdFor(slug);
   const url = postUrl(slug, type.key);
 
-  // Govde iki bicimde: blok editoru (JSON) veya eski markdown. Blok govde ayni
-  // GUVENLI renderer'dan gecer ve gercek sablona gomulur (site ile 1:1).
+  // Body in two forms: block editor (JSON) or legacy markdown. The block body passes
+  // through the same SECURE renderer and is embedded into the real template (1:1 with site).
   let contentHtml;
   let blocks = [];
-  // Sayfadaki H1: varsayilan duz (escape) baslik; govdedeki ilk heading basligi
-  // tekrarliyorsa onun BICIMLI hali (asagida) gecer. <title>/og/JSON-LD her zaman
-  // duz metin basligi kullanir (SEO bozulmaz).
+  // H1 on the page: default is the plain (escaped) title; if the first heading in the
+  // body repeats it, its FORMATTED version (below) is used instead. <title>/og/JSON-LD
+  // always use the plain-text title (SEO is not affected).
   let titleHtml = escapeHtml(title);
   if (data.editor === "blocks") {
     let parsed;
     try { parsed = JSON.parse(body); } catch { throw new Error(`${slug}: blocks are not valid JSON`); }
     blocks = Array.isArray(parsed) ? parsed : (parsed && parsed.blocks) || [];
-    // Govdedeki ilk heading basligi tekrarliyorsa: govdeden cikar, bicimini
-    // (font/renk/boyut) BASLIK yuvasina tasi -> cift baslik yok, baslik bicimlenebilir.
+    // If the first heading in the body repeats the title: remove it from the body,
+    // move its styling (font/color/size) into the TITLE slot -> no duplicate title,
+    // and the title becomes styleable.
     //
     const t = takeTitleHeading(blocks, data.title);
     blocks = t.blocks;
     if (t.titleHtml) titleHtml = t.titleHtml;
-    // Kapak (thumbnail) yoksa govdedeki ILK fotografa dus: haber karti + og:image
-    // onu kullanir. Ayri thumbnail yuklendiyse ona dokunmayiz.
+    // No cover (thumbnail): fall back to the FIRST photo in the body; the news card
+    // + og:image will use it. If a separate thumbnail was uploaded, leave it untouched.
     if (!cover) cover = firstImageSrc(blocks);
-    // Hala yoksa: govdedeki ILK YouTube blogunun thumbnail'ini kapak yap.
+    // Still nothing: use the thumbnail of the FIRST YouTube block in the body as the cover.
     if (!cover) cover = firstVideoThumb(blocks);
-    // blok stilleri icerige gomulur (sablon .xb-* bilmiyor); canvas ile ayni gorunum
-    // Doldurulmamis bloklar YAYINDA atlanir (editor yer tutuculari canliya cikmasin;
-    // baslangic sablonu bos bloklarla acilir). Editor canvas'i etkilenmez.
+    // block styles are embedded in the content (the template does not know .xb-*); same appearance as the canvas
+    // Unfilled blocks are SKIPPED on publish (editor placeholders must not appear live;
+    // the initial template opens with empty blocks). The editor canvas is not affected.
     let filled = blocks.filter((b) => !isEmptyBlock(b));
     if (!filled.length && type.key !== "solutions") throw new Error(`${slug}: all blocks are empty — fill in the content`);
-    // Solutions: ozet artik BANNER'IN icinde basiliyor. Govdedeki ilk teaser
-    // blogu ayni metni ikinci kez gostermesin diye cikarilir (veri silinmez,
-    // panelde blok yerinde durur).
+    // Solutions: the summary is now printed INSIDE THE BANNER. The first teaser
+    // block in the body is removed so the same text does not appear twice
+    // (data is not deleted; the block stays in place in the panel).
     if (type.key === "solutions") {
       const i = filled.findIndex((b) => b && b.type === "teaser");
       if (i !== -1) filled = filled.filter((_, n) => n !== i);
@@ -227,29 +229,31 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
   } else {
     contentHtml = renderMarkdown(body);
     if (!contentHtml.trim()) throw new Error(`${slug}: body is empty`);
-    // T3: govdedeki YouTube/Vimeo linkini oynaticiya cevir (metnin arasinda).
+    // T3: convert YouTube/Vimeo links in the body to embedded players (inline in text).
     contentHtml = embedVideoLinks(contentHtml);
-    // T2: galeri govdeden SONRA, en altta.
+    // T2: gallery AFTER the body, at the very bottom.
     contentHtml += renderGallery(data.gallery);
   }
   if (!contentHtml.trim()) throw new Error(`${slug}: body is empty`);
 
-  // Teaser (liste/ana sayfa karti): elle girilmemisse govdenin ILK metnini al
-  // (WordPress excerpt gibi). Blok govdede ilk metin blogu, markdown'da ilk paragraf.
-  // Oncelik: (1) TEASER BLOGU varsa yalniz o, (2) elle girilen teaser alani,
-  // (3) govdenin ilk 3-4 cumlesi. Teaser blogu govdede de basilir (alt baslik).
+  // Teaser (listing/homepage card): if not entered manually, take the FIRST text of
+  // the body (like a WordPress excerpt). First text block in a block body, first
+  // paragraph in markdown.
+  // Priority: (1) TEASER BLOCK if present, (2) manually entered teaser field,
+  // (3) first 3-4 sentences of the body. The teaser block is also printed in the body
+  // (sub-heading).
   let teaser = (data.editor === "blocks" ? teaserBlockText(blocks) : "").trim();
   if (!teaser) teaser = String(data.teaser ?? "").trim();
   if (!teaser) {
     teaser = data.editor === "blocks"
       ? firstText(blocks)
-      // markdown: once basliklari (# ...) at, sonra ilk 3-4 cumleyi al.
+      // markdown: strip headings (# ...) first, then take the first 3-4 sentences.
       : firstSentences(toPlainText(String(body).replace(/^#{1,6}\s+.*$/gm, " "), 800));
   }
   teaser = teaser || null;
 
-  // SEO aciklamasi: once elle girilen description, sonra teaser (artik govdeden
-  // de turetildigi icin blok postlarda da bos kalmaz).
+  // SEO description: manually entered description first, then teaser (which is now
+  // also derived from the body, so it no longer stays blank for block posts).
   const description = data.description ? String(data.description) : (teaser || "");
   const layout = solutionLayout(data.solutionLayout);
   const heroImage = solutionImage(data.heroImage) || solutionImage(cover);
@@ -279,13 +283,13 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     BODY_CLASS: escapeHtml(subSlug(meta.bodyClassRaw)),
     POST_ID: String(postId),
     ENTRY_TITLE: titleHtml,
-    // Solution sablonunun hero alani: kisa ozet + kapak gorseli (varsa).
+    // Solution template hero area: short summary + cover image (if any).
     TEASER: escapeHtml(teaser || ""),
-    // Paylasim karti gorseli: og:image ile AYNI (sablondaki sabit gorsel degil).
+    // Share card image: SAME as og:image (not the static image in the template).
     TWITTER_IMAGE: cover
       ? `<meta name="twitter:image" content="${escapeHtml(coverPaths(cover).absolute)}">`
       : "",
-    // Banner: basligin ALTINDA kisa ozet.
+    // Banner: short summary BELOW the title.
     HERO_TEASER: teaser
       ? `<p class="xrm-sol-hero-teaser">${escapeHtml(teaser)}</p>`
       : "",
@@ -297,7 +301,7 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     PERMALINK: url,
   };
 
-  // kategoriye ozel: news'te <article>, projects'te Elementor sarmalayici
+  // category-specific: <article> for news, Elementor wrapper for projects
   if (meta.articleClassRaw) {
     let a = subSlug(meta.articleClassRaw);
     if (!cover) a = a.replace(/\s*has-post-thumbnail\b/, "");
@@ -307,12 +311,12 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
     values.WRAPPER_CLASS = escapeHtml(subSlug(meta.wrapperClassRaw));
   }
 
-  // Sablonda gercekten bulunan placeholder'lari doldur.
+  // Fill only the placeholders actually found in the template.
   const needed = [...new Set(
     (template.match(/\{\{([A-Z_]+)\}\}/g) || []).map((s) => s.slice(2, -2)))];
   const missing = needed.filter((k) => !(k in values));
   if (missing.length) {
-    throw new Error(`[${type.key}] deger uretilemeyen placeholder: ${missing.join(", ")}`);
+    throw new Error(`[${type.key}] placeholder with no value produced: ${missing.join(", ")}`);
   }
 
   let html = template;
@@ -320,29 +324,29 @@ export function renderPost({ data, body, slug }, { template, seoGraph, meta, typ
 
   const leftover = html.match(/\{\{[A-Z_]+\}\}/g);
   if (leftover) {
-    throw new Error(`Doldurulmayan placeholder: ${[...new Set(leftover)].join(", ")}`);
+    throw new Error(`Unfilled placeholder: ${[...new Set(leftover)].join(", ")}`);
   }
 
   return {
     html,
     entry: {
       slug, category: type.key, source: "new", id: postId, title, description,
-      // teaser: liste kartinda gosterilen kisa ozet (elle girilmemisse govdeden turetilir).
+      // teaser: short summary shown on listing cards (derived from body when not entered manually).
       teaser,
       date: publishedIso, modified: modifiedIso,
-      // Tam yayin damgasi (varsa): stack sirasi gune degil tam zamana gore.
+      // Full publish timestamp (if present): stack order is by exact time, not just date.
       published: data.published ?? null,
       cover: cover ?? null,
       coverWidth: data.coverWidth ?? null,
       coverHeight: data.coverHeight ?? null,
       video: data.video ?? null,
       format,
-      // T1: yerlesim etiketleri (featured/media/customer-success/mygeoverse).
-      // URL'yi/sablonu ETKILEMEZ; postun hangi listelerde cikacagini belirler.
+      // T1: placement tags (featured/media/customer-success/mygeoverse).
+      // Does NOT affect the URL or template; determines which lists the post appears in.
       sections: parseList(data.sections),
-      // Carousel logosu. Panel yakalar + indekse tasir; anasayfa carousel'ine
-      // basilmasi (T4) henuz yapilmadi.
-      // ponytail: indekste duruyor, anasayfa render'i T4'te eklenecek.
+      // Carousel logo. The panel captures it and carries it to the index; printing
+      // it on the homepage carousel (T4) has not been done yet.
+      // ponytail: sitting in the index, homepage render to be added in T4.
       logo: data.logo ?? null,
       url: `/${underType(type, slug)}/`,
     },

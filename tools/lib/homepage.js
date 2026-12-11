@@ -1,24 +1,26 @@
-// Ana sayfadaki bolumleri icerik indeksinden doldurur. Tum enjektorler
-// IDEMPOTENT: ayni homepage uzerinde tekrar tekrar calissa da sonuc degismez
-// (lokalde her post runBuild'i tetikler, Railway'de her deploy COPY . . ile
-// temiz homepage'den basalar -- iki yolda da cogalmamali).
+// Fills the sections of the homepage from the content index. All injectors are
+// IDEMPOTENT: running them on the same homepage repeatedly produces the same result
+// (locally every post triggers runBuild; on Railway every deploy starts from a clean
+// homepage via COPY . . -- neither path should multiply content).
 //
-// KURALLAR:
-//  - Most Recent (News grid): en yeni 9 news postu (HEPSI). Featured/Media
-//    EK yerlesimdir, postu gridden cikarmaz. build.js suzup verir.
-//  - Customer Success: logolar ONUR sistemi -- eklenir ve KALIR, limit yok.
-//    Enjekte edilenler <!--xrm-cs--> isareti arasinda durur; her build once
-//    eskisini siler sonra gunceli koyar -> panelden silince logo da kalkar.
-//  - Featured: "Updates & Recent" altindaki 2 BUYUK postun gridi (desktop-2);
-//    en yeni 2 featured basa, mevcutlar korunur. AYRI bir "Featured" serit YOK.
-//  - 9-grid (desktop-3) ile Featured (desktop-2) kolon-sinifindan ayirt edilir.
+// RULES:
+//  - Most Recent (News grid): the 9 newest news posts (ALL of them). Featured/Media
+//    is an ADDITIONAL placement and does not remove the post from the grid.
+//    build.js filters and passes them in.
+//  - Customer Success: logos use an HONOUR SYSTEM -- they are added and STAY, no limit.
+//    Injected logos live between <!--xrm-cs--> markers; each build deletes the old
+//    block first then writes the current one -> removing a CS post also removes its logo.
+//  - Featured: grid of the 2 BIG posts under "Updates & Recent" (desktop-2);
+//    the 2 newest featured posts go to the front, existing ones are kept.
+//    There is NO separate "Featured" strip.
+//  - 9-grid (desktop-3) and Featured (desktop-2) are told apart by their column class.
 
 import { escapeHtml } from "./sanitize.js";
 
-// Panelden gelen kartlarin kapak gorseli SABIT thumbnail kutusuna oturur
-// (object-fit: cover), yoksa portre/kare kapak (or. 1920x1884 headshot) devasa
-// cikiyor. Yalniz BIZIM kartlarimiza (xrm-home-card / xrm-media-card) uygulanir;
-// sayfadaki diger WP gridleri etkilenmez. Idempotent: isaretli, bir kez eklenir.
+// Cover images on panel cards are fitted into a FIXED thumbnail box
+// (object-fit: cover), otherwise a portrait/square cover (e.g. 1920x1884 headshot)
+// comes out enormous. Applied ONLY to our cards (xrm-home-card / xrm-media-card);
+// other WP grids on the page are unaffected. Idempotent: marker, injected once.
 const CARD_CSS_MARK = "<!--xrm-card-css-->";
 export function ensureCardCss(html) {
   if (html.includes(CARD_CSS_MARK)) return html;
@@ -38,7 +40,7 @@ function coverSrc(cover) {
   return "/" + s.replace(/^(?:\.\.\/)+/, "").replace(/^\/+/, "");
 }
 
-// Ana sayfa "elementor-blog-posts" (wpcap) kart iskeleti; sade <img> (tek kapak).
+// Homepage "elementor-blog-posts" (wpcap) card skeleton; plain <img> (single cover).
 export function renderHomeCard(post) {
   const url = escapeHtml(post.url || `/${post.slug}/`);
   const title = escapeHtml(post.title || post.slug);
@@ -63,8 +65,8 @@ export function renderHomeCard(post) {
         </article>`;
 }
 
-// openEnd (acilis <div ...>'inden SONRAKI index) -> eslesen </div>'in indexi.
-// Ic ice div'leri sayarak dogru kapanisi bulur (regex'in tek seviye sorunu yok).
+// openEnd (index AFTER the opening <div ...>) -> index of the matching </div>.
+// Counts nested divs to find the correct closing tag (no single-level regex problem).
 function matchingDivEnd(html, openEnd) {
   const re = /<\/?div\b[^>]*>/g;
   re.lastIndex = openEnd;
@@ -76,15 +78,15 @@ function matchingDivEnd(html, openEnd) {
   return -1;
 }
 
-// Post grid (9'luk): "Updates & Recent" altindaki 3 kolonlu grid. Featured
-// gridi 2 kolonlu (desktop-2), bu yuzden kolon-sinifiyla ayirt ediyoruz.
+// Post grid (9-slot): the 3-column grid under "Updates & Recent". The Featured
+// grid is 2-column (desktop-2), so we tell them apart by their column class.
 const RECENT_OPEN = /<div class="wpcap-grid-container[^"]*wpcap-grid-desktop-3[^"]*">/;
 
-// Post grid: News grid'ini indeksten TAMAMEN yeniden uretir (en yeni N, tarihe
-// gore). `posts` cagiran tarafca zaten tarihe gore sirali ve kirpilmis gelir;
-// grid icerigi birebir onlarla degistirilir. Boylece her yayinlamada grid
-// her zaman en yeni N postu gosterir (yayin sirasindan bagimsiz). Eski
-// WordPress kartlari bu uretilen kartlarla degisir (istenen davranis).
+// Post grid: COMPLETELY regenerates the News grid from the index (newest N, by date).
+// `posts` arrives already sorted and trimmed by the caller; the grid content is
+// replaced exactly with them. This way the grid always shows the newest N posts on
+// every publish (regardless of publish order). Old WordPress cards are replaced by
+// the generated ones (intended behaviour).
 export function fillRecent(html, posts, { limit = 9 } = {}) {
   const m = RECENT_OPEN.exec(html);
   if (!m) return html;
@@ -95,13 +97,14 @@ export function fillRecent(html, posts, { limit = 9 } = {}) {
   return `${html.slice(0, innerStart)}\n${cards.join("\n")}\n${html.slice(closeIdx)}`;
 }
 
-// Featured kabi: "Updates & Recent" altindaki 2 BUYUK postun gridi (2 kolonlu).
+// Featured container: grid of the 2 BIG posts under "Updates & Recent" (2-column).
 const FEATURED_OPEN = /<div class="wpcap-grid-container[^"]*wpcap-grid-desktop-2[^"]*">/;
 
-// Featured: mevcut 2 buyuk postun gridine en yeni featured postlari basa ekler,
-// ayni post-id'leri ayiklar (idempotent) ve 2'de kirpar. Ayri bir "Featured"
-// serit/baslik YOK. Featured post yoksa mevcut 2 buyuk posta dokunmaz.
-// renderHomeCard markup'i bu widget'inkiyle ayni (wpcap-post). fillMedia ile ayni kalip.
+// Featured: prepends the newest featured posts to the front of the existing 2-big-post
+// grid, deduplicates by post-id (idempotent), and trims to 2. There is NO separate
+// "Featured" strip or heading. If there are no featured posts, the existing 2 big
+// posts are left untouched.
+// renderHomeCard markup is the same as this widget's (wpcap-post). Same pattern as fillMedia.
 export function fillFeatured(html, posts, { limit = 2 } = {}) {
   const m = FEATURED_OPEN.exec(html);
   if (!m) return html;
@@ -110,15 +113,15 @@ export function fillFeatured(html, posts, { limit = 2 } = {}) {
   if (closeIdx === -1) return html;
   const inner = html.slice(innerStart, closeIdx);
   const existing = [...inner.matchAll(/<article[\s\S]*?<\/article>/g)].map((x) => x[0]);
-  // Onceki build'de ENJEKTE ettigimiz panel kartlarini (xrm-home-card) cikar ki
-  // panelden SILINEN bir featured post gride takili kalmasin; sadece gercek WP
-  // (legacy) buyuk postlar kalir. Idempotent: her build ayni sonucu verir.
+  // Remove panel cards (xrm-home-card) we injected in a previous build so a featured
+  // post DELETED from the panel does not stay stuck in the grid; only real legacy WP
+  // big posts remain. Idempotent: every build produces the same result.
   const legacy = existing.filter((a) => !a.includes("xrm-home-card"));
   const cards = [...posts.map(renderHomeCard), ...legacy].slice(0, limit);
   return `${html.slice(0, innerStart)}\n${cards.join("\n")}\n${html.slice(closeIdx)}`;
 }
 
-// --- Media Coverage: "posts.classic" widget'i (elementor-post markup) ---
+// --- Media Coverage: "posts.classic" widget (elementor-post markup) ---
 
 export function renderMediaCard(post) {
   const url = escapeHtml(post.url || `/${post.slug}/`);
@@ -144,9 +147,9 @@ ${thumb}
 
 const MEDIA_OPEN = /<div class="elementor-posts-container[^"]*"[^>]*>/;
 
-// Media Coverage widget'ina en yeni Media postlarini basa ekle (limit 2).
-// fillFeatured ile ayni kalip: onceki enjekte panel kartlarini (xrm-media-card)
-// cikar -> silinen media post gride takili kalmasin; legacy WP kartlari kalir.
+// Prepend the newest Media posts to the Media Coverage widget (limit 2).
+// Same pattern as fillFeatured: remove previously injected panel cards (xrm-media-card)
+// -> a deleted media post does not stay stuck in the grid; legacy WP cards remain.
 export function fillMedia(html, posts, { limit = 2 } = {}) {
   const m = MEDIA_OPEN.exec(html);
   if (!m) return html;
@@ -160,13 +163,13 @@ export function fillMedia(html, posts, { limit = 2 } = {}) {
   return `${html.slice(0, innerStart)}\n${cards.join("\n")}\n${html.slice(closeIdx)}`;
 }
 
-// --- Customer Success: logo carousel (swiper reflogo slide'lari) ---
-// KURAL 4: ana sayfada sadece LOGO; tiklaninca posta gider (logo zorunlu).
+// --- Customer Success: logo carousel (swiper reflogo slides) ---
+// RULE 4: homepage shows LOGO only; clicking goes to the post (logo is required).
 
 export function renderLogoSlide(post) {
   const url = escapeHtml(post.url || `/${post.slug}/`);
   const logo = coverSrc(post.logo);
-  if (!logo) return "";                         // logosuz Customer Success gosterilmez
+  if (!logo) return "";                         // Customer Success without a logo is not shown
   const id = post.id ?? 0;
   const title = escapeHtml(post.title || post.slug);
   return `<div data-elementor-type="loop-item" data-elementor-id="8032" class="elementor elementor-8032 swiper-slide e-loop-item e-loop-item-${id} post-${id} elementor_reflogo type-elementor_reflogo status-publish hentry wpbf-post" data-elementor-post-type="elementor_library" role="group" aria-roledescription="slide">
@@ -188,9 +191,8 @@ export function renderLogoSlide(post) {
 
 const CS_OPEN = /<div class="swiper-wrapper" aria-live="off">/;
 
-// Enjekte edilen panel logolari bu iki isaret arasinda durur. Carousel'deki
-// mevcut WordPress logolari (isaretsiz) HIC dokunulmaz; strip yalniz kendi
-// bolgemizi kaldirir.
+// Injected panel logos live between these two markers. The existing WordPress logos
+// in the carousel (outside the markers) are NEVER touched; strip removes only our region.
 const CS_MARK = "<!--xrm-cs-->";
 const CS_MARK_END = "<!--/xrm-cs-->";
 
@@ -202,18 +204,19 @@ function stripCustomerSuccess(html) {
   return html.slice(0, a) + html.slice(b + CS_MARK_END.length);
 }
 
-// Customer Success logolarini carousel'in BASINA ekle. Onceki enjekte bolgeyi
-// her zaman once SILER, sonra gunceli koyar: idempotent (tekrar build cogaltmaz)
-// ve panelden bir CS postu silinince logosu da kalkar. Mevcut WP logolarina
-// (isaretsiz) dokunulmaz. Onur sistemi -> limit yok, hepsi kalir.
+// Prepend Customer Success logos to the FRONT of the carousel. ALWAYS deletes the
+// previous injected region first, then writes the current one: idempotent (repeated
+// builds do not multiply) and when a CS post is deleted from the panel its logo also
+// disappears. Existing WP logos (outside markers) are not touched.
+// Honour system -> no limit, all are kept.
 export function fillCustomerSuccess(html, posts) {
   html = stripCustomerSuccess(html);
-  const fresh = posts.map(renderLogoSlide).filter(Boolean);   // logosuzlar elenir
+  const fresh = posts.map(renderLogoSlide).filter(Boolean);   // posts without a logo are filtered out
   if (!fresh.length) return html;
   const m = CS_OPEN.exec(html);
   if (!m) return html;
   const at = m.index + m[0].length;
-  // Tum bosluk isaret bolgesinin ICINDE: strip tam geri alsin, build tekrarinda
-  // bosluk bile buyumesin (byte-for-byte idempotent).
+  // All whitespace is INSIDE the marker region: strip undoes it completely, so
+  // even whitespace does not grow on repeated builds (byte-for-byte idempotent).
   return `${html.slice(0, at)}${CS_MARK}\n${fresh.join("\n")}\n${CS_MARK_END}${html.slice(at)}`;
 }

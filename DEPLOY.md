@@ -1,92 +1,95 @@
-# Deploy — Railway + Cloudflare
+# Deploy -- Railway + Cloudflare
 
-Bu sistemi sıfırdan ayağa kaldırmak için gereken her şey. Sıra önemli:
-**GitHub App → Railway → Cloudflare**.
+Everything needed to bring this system up from scratch. Order matters:
+**GitHub App -> Railway -> Cloudflare**.
 
 ---
 
-## 0) Sistem nasıl çalışıyor (kısa)
+## 0) How the system works (short)
 
-Tek bir Node sürecı (`tools/dev-server.js`) iki şeyi birden servis eder:
+A single Node process (`tools/dev-server.js`) serves two things at once:
 
-| Yol | Ne |
+| Path | What |
 |---|---|
-| `/` | Statik site (`site/` klasörü, WordPress export + üretilen sayfalar) |
-| `/admin/` | İçerik paneli (blok editörü) |
-| `/api/*` | Panelin API'si (oturum, yayınla, medya yükle) |
+| `/` | Static site (`site/` folder, WordPress export + generated pages) |
+| `/admin/` | Content panel (block editor) |
+| `/api/*` | Panel API (session, publish, media upload) |
 
-**İçerik akışı:** panelden yayınla → `content/*.md` yazılır → `npm run build`
-sayfaları `site/` altına üretir → aynı markdown **GitHub Contents API** ile
-repoya yazılır (kalıcılık). Her deploy'da Docker `npm run build` çalıştırır,
-yani site GitHub'daki içerikten yeniden üretilir.
+**Content flow:** publish from the panel -> `content/*.md` is written ->
+`npm run build` generates pages under `site/` -> the same markdown is written
+to the repo via the **GitHub Contents API** (persistence). On every deploy,
+Docker runs `npm run build`, so the site is regenerated from the content in
+GitHub.
 
-> **Neden kalıcılık GitHub'da?** Railway konteynerinin diski geçicidir; deploy
-> olunca sıfırlanır. İçerik ve yüklenen görseller repoda durduğu için kaybolmaz.
-
----
-
-## 1) Gereksinimler
-
-- **GitHub hesabı** + repo (şu an `XR-Masters/website`)
-- **Railway hesabı** (Hobby yeterli)
-- **Cloudflare hesabı** + alan adı (`xr-masters.com`)
-- Node 18+ (yalnız yerel geliştirme için)
+> **Why is persistence in GitHub?** The Railway container's disk is ephemeral;
+> it resets on deploy. Because content and uploaded images live in the repo,
+> they are never lost.
 
 ---
 
-## 2) GitHub App (panel girişi)
+## 1) Requirements
 
-Panel şifre kullanmaz; giriş **GitHub OAuth** iledir.
+- **GitHub account** + repo (currently `XR-Masters/website`)
+- **Railway account** (Hobby tier is sufficient)
+- **Cloudflare account** + domain (`xr-masters.com`)
+- Node 18+ (local development only)
 
-1. GitHub → Settings → Developer settings → **GitHub Apps** → *New GitHub App*
-2. Alanlar:
-   - **Homepage URL:** `https://<alan-adin>`
-   - **Callback URL:** `https://<alan-adin>/api/callback`
-   - **Webhook:** kapalı
-   - **Permissions:** Account → *Email addresses: Read-only* (yeterli)
-3. App'i **Public** yap (yoksa sahibi dışındakiler giriş yapamaz)
-4. **Client ID**'yi ve üreteceğin **Client Secret**'ı kaydet
+---
 
-### Kimler girebilir
-Yetki, kullanıcı adına değil **sayısal GitHub ID'sine** göre verilir
-(`tools/lib/github-auth.js` → `ALLOWED`). Yeni kişi eklemek için ID'sini oraya
-ekle (`https://api.github.com/users/<kullanici>` → `id`).
+## 2) GitHub App (panel login)
 
-### İçerik yazma token'ı
-Panelin içeriği repoya yazabilmesi için bir **classic Personal Access Token**
-gerekir: scope **`repo`**, repoda push yetkisi olan bir hesaptan.
+The panel uses no passwords; login is via **GitHub OAuth**.
+
+1. GitHub -> Settings -> Developer settings -> **GitHub Apps** -> *New GitHub App*
+2. Fields:
+   - **Homepage URL:** `https://<your-domain>`
+   - **Callback URL:** `https://<your-domain>/api/callback`
+   - **Webhook:** disabled
+   - **Permissions:** Account -> *Email addresses: Read-only* (sufficient)
+3. Make the App **Public** (otherwise only the owner can log in)
+4. Save the **Client ID** and the **Client Secret** you generate
+
+### Who can log in
+Access is granted by **numeric GitHub ID**, not username
+(`tools/lib/github-auth.js` -> `ALLOWED`). To add someone, put their ID there
+(`https://api.github.com/users/<username>` -> `id`).
+
+### Content-write token
+For the panel to write content to the repo a **classic Personal Access Token**
+is required: scope **`repo`**, from an account that has push access to the repo.
 
 ---
 
 ## 3) Railway
 
-### 3.1 Servisi oluştur
-1. Railway → **New Project → Deploy from GitHub repo** → bu repo
-2. Settings → **Build**: Builder = **DOCKERFILE** (repo kökündeki `Dockerfile`)
-   > Nixpacks/Railpack **kullanma**: Node'u GitHub releases'ten çekiyorlar,
-   > GitHub kesintisinde build patlıyor. Docker imajı Docker Hub'dan gelir.
-3. Settings → **Networking** → Generate Domain (test adresi)
+### 3.1 Create the service
+1. Railway -> **New Project -> Deploy from GitHub repo** -> this repo
+2. Settings -> **Build**: Builder = **DOCKERFILE** (the `Dockerfile` at the repo root)
+   > Do NOT use Nixpacks/Railpack: they pull Node from GitHub releases, so the
+   > build breaks during a GitHub outage. The Docker image comes from Docker Hub.
+3. Settings -> **Networking** -> Generate Domain (test address)
 
 ### 3.2 Environment variables
 
-| Değişken | Zorunlu | Örnek / not |
+| Variable | Required | Example / notes |
 |---|---|---|
-| `PUBLIC_URL` | ✅ | `https://xr-masters.com` — **sonunda `/` olmasın**. HTTPS ise cookie'ler `Secure` olur. Sitenin **gerçekten yayında olduğu** adres olmalı: üretilen sayfaların `canonical`, `og:url`, `og:image` ve `twitter:image` adresleri buradan kurulur. Yanlışsa paylaşılan bağlantıda görsel 404 döner, WhatsApp/LinkedIn önizlemesi boş çıkar (yaşandı). Alan adı Railway'den kendi alan adına geçince bu değişkeni güncelle; site açılışta yeniden build edildiği için tek redeploy yeter. |
-| `GITHUB_CLIENT_ID` | ✅ | GitHub App'in Client ID'si (`Iv23li…`) |
-| `GITHUB_CLIENT_SECRET` | ✅ | GitHub App'in secret'ı |
-| `GITHUB_TOKEN` | ✅ | `repo` scope'lu PAT — içeriğin repoya yazılması için |
-| `SESSION_SECRET` | ⚠️ önerilir | Uzun rastgele dize. **Verilmezse** `GITHUB_CLIENT_SECRET` kullanılır. Değiştirirsen herkes bir kez yeniden giriş yapar. |
-| `GIT_REPO` | ➖ | Varsayılan `XR-Masters/website` |
-| `GIT_BRANCH` | ➖ | İçeriğin yazılacağı dal (şu an `panel/wp-block-post-editor`) |
-| `PORT` | ➖ | Railway otomatik verir |
+| `PUBLIC_URL` | Yes | `https://xr-masters.com` -- **no trailing `/`**. If HTTPS, cookies become `Secure`. Must be the address where the site is **actually live**: the `canonical`, `og:url`, `og:image`, and `twitter:image` URLs of generated pages are built from this. If wrong, the image in a shared link returns 404 and the WhatsApp/LinkedIn preview is blank (this happened). When the domain switches from Railway to a custom domain, update this variable; a single redeploy is enough because the site rebuilds on startup. |
+| `GITHUB_CLIENT_ID` | Yes | The GitHub App's Client ID (`Iv23li...`) |
+| `GITHUB_CLIENT_SECRET` | Yes | The GitHub App's secret |
+| `GITHUB_TOKEN` | Yes | PAT with `repo` scope -- required to write content to the repo |
+| `SESSION_SECRET` | Recommended | Long random string. **If not set**, `GITHUB_CLIENT_SECRET` is used as fallback. Changing it forces everyone to log in once. |
+| `GIT_REPO` | Optional | Default `XR-Masters/website` |
+| `GIT_BRANCH` | Optional | Branch content is written to (currently `panel/wp-block-post-editor`) |
+| `PORT` | Optional | Railway sets this automatically |
 
-> `SESSION_SECRET` **önemli**: oturumlar imzalı token'da taşınır. Sabit bir
-> secret verirsen her deploy'dan sonra kullanıcılar çıkmaz.
+> `SESSION_SECRET` **matters**: sessions are carried in a signed token. Setting
+> a fixed secret means users stay logged in across deploys.
 
-### 3.3 Deploy etme (otomatik deploy KAPALI)
+### 3.3 Deploying (automatic deploy is OFF)
 
-Servis `main` dalına bağlı ama çalışan kod başka dalda olabilir; bu yüzden
-**belirli bir commit SHA'sı** GraphQL API ile deploy edilir:
+The service is linked to the `main` branch but the running code may live on a
+different branch; a **specific commit SHA** is therefore deployed via the
+GraphQL API:
 
 ```bash
 curl -s https://backboard.railway.com/graphql/v2 \
@@ -95,14 +98,14 @@ curl -s https://backboard.railway.com/graphql/v2 \
   -d '{"query":"mutation{ serviceInstanceDeployV2(environmentId:\"<ENV_ID>\", serviceId:\"<SERVICE_ID>\", commitSha:\"<SHA>\") }"}'
 ```
 
-- Token: Railway → proje → Settings → **Tokens** → *Project Token*
-  (hesap token'ı yetmez; `serviceInstanceDeployV2` için proje token'ı şart)
-- `environmentId` / `serviceId`: Railway URL'inde veya `railway status` çıktısında
-- `railway up` **kullanma**: repo ~420 MB, upload 413 veriyor
+- Token: Railway -> project -> Settings -> **Tokens** -> *Project Token*
+  (an account token is not enough; `serviceInstanceDeployV2` requires a project token)
+- `environmentId` / `serviceId`: in the Railway URL or in `railway status` output
+- Do NOT use `railway up`: the repo is ~420 MB and upload returns 413
 
-Durum sorgulama:
+Checking deployment status:
 ```bash
-# aynı endpoint'e: query($id:String!){ deployment(id:$id){ status } }
+# same endpoint: query($id:String!){ deployment(id:$id){ status } }
 ```
 
 ---
@@ -110,89 +113,89 @@ Durum sorgulama:
 ## 4) Cloudflare
 
 ### 4.1 DNS
-| Tip | Ad | İçerik | Proxy |
+| Type | Name | Content | Proxy |
 |---|---|---|---|
-| CNAME | `@` (veya `www`) | `<servis>.up.railway.app` | 🟠 Proxied |
+| CNAME | `@` (or `www`) | `<service>.up.railway.app` | Proxied |
 
-Railway tarafında da **Custom Domain** olarak aynı alan adını ekle; Railway
-sertifikayı kendi üretir.
+Also add the same domain as a **Custom Domain** on the Railway side; Railway
+generates the certificate itself.
 
 ### 4.2 SSL/TLS
-- Mode: **Full (strict)** — Railway geçerli sertifika sunar
-- Always Use HTTPS: **açık**
-- Automatic HTTPS Rewrites: açık
+- Mode: **Full (strict)** -- Railway presents a valid certificate
+- Always Use HTTPS: **on**
+- Automatic HTTPS Rewrites: on
 
-### 4.3 Cache (önemli)
-Panel ve API **asla cache'lenmemeli**, yoksa başkasının oturumu/panel durumu
-servis edilebilir. Sunucu bu yolları zaten `Cache-Control: no-store` ile
-gönderiyor; Cloudflare'de de kural koy:
+### 4.3 Cache (important)
+The panel and API **must never be cached**, otherwise another user's session or
+panel state could be served. The server already sends `Cache-Control: no-store`
+for these paths; add rules in Cloudflare as well:
 
-| Kural | Eşleşme | Ayar |
+| Rule | Match | Setting |
 |---|---|---|
 | Bypass cache | `URI Path starts with /admin` | Cache Level: **Bypass** |
 | Bypass cache | `URI Path starts with /api` | Cache Level: **Bypass** |
-| Cache static | `URI Path starts with /wp-content` veya `/assets` | Edge TTL: 1 ay |
+| Cache static | `URI Path starts with /wp-content` or `/assets` | Edge TTL: 1 month |
 
-> Sitenin HTML'i de `no-store` döner (panelden yayınlanan değişiklik anında
-> görünsün diye). İstersen HTML'e kısa TTL (örn. 60 sn) verebilirsin.
+> The site's HTML also returns `no-store` (so changes published from the panel
+> are visible immediately). You can optionally give HTML a short TTL (e.g. 60 s).
 
-### 4.4 Dokunma
-- **Rocket Loader: KAPALI** — sayfalardaki JS'i erteleyip tıklamaları bozuyor
-  (sitede zaten WP Rocket kaynaklı aynı sorun yaşandı; Load More ve dropdown
-  bu yüzden **saf CSS** ile yazıldı).
-- **Auto Minify (HTML): kapalı** tutmak güvenli: üretilen işaretli bloklar
-  (`<!--xrm-…-->`) build'in idempotentliği için kullanılıyor.
+### 4.4 Do not touch
+- **Rocket Loader: OFF** -- it defers JS on pages and breaks clicks (the same
+  issue was already present from WP Rocket on the site; Load More and the
+  dropdown are therefore written in **pure CSS** using checkbox/`:hover`/`:focus-within`).
+- **Auto Minify (HTML): keep off** for safety: the generated marker comments
+  (`<!--xrm-...-->`) are used for build idempotency.
 
 ---
 
-## 5) İlk deploy sonrası kontrol
+## 5) Post-deploy checks
 
 ```bash
-curl -s https://<alan-adi>/api/config          # authReady:true + kategoriler
-curl -o /dev/null -w "%{http_code}\n" https://<alan-adi>/admin/   # 200
-node _audit.mjs                                 # 144 kontrollük site taraması
+curl -s https://<domain>/api/config          # authReady:true + categories
+curl -o /dev/null -w "%{http_code}\n" https://<domain>/admin/   # 200
+node _audit.mjs                               # site scan with 144 checks
 ```
 
-Panelde: giriş → **New Blog Post** → yayınla → sayfa canlıda ve
-`content/news/*.md` GitHub'a yazılmış olmalı.
+In the panel: log in -> **New Blog Post** -> publish -> the page should be live
+and `content/news/*.md` should be written to GitHub.
 
 ---
 
-## 6) Yerel geliştirme
+## 6) Local development
 
 ```bash
 npm install
 cp tools/lib/oauth.local.example.js tools/lib/oauth.local.js   # Client ID/Secret
 npm start            # http://127.0.0.1:4000  (site: /, panel: /admin/)
-npm run build        # site/ yeniden üret
-npm test             # 231 test
+npm run build        # regenerate site/
+npm test             # 231 tests
 ```
 
-`tools/lib/oauth.local.js` ve `sessions.local.json` **.gitignore**'da.
+`tools/lib/oauth.local.js` and `sessions.local.json` are in **.gitignore**.
 
 ---
 
-## 7) Secret rotasyonu
+## 7) Secret rotation
 
-Sırayla: Railway'de yeni değeri gir → deploy → eskisini iptal et.
+In order: enter the new value in Railway -> deploy -> revoke the old one.
 
-| Secret | Nerede |
+| Secret | Where |
 |---|---|
-| GitHub App Client Secret | GitHub App → *Generate a new client secret* |
-| `GITHUB_TOKEN` | GitHub → Settings → Developer settings → PAT (classic) |
-| Railway Project Token | Railway → proje → Settings → Tokens |
-| `SESSION_SECRET` | Kendin üret: `openssl rand -base64 48` |
+| GitHub App Client Secret | GitHub App -> *Generate a new client secret* |
+| `GITHUB_TOKEN` | GitHub -> Settings -> Developer settings -> PAT (classic) |
+| Railway Project Token | Railway -> project -> Settings -> Tokens |
+| `SESSION_SECRET` | Generate yourself: `openssl rand -base64 48` |
 
 ---
 
-## 8) Sorun giderme
+## 8) Troubleshooting
 
-| Belirti | Sebep / çözüm |
+| Symptom | Cause / fix |
 |---|---|
-| Panelde sürekli "giriş" ekranı | `SESSION_SECRET` yok veya her deploy değişiyor → sabit bir değer ver |
-| Giriş sonrası 404 (GitHub) | GitHub App **Public** değil |
-| Yayınlanan post deploy sonrası kayboluyor | `GITHUB_TOKEN` yok/yetkisiz → içerik repoya yazılamıyor |
-| Cookie gelmiyor / oturum açılmıyor | `PUBLIC_URL` yanlış (http/https uyuşmazlığı veya sonunda `/`) |
-| Build GitHub kesintisinde patlıyor | Builder DOCKERFILE değil (Nixpacks seçili) |
-| Butonlar/menüler tıklanmıyor | Cloudflare **Rocket Loader** açık |
-| `railway up` 413 | Normal: repo çok büyük, SHA ile deploy et |
+| Panel keeps showing login screen | `SESSION_SECRET` missing or changes on every deploy -> set a fixed value |
+| 404 from GitHub after login | GitHub App is not **Public** |
+| Published post disappears after deploy | `GITHUB_TOKEN` missing or unauthorised -> content cannot be written to the repo |
+| Cookie not received / session not opening | `PUBLIC_URL` is wrong (http/https mismatch or trailing `/`) |
+| Build breaks during GitHub outage | Builder is not set to DOCKERFILE (Nixpacks is selected) |
+| Buttons/menus not clickable | Cloudflare **Rocket Loader** is on |
+| `railway up` returns 413 | Expected: repo is too large, deploy via SHA instead |

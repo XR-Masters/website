@@ -9,10 +9,10 @@
                frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com;
                connect-src 'self'">
 <title>XR Masters - Blog Panel</title>
-<!-- Tarayici sekmesi logosu (favicon): canli sitedeki XR Masters logosu. Panel
-     /admin altinda ama /wp-content kok'ten (site/) public servis ediliyor,
-     ayni origin -> CSP img-src 'self' yeterli. Internet yokken tarayici bu
-     ikonu griye cevirir (istenen davranis). -->
+<!-- Browser tab icon (favicon): the live site's XR Masters logo. The panel
+     lives under /admin but /wp-content is served publicly from the site/ root,
+     same origin -> CSP img-src 'self' is sufficient. When offline the browser
+     greys out the icon (expected behaviour). -->
 <link rel="icon" href="/wp-content/uploads/2020/12/XR-Masters-Logo-Guide-v1-1.webp" sizes="32x32">
 <link rel="icon" href="/wp-content/uploads/2020/12/XR-Masters-Logo-Guide-v1-1.webp" sizes="192x192">
 <link rel="apple-touch-icon" href="/wp-content/uploads/2020/12/XR-Masters-Logo-Guide-v1-1.webp">
@@ -353,7 +353,7 @@
                 </label>
               </fieldset>
 
-              <!-- Blog'a ozel: projelerde kategori YOK (proje sadece Projects'te cikar) -->
+              <!-- Blog-only: projects have NO category section (a project only appears in Projects) -->
               <fieldset class="cover" id="bld-sections-box">
                 <legend>Categories</legend>
                 <div class="checks">

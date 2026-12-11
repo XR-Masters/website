@@ -1,11 +1,11 @@
-// site/ icindeki sayfalarin URL -> icerik parmak izi haritasi.
+// URL -> content fingerprint map of all pages in site/.
 //
-//   node tools/url-map.mjs > before.json      # tasimadan ONCE
-//   node tools/url-map.mjs --diff before.json # tasimadan SONRA karsilastir
+//   node tools/url-map.mjs > before.json      # BEFORE the move
+//   node tools/url-map.mjs --diff before.json # compare AFTER the move
 //
-// Neden: dosyalari klasorlere tasirken hicbir ADRESIN kaybolmadigini veya
-// baska bir sayfaya dusmedigini kanitlamak icin. Harita URL'den uretilir,
-// dosya yolundan degil: yerlesim degisse de ayni URL ayni icerigi vermeli.
+// Why: to prove that no URL disappeared or landed on a different page when
+// moving files into folders. The map is derived from URLs, not file paths:
+// even if the layout changes, the same URL must serve the same content.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -44,9 +44,9 @@ if (i === -1) {
   const gone = Object.keys(before).filter((u) => !(u in now));
   const added = Object.keys(now).filter((u) => !(u in before));
   const changed = Object.keys(before).filter((u) => u in now && now[u] !== before[u]);
-  console.log(`URL once: ${Object.keys(before).length}  simdi: ${Object.keys(now).length}`);
-  console.log(`KAYBOLAN : ${gone.length}`); gone.slice(0, 15).forEach((u) => console.log("   -", u));
-  console.log(`YENI     : ${added.length}`); added.slice(0, 15).forEach((u) => console.log("   +", u));
-  console.log(`ICERIGI DEGISEN: ${changed.length}`); changed.slice(0, 10).forEach((u) => console.log("   ~", u));
+  console.log(`URL before: ${Object.keys(before).length}  now: ${Object.keys(now).length}`);
+  console.log(`GONE     : ${gone.length}`); gone.slice(0, 15).forEach((u) => console.log("   -", u));
+  console.log(`NEW      : ${added.length}`); added.slice(0, 15).forEach((u) => console.log("   +", u));
+  console.log(`CONTENT CHANGED: ${changed.length}`); changed.slice(0, 10).forEach((u) => console.log("   ~", u));
   process.exit(gone.length ? 1 : 0);
 }

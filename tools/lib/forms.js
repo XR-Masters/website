@@ -1,11 +1,11 @@
-// Form sayfalarindaki <form> etiketini yapilandirilan API'ye baglar.
+// Wires up the <form> element on form pages to the configured API endpoint.
 //
-// Adres oncelikle FORMS_ENDPOINT environment variable'indan okunur; yoksa
-// config/forms.json'daki "endpoint". Depo acik oldugu icin gercek adresin
-// env'de durmasi tercih edilir (bkz. config/forms.json aciklamasi).
+// The endpoint is read first from the FORMS_ENDPOINT environment variable; if
+// absent, from "endpoint" in config/forms.json. Because the repo is public,
+// keeping the real address in env is preferred (see config/forms.json comments).
 //
-// JS YOK: duz HTML form POST'u. Bu sayfalarda WP Rocket "delay JS" katmani
-// var; JS ile gonderim yapan bir form sessizce olurdu.
+// NO JS: plain HTML form POST. These pages have WP Rocket's "delay JS" layer;
+// a JS-based form submission would silently fail.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -22,7 +22,7 @@ export function formsConfig(env = process.env, file = CONFIG) {
   return { endpoint, redirect: String(cfg.redirect || "").trim() };
 }
 
-// Yalniz http(s) adresi veya site-ici yol kabul edilir (F4: sema beyaz listesi).
+// Only http(s) URLs or site-relative paths are accepted (F4: scheme allowlist).
 export function safeEndpoint(url) {
   const s = String(url ?? "").trim();
   if (!s) return "";
@@ -30,11 +30,11 @@ export function safeEndpoint(url) {
   return /^\/[^\s"'<>]*$/.test(s) ? s : "";
 }
 
-// Sayfadaki her <form ...>'a action/method ve hangi form oldugunu ekler.
-// Idempotent: isaret (MARK) varsa once eski ekleme temizlenir.
+// Adds action/method and form identity to every <form ...> on the page.
+// Idempotent: if the marker (MARK) is already present, the previous injection is removed first.
 export function injectFormAction(html, { endpoint, name, redirect = "" }) {
   const action = safeEndpoint(endpoint);
-  if (!action) return html;                     // yapilandirilmamis: dokunma
+  if (!action) return html;                     // not configured: leave untouched
   let out = html.replace(new RegExp(`${MARK}[\\s\\S]*?${MARK}`, "g"), "");
   out = out.replace(/<form\b([^>]*)>/gi, (tag, attrs) => {
     const kept = attrs

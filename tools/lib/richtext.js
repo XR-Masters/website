@@ -1,18 +1,18 @@
-// Guvenli zengin metin (Word tarzi bicimlendirme) temizleyici.
+// Safe rich-text (Word-style formatting) sanitizer.
 //
-// Contenteditable editorunden gelen HTML'i KATI bir beyaz listeye indirger:
-// yalnizca izinli etiketler + izinli stil ozellikleri kalir, metin kacirilir,
-// her sey (script, on*, bilinmeyen etiket/oznitelik, url()/expression) atilir.
-// Tarayicida (kaydetmeden once) ve Node'da (render ederken, savunma derinligi)
-// AYNI kod calisir. Bagimlilik YOK (F4/F13).
+// Reduces HTML from a contenteditable editor to a STRICT allowlist:
+// only permitted tags + permitted style properties survive; text is escaped;
+// everything else (script, on*, unknown tags/attributes, url()/expression) is dropped.
+// The SAME code runs in the browser (before saving) and in Node (while rendering,
+// defense in depth). NO external dependencies (F4/F13).
 
-// ---------- kacirma + URL ----------
+// ---------- escaping + URL ----------
 function esc(s) {
   return String(s ?? "")
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
-// Metin dugumu: ham < > notralize; mevcut varliklari (&amp; vb.) bozma.
+// Text node: neutralize raw < >; do not break existing entities (&amp; etc.).
 function escText(s) {
   return String(s).replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
@@ -27,8 +27,8 @@ function safeUrl(url) {
   return s;
 }
 
-// ---------- etiket beyaz listesi ----------
-// Giris etiketi -> cikis etiketi (normalize)
+// ---------- tag allowlist ----------
+// Input tag -> output tag (normalize)
 const NORMALIZE = {
   b: "strong", strong: "strong", i: "em", em: "em", u: "u",
   s: "s", strike: "s", span: "span", a: "a", br: "br",
@@ -40,12 +40,12 @@ const BLOCK_OUT = new Set(["p", "h2", "h3", "h4", "ul", "ol", "li", "blockquote"
 const VOID = new Set(["br"]);
 const STYLE_TAGS = new Set(["span", "p", "h2", "h3", "h4", "li", "blockquote"]);
 
-// ---------- stil beyaz listesi ----------
+// ---------- style allowlist ----------
 const HEX = /^#[0-9a-fA-F]{3,8}$/;
 const RGB = /^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(?:,\s*(?:0|1|0?\.\d+)\s*)?\)$/;
 const NAMED_COLOR = new Set(["black", "white", "red", "green", "blue", "gray", "grey",
   "orange", "yellow", "purple", "navy", "transparent"]);
-// Yuklenmeden (cogu sistemde) calisan genis web-safe + yaygin font listesi.
+// Broad web-safe + common font list that works without loading (on most systems).
 const FONT_LIST = [
   "Roboto", "Arial", "Arial Black", "Helvetica", "Verdana", "Tahoma", "Trebuchet MS",
   "Segoe UI", "Calibri", "Candara", "Gill Sans", "Century Gothic", "Lucida Sans",
@@ -65,10 +65,10 @@ function colorVal(v) {
   return HEX.test(s) || RGB.test(s) || NAMED_COLOR.has(s) ? s : null;
 }
 function fontVal(v) {
-  // her font adini ayri dogrula (tirnaklari at)
+  // validate each font name separately (strip quotes)
   const parts = v.split(",").map((p) => p.trim().replace(/^['"]|['"]$/g, "").toLowerCase());
   if (!parts.length || parts.some((p) => !FONTS.has(p))) return null;
-  // guvenli yeniden kur (bosluklu adlar tirnakli)
+  // safely reconstruct (names with spaces get quoted)
   return parts.map((p) => (/\s/.test(p) ? `'${p}'` : p)).join(", ");
 }
 function sizeVal(v) {
@@ -107,7 +107,7 @@ function cleanStyle(attrs) {
     const prop = decl.slice(0, i).trim().toLowerCase();
     const val = decl.slice(i + 1).trim();
     if (!STYLE_PROPS[prop]) continue;
-    if (/url\(|expression|javascript:|[<>]/i.test(val)) continue;  // enjeksiyon
+    if (/url\(|expression|javascript:|[<>]/i.test(val)) continue;  // injection attempt
     const clean = STYLE_PROPS[prop](val);
     if (clean) out.push(`${prop}:${clean}`);
   }
@@ -123,7 +123,7 @@ function attrHref(attrs) {
 function buildOpen(tag, attrs) {
   if (tag === "a") {
     const href = attrHref(attrs);
-    if (!href) return "<span>";   // guvensiz/eksik link: bicimsiz span'a dusur
+    if (!href) return "<span>";   // unsafe/missing link: fall back to unstyled span
     const ext = /^https?:/i.test(href) ? ' rel="noopener noreferrer" target="_blank"' : "";
     return `<a href="${esc(href)}"${ext}>`;
   }
@@ -142,19 +142,19 @@ export function sanitizeRich(html, { inlineOnly = false } = {}) {
   let out = "";
   let last = 0;
   let m;
-  const open = [];   // acik etiket yigini (kapanisi dengelemek icin)
+  const open = [];   // open tag stack (to balance closing tags)
   TAG_RE.lastIndex = 0;
   while ((m = TAG_RE.exec(src))) {
     out += escText(src.slice(last, m.index));
     last = TAG_RE.lastIndex;
     const closing = m[0][1] === "/";
     const tag = NORMALIZE[m[1].toLowerCase()];
-    if (!tag || !allowed.has(tag)) continue;        // bilinmeyen/izinsiz: at
+    if (!tag || !allowed.has(tag)) continue;        // unknown/disallowed: drop
     if (VOID.has(tag)) { if (!closing) out += "<br>"; continue; }
     if (closing) {
       const idx = open.lastIndexOf(tag);
       if (idx !== -1) { out += `</${tag}>`; open.splice(idx, 1); }
-      // 'a' guvensizse span'a dusurulmustu; kapanisi da span olabilir
+      // if 'a' was unsafe it was demoted to span; its closing tag may be span too
       else if (tag === "a") { const j = open.lastIndexOf("span"); if (j !== -1) { out += "</span>"; open.splice(j, 1); } }
       continue;
     }
@@ -167,7 +167,7 @@ export function sanitizeRich(html, { inlineOnly = false } = {}) {
   return out;
 }
 
-// Zengin metinden duz metin (teaser/SEO fallback icin).
+// Strip rich text to plain text (for teaser/SEO fallback).
 export function richToText(html) {
   return String(html ?? "")
     .replace(/<[^>]+>/g, " ")
@@ -177,9 +177,9 @@ export function richToText(html) {
     .replace(/\s+/g, " ").trim();
 }
 
-// Teaser icin: duz metinden ilk `count` cumleyi al (en fazla `max` karakter).
-// ponytail: naif cumle bolme (nokta/unlem/soru) -> "Inc." gibi kisaltmalarda
-// erken bolebilir, teaser biraz kisalir; kabul edilebilir, gerekirse gelistir.
+// For teasers: take the first `count` sentences from plain text (at most `max` characters).
+// ponytail: naive sentence splitting (period/exclamation/question) -> may cut early at
+// abbreviations like "Inc.", making the teaser slightly shorter; acceptable, improve if needed.
 export function firstSentences(text, count = 4, max = 500) {
   const t = String(text ?? "").replace(/\s+/g, " ").trim();
   if (!t) return "";

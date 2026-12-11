@@ -1,10 +1,11 @@
-// Gercek sunucuyu ayaga kaldirip site/'daki HER adresi dener.
+// Starts the real server and probes EVERY address in site/.
 //
 //   node tools/crawl-check.mjs
 //
-// Her URL icin: HTTP durumu 200 olmali ve donen sayfanin basligi o adrese ait
-// dosyanin basligiyla ayni olmali (yanlis dosyaya dusmeyi yakalar). Ayrica
-// kategori klasoruyle gelen ikinci adres (/news/<slug>/) kanonige yonlenmeli.
+// For each URL: HTTP status must be 200 and the returned page title must match
+// the title in the file for that address (catches serving the wrong file). Also,
+// the secondary address coming via the category folder (/news/<slug>/) must
+// redirect to the canonical URL.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -42,7 +43,7 @@ const wait = async () => {
 
 let bad = 0, checked = 0, redirs = 0;
 try {
-  if (!await wait()) throw new Error("sunucu acilmadi");
+  if (!await wait()) throw new Error("server did not start");
   for (const { rel, url } of pages) {
     const want = titleOf(fs.readFileSync(path.join(SITE, rel), "utf8"));
     const r = await fetch(base + url, { redirect: "manual" });
@@ -50,11 +51,11 @@ try {
     checked++;
     if (r.status !== 200) { console.log(`  ! ${r.status} ${url}`); bad++; continue; }
     if (want && titleOf(body) !== want) {
-      console.log(`  ! YANLIS SAYFA ${url}\n      beklenen: ${want}\n      gelen   : ${titleOf(body)}`);
+      console.log(`  ! WRONG PAGE ${url}\n      expected: ${want}\n      got     : ${titleOf(body)}`);
       bad++;
     }
   }
-  // Kanonik yonlendirme: /news/<slug>/ -> /<slug>/
+  // Canonical redirect: /news/<slug>/ -> /<slug>/
   for (const { rel } of pages.slice(0, 400)) {
     const physical = "/" + rel.replace(/index\.html$/, "").replace(/\.html$/, "/");
     const target = canonicalRedirect(physical);
@@ -62,12 +63,12 @@ try {
     const r = await fetch(base + physical, { redirect: "manual" });
     redirs++;
     if (r.status !== 301 || r.headers.get("location") !== target) {
-      console.log(`  ! YONLENDIRME ${physical} -> ${r.status} ${r.headers.get("location")} (beklenen 301 ${target})`);
+      console.log(`  ! REDIRECT ${physical} -> ${r.status} ${r.headers.get("location")} (expected 301 ${target})`);
       bad++;
     }
   }
 } finally {
   srv.kill();
 }
-console.log(`${checked} adres denendi, ${redirs} yonlendirme denendi, HATA: ${bad}`);
+console.log(`${checked} URLs checked, ${redirs} redirects checked, ERRORS: ${bad}`);
 process.exit(bad ? 1 : 0);

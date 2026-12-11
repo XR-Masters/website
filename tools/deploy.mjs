@@ -1,15 +1,15 @@
-// Railway'e GUVENLI deploy: her zaman UZAK DALIN SON COMMIT'i gonderilir.
+// SAFE deploy to Railway: always sends the latest commit on the remote branch.
 //
-// Neden: panelden yayinlanan icerik dogrudan GitHub'a yazilir (Contents API).
-// Elimizdeki eski bir SHA deploy edilirse yeni konteyner O commit'ten kurulur
-// ve bu arada yayinlanan postlar sitede GORUNMEZ (veri kaybolmaz, repoda
-// durur -- ama site geriye gider). Bu script once `git fetch` yapip uzak
-// dalin ucunu alir, boylece baskasinin paneldeki islemi ezilmez.
+// Why: content published from the panel is written directly to GitHub (Contents API).
+// If an old SHA is deployed the new container is built from that commit, and posts
+// published in the meantime will NOT appear on the site (data is not lost, it stays
+// in the repo -- but the site rolls back). This script runs `git fetch` first and
+// reads the tip of the remote branch, so no one else's panel work gets overwritten.
 //
-//   node tools/deploy.mjs                 # uzak dalin ucunu deploy et
-//   node tools/deploy.mjs <sha>           # belirli bir commit (dikkat)
+//   node tools/deploy.mjs                 # deploy tip of remote branch
+//   node tools/deploy.mjs <sha>           # deploy a specific commit (use with care)
 //
-// Gerekli env: RAILWAY_TOKEN (proje token'i). Opsiyonel: RAILWAY_ENV_ID,
+// Required env: RAILWAY_TOKEN (project token). Optional: RAILWAY_ENV_ID,
 // RAILWAY_SERVICE_ID, GIT_BRANCH.
 
 import { execSync } from "node:child_process";
@@ -22,14 +22,14 @@ const BRANCH = process.env.GIT_BRANCH
   || execSync("git rev-parse --abbrev-ref HEAD", { encoding: "utf8" }).trim();
 
 if (!TOKEN) {
-  console.error("RAILWAY_TOKEN gerekli (Railway > proje > Settings > Tokens).");
+  console.error("RAILWAY_TOKEN required (Railway > project > Settings > Tokens).");
   process.exit(1);
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function gql(query, variables) {
-  for (let i = 0; i < 5; i++) {                 // agda gecici hata -> tekrar dene
+  for (let i = 0; i < 5; i++) {                 // transient network error -> retry
     try {
       const r = await fetch(API, {
         method: "POST",
@@ -45,7 +45,7 @@ async function gql(query, variables) {
 function targetSha() {
   const given = process.argv[2];
   if (given) return given;
-  // UZAK dalin ucu: panelden yayinlanan commit'ler de buraya dusuyor.
+  // Tip of the REMOTE branch: panel-published commits also land here.
   execSync(`git fetch origin ${BRANCH}`, { stdio: "ignore" });
   return execSync(`git rev-parse origin/${BRANCH}`, { encoding: "utf8" }).trim();
 }
@@ -54,17 +54,17 @@ const sha = targetSha();
 const local = execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
 const subject = execSync(`git log -1 --format=%s ${sha}`, { encoding: "utf8" }).trim();
 
-console.log(`dal     : ${BRANCH}`);
+console.log(`branch  : ${BRANCH}`);
 console.log(`deploy  : ${sha.slice(0, 10)}  ${subject}`);
 if (sha !== local) {
-  console.log(`not     : yerel HEAD (${local.slice(0, 10)}) farkli -- uzaktaki uc deploy ediliyor`);
+  console.log(`note    : local HEAD (${local.slice(0, 10)}) differs -- deploying remote tip`);
 }
 
 const dep = await gql(
   `mutation($e:String!,$s:String!,$c:String!){ serviceInstanceDeployV2(environmentId:$e, serviceId:$s, commitSha:$c) }`,
   { e: ENV_ID, s: SERVICE_ID, c: sha });
 if (!dep || dep.errors) {
-  console.error("DEPLOY HATASI:", JSON.stringify(dep && dep.errors));
+  console.error("DEPLOY ERROR:", JSON.stringify(dep && dep.errors));
   process.exit(1);
 }
 const id = dep.data.serviceInstanceDeployV2;

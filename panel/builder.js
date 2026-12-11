@@ -1,9 +1,10 @@
-// Gorsel sayfa olusturucu (block-builder) - istemci mantigi. Framework yok.
+// Visual page builder (block-builder) - client logic. No framework.
 //
-// Guvenlik: HTML'i /lib/blocks.js uretir (ortak, allowlist'li renderer).
-// Burada sadece DUZENLEME kabugu var: secim, surukleme, satir-ici yazma,
-// ayar paneli, geri/ileri al. Blok verisi JSON agacidir; diske JSON yazilir,
-// yayinlama ayni renderer ile GUVENLI HTML uretir (F4 korunur).
+// Security: HTML is produced by /lib/blocks.js (shared, allowlist renderer).
+// Only the EDITING shell lives here: selection, drag-and-drop, inline text
+// editing, settings panel, undo/redo. Block data is a JSON tree; written to
+// disk as JSON; publishing generates SAFE HTML using the same renderer (F4
+// is preserved).
 
 import {
   TYPES, CATEGORIES, STYLE_FIELDS, ADVANCED_FIELDS, defaultProps,
@@ -16,45 +17,46 @@ import { sanitizeRich, richToText, FONT_CHOICES, SIZE_CHOICES } from "/lib/richt
 const $ = (id) => document.getElementById(id);
 const SAME = { credentials: "same-origin" };
 
-// Blok-seviye zengin metin (p/liste etiketleri) kabul eden tipler. Digerleri
-// yalniz satir-ici (b/i/span) alir -> liste bu bloklarda anlamli.
+// Types that accept block-level rich text (p/list tags). Others only accept
+// inline markup (b/i/span) -> lists only make sense in these block types.
 const isBlockLevel = (type) => type === "text" || type === "callout" || type === "list";
 
-// Blok gorunumu canvas'ta da yayinlanan sayfadaki gibi olsun: ortak stili ekle.
+// Make block rendering on the canvas look identical to the published page: inject shared styles.
 const styleEl = document.createElement("style");
 styleEl.id = "xb-page-style";
 styleEl.textContent = pageCss({ editor: true });   // editorde blok cerceveleri gorunur
 document.head.appendChild(styleEl);
 
-// ---------- durum ----------
+// ---------- state ----------
 let page = { slug: "", title: "", blocks: [] };
 let selId = null;
 let past = [];
 let future = [];
-let editSnap = null;         // ayar duzenlemesi oncesi tek-seferlik anlik goruntu
+let editSnap = null;         // one-shot snapshot taken before a settings edit
 let dirty = false;
 let idSeq = 1;
 let renderTimer;
-let insertAt = null;         // "+" ile secilen ekleme konumu
-let animId = null;           // yeni eklenen/tasinan blok: render'da bir kez yercekim animasyonu
-let postsData = null;        // blog/haber listesi onizlemesi icin (bir kez cekilir)
-let pendingTemplate = null;  // "Yeni sayfa" sablon seciminden gelen bloklar
-let currentDraftId = null;   // cihazda otomatik arsivleme anahtari (Outlook taslak gibi)
+let insertAt = null;         // insertion position selected with "+"
+let animId = null;           // newly added/moved block: plays gravity animation once on render
+let postsData = null;        // for blog/news list preview (fetched once)
+let pendingTemplate = null;  // blocks coming from "New page" template selection
+let currentDraftId = null;   // device-side auto-archive key (like an Outlook draft)
 let openedSlug = null;
-let openedRev = null;      // cakisma korumasi: post acilirken alinan surum       // editore acilan MEVCUT postun slug'i (yeni postta null).
-                             // Kaydederken originalSlug olarak gider: slug/kategori
-                             // degisse bile server eski kaydi bulup tasir (duplikat olmaz).
+let openedRev = null;      // conflict guard: revision captured when the post was opened
+                             // slug of the EXISTING post open in the editor (null for new posts).
+                             // Sent as originalSlug on save: even if the slug/category changes,
+                             // the server finds the old record and moves it (no duplicate).
 
 const ARCH = "xb-arch:";
-// Sayfa yenilenince duzenledigin sey kaybolmasin: son acik editor durumu
-// (hangi post / hangi taslak) saklanir, panel acilista oraya geri doner.
+// Don't lose your work on a page refresh: the last open editor state
+// (which post / which draft) is stored and the panel returns there on load.
 const LAST = "xb-last";
-function saveLast(v) { try { localStorage.setItem(LAST, JSON.stringify(v)); } catch { /* yoksay */ } }
-function clearLast() { try { localStorage.removeItem(LAST); } catch { /* yoksay */ } }
+function saveLast(v) { try { localStorage.setItem(LAST, JSON.stringify(v)); } catch { /* ignore */ } }
+function clearLast() { try { localStorage.removeItem(LAST); } catch { /* ignore */ } }
 function readLast() {
   try { return JSON.parse(localStorage.getItem(LAST) || "null"); } catch { return null; }
 }
-// Formun o anki tam goruntusu (arsive/geri yuklemeye uygun).
+// Full snapshot of the form at this moment (suitable for archive/restore).
 function snapshotDraft() {
   return {
     id: currentDraftId,
@@ -72,7 +74,7 @@ function snapshotDraft() {
     updated: Date.now(),
   };
 }
-// Arsivden gelen taslagi forma + tuvale uygula.
+// Apply an archived draft to the form + canvas.
 function applyDraft(d) {
   $("bld-cat").value = d.category || $("bld-cat").value;
   $("bld-title").value = d.title || "";
@@ -89,16 +91,16 @@ function applyDraft(d) {
   page = { slug: d.slug || "", title: d.title || "", blocks: Array.isArray(d.blocks) ? d.blocks : [] };
   loadSolutionHero(d);
 }
-function removeDraft(id) { try { localStorage.removeItem(ARCH + id); } catch { /* yoksay */ } }
+function removeDraft(id) { try { localStorage.removeItem(ARCH + id); } catch { /* ignore */ } }
 
-// renderBlock'a gecirilen baglam (postlist bunu kullanir)
+// context passed to renderBlock (postlist uses this)
 const bctx = () => (postsData ? { posts: postsData } : null);
 
 const uid = () => "b" + Date.now().toString(36) + idSeq++;
 
 function toast(msg, kind) { window.XPanel?.toast?.(msg, kind); }
 
-// ---------- agac yardimcilari (tek seviye nesting: sayfa -> kolonlar -> cocuk) ----------
+// ---------- tree helpers (single-level nesting: page -> columns -> children) ----------
 function eachArray(cb) {
   cb(page.blocks);
   for (const b of page.blocks) {
@@ -107,14 +109,14 @@ function eachArray(cb) {
     }
   }
 }
-// id'nin bulundugu diziyi + indeksi bul
+// find the array + index that contains the given id
 function locate(id) {
   let hit = null;
   eachArray((arr) => { const i = arr.findIndex((b) => b.id === id); if (i >= 0) hit = { arr, idx: i, block: arr[i] }; });
   return hit;
 }
 const getSel = () => locate(selId)?.block || null;
-// derin kopya sonrasi tum id'leri yenile (kolon cocuklari dahil)
+// refresh all ids after a deep copy (including column children)
 function reId(block) {
   block.id = uid();
   if (block.type === "columns" && Array.isArray(block.props.children)) {
@@ -122,7 +124,7 @@ function reId(block) {
   }
   return block;
 }
-// kolon sayisi degisince cocuk dizilerini uyarla (veri kaybetmeden)
+// adapt child arrays when the column count changes (without data loss)
 function normalizeColumns(block) {
   const n = Number(block.props.cols) || 2;
   const ch = block.props.children || (block.props.children = []);
@@ -130,7 +132,7 @@ function normalizeColumns(block) {
   while (ch.length > n) { const extra = ch.pop(); ch[ch.length - 1].push(...extra); }
 }
 
-// ---------- gecmis (geri/ileri al) ----------
+// ---------- history (undo/redo) ----------
 function pushHistory() {
   past.push(JSON.stringify(page));
   if (past.length > 60) past.shift();
@@ -164,9 +166,9 @@ function updateUndo() {
   $("bld-redo").disabled = !future.length;
 }
 
-// ---------- blok islemleri (agac-bilincli) ----------
+// ---------- block operations (tree-aware) ----------
 function addBlock(type, arr, index) {
-  // kolonlar sadece en ust seviyede (ic ice kolon yok)
+  // columns only at top level (no nested columns)
   if (type === "columns" && arr !== page.blocks) { arr = page.blocks; index = null; }
   pushHistory();
   const block = { id: uid(), type, props: defaultProps(type) };
@@ -205,11 +207,11 @@ function moveBlock(id, dir) {
   animId = b.id;
   afterChange();
 }
-// baska bir diziye (kolon veya ust seviye) tasi
+// move to a different array (column or top level)
 function reorderTo(fromId, targetArr, index) {
   const loc = locate(fromId);
   if (!loc) return;
-  if (loc.block.type === "columns" && targetArr !== page.blocks) return; // kolonu kolona koyma
+  if (loc.block.type === "columns" && targetArr !== page.blocks) return; // don't put a columns block inside a column
   pushHistory();
   let i = index;
   if (loc.arr === targetArr && i > loc.idx) i--;
@@ -225,21 +227,22 @@ function afterChange() {
   renderSettings();
   markDirty();
   updateUndo();
-  if (selId) showDocTab("el");   // bir blok secili/eklendi -> Element sekmesi
+  if (selId) showDocTab("el");   // a block is selected/added -> switch to Element tab
   updateRtbar();
 }
 
-// ---------- surukleme hayaleti: fareyle SALLANARAK (sarkac) takip eden etiket ----------
-// Native hayalet gizlenir (seffaf resim); yerine body'ye kayan bir etiket koyariz.
-// RAF dongusu etiketi imlece yayla (lag) yaklastirir; imlecin gerisinde kaldigi
-// mesafe = hiz -> ona gore egilir, durunca dik konuma geri sallanir (sarkac).
+// ---------- drag ghost: a label that follows the cursor with a pendulum swing ----------
+// The native ghost is hidden (transparent image); a floating label is appended to body
+// instead. The RAF loop springs the label toward the cursor (lag); the distance the
+// label lags behind the cursor = speed -> it tilts accordingly and swings back upright
+// when the cursor stops (pendulum).
 let ghost = null, ghostRAF = 0, ghTX = 0, ghTY = 0, ghX = 0, ghY = 0;
 const GHOST_REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const GHOST_EMPTY = new Image();
 GHOST_EMPTY.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 function startDragGhost(e, label) {
-  try { e.dataTransfer.setDragImage(GHOST_EMPTY, 0, 0); } catch { /* bazi tarayici desteklemez */ }
+  try { e.dataTransfer.setDragImage(GHOST_EMPTY, 0, 0); } catch { /* some browsers do not support this */ }
   ghost = document.createElement("div");
   ghost.className = "bld-drag-ghost";
   ghost.textContent = label || "Element";
@@ -249,12 +252,12 @@ function startDragGhost(e, label) {
   if (!ghostRAF) ghostRAF = requestAnimationFrame(ghostLoop);
 }
 function ghostTrack(e) {
-  if (e.clientX === 0 && e.clientY === 0) return;   // birakma aninda gelen 0,0'i yoksay
+  if (e.clientX === 0 && e.clientY === 0) return;   // ignore the 0,0 that arrives at drop time
   ghTX = e.clientX; ghTY = e.clientY;
 }
 function ghostLoop() {
   if (!ghost) { ghostRAF = 0; return; }
-  ghX += (ghTX - ghX) * 0.2;                         // yayla imlece yaklas (lag -> salinim)
+  ghX += (ghTX - ghX) * 0.2;                         // spring toward cursor (lag -> swing)
   ghY += (ghTY - ghY) * 0.2;
   const swing = GHOST_REDUCE ? 0 : Math.max(-26, Math.min(26, (ghTX - ghX) * 0.8));
   ghost.style.transform = `translate(${ghX}px, ${ghY}px) translate(-50%, 2px) rotate(${swing}deg)`;
@@ -266,7 +269,7 @@ function endDragGhost() {
   ghost?.remove(); ghost = null;
 }
 
-// ---------- palet ----------
+// ---------- palette ----------
 function renderPalette(filter = "") {
   const box = $("bld-elements");
   box.textContent = "";
@@ -314,18 +317,19 @@ function renderPalette(filter = "") {
   }
 }
 
-// ---------- tuval ----------
-// --- SOLUTIONS: banner + 3 sablon ------------------------------------
-// Solutions sayfalari blog gibi alt alta DEGIL; bloklar tuvalde surüklenip
-// birakildiklari yerde durur (n8n tarzi). Konum props.pos = {x,y,w,h} olarak
-// 1200px'lik tasarim genisligine gore px cinsinden saklanir; yayinlanan sayfa
-// bunu yuzdeye cevirir, dar ekranda alt alta duser. Ogeler AYNI (yeni blok
-// tipi eklenmedi), yalnizca yerlesim serbest.
+// ---------- canvas ----------
+// --- SOLUTIONS: banner + 3 templates ------------------------------------
+// Solutions pages do NOT stack blocks top-to-bottom like a blog; blocks stay
+// where they were dragged on the canvas (n8n-style). Position is stored as
+// props.pos = {x,y,w,h} in px relative to a 1200px design width; the
+// published page converts this to percentages and stacks on narrow screens.
+// Elements are THE SAME (no new block types added), only the layout is free.
 const isSolution = () => $("bld-cat").value === "solutions";
 
-// Yayinlanan solution sayfasinin EN USTUNDEKI mavi banner'i (hero) tuvalde de
-// soluk olarak gosterilir: yazar sayfanin nasil basladigini gorur. Bu bir BLOK
-// DEGIL -- sablondan gelir, tiklanamaz ve surüklenemez; yalniz onizlemedir.
+// The blue banner (hero) at the VERY TOP of a published solutions page is
+// also shown faintly on the canvas so the author can see how the page starts.
+// This is NOT A BLOCK — it comes from the template, is not clickable or
+// draggable; it is preview only.
 const HERO_H = 230;
 
 function heroPreview() {
@@ -354,7 +358,7 @@ function heroPreview() {
     if (e.key === "Enter") { e.preventDefault(); t.blur(); }
   });
 
-  // Baslik USTTE, hemen altinda ozet -- yayinlanan banner'la ayni duzen.
+  // Title on top, summary directly below — same layout as the published banner.
   const text = document.createElement("div");
   text.className = "bld-hero-text";
   const sum = document.createElement("div");
@@ -367,8 +371,9 @@ function heroPreview() {
   return el;
 }
 
-// Banner'daki ozet: once Teaser BLOGU, sonra sagdaki Teaser alani -- yayinla
-// ayni sira (bkz. render.js). Ikisi de bossa yol gosteren yer tutucu.
+// Summary in the banner: first the Teaser BLOCK, then the Teaser field on the
+// right — same order as the published page (see render.js). If both are empty,
+// a guiding placeholder is shown.
 function heroTeaserText() {
   const t = page.blocks.find((b) => b && b.type === "teaser");
   const fromBlock = t && richToText(t.props.html != null ? t.props.html : (t.props.text || ""));
@@ -447,8 +452,8 @@ function renderCanvas() {
   const c = $("bld-canvas");
   c.textContent = "";
   $("bld-hero-secondary-box").hidden = solutionLayout(page.solutionLayout) !== "showcase";
-  // Solutions'ta sayfanin USTUNDEKI mavi banner onizleme olarak durur (baslik
-  // ve kapak fotograflari oradan duzenlenir). Bloklar BLOG GIBI alt alta dizilir.
+  // In Solutions, the blue banner at the TOP of the page stays as a preview
+  // (title and cover photos are edited there). Blocks stack top-to-bottom LIKE A BLOG.
   if (isSolution()) c.append(heroPreview());
   if (!page.blocks.length) {
     const e = document.createElement("div");
@@ -459,7 +464,7 @@ function renderCanvas() {
   renderInto(page.blocks, c);
 }
 
-// bir blok dizisini bir DOM kabina dropzone + kabuklarla dok (ozyineli: kolonlar)
+// render a block array into a DOM container with drop zones + shells (recursive: columns)
 function renderInto(arr, el) {
   arr.forEach((block, i) => {
     el.append(dropZone(arr, i));
@@ -503,17 +508,17 @@ function blockShell(block, arr) {
   const w = document.createElement("div");
   w.className = "bld-block" + (block.id === selId ? " sel" : "")
     + (block.id === animId ? " bld-gravity" : "");
-  if (block.id === animId) animId = null;      // animasyon yalnizca bir render calissin
+  if (block.id === animId) animId = null;      // animation should fire only once per render
   w.dataset.id = block.id;
   w.draggable = true;
-  // belirlenmis boyutlar sarmalayiciya da uygulanir (tutamaclar kenarda kalsin)
+  // explicit dimensions are also applied to the wrapper (so handles stay on the edge)
   if (block.props.style && block.props.style.width) w.style.width = block.props.style.width + "px";
   if (block.props.style && block.props.style.height) w.style.height = block.props.style.height + "px";
 
   const inner = document.createElement("div");
   inner.className = "bld-block-inner";
   if (block.type === "columns") {
-    // kolonlari duzenlenebilir render et (her kolon kendi drop alani)
+    // render columns as editable (each column is its own drop target)
     normalizeColumns(block);
     const cols = document.createElement("div");
     cols.className = "bld-cols bld-cols-" + block.props.children.length;
@@ -552,22 +557,22 @@ function blockShell(block, arr) {
   );
   w.append(tb);
 
-  // boyutlandirma tutamaclari: kenardan/koseden pencere gibi buyut/kucult
+  // resize handles: enlarge/shrink from the edge/corner like a window
   if (block.type !== "columns") addResizeHandles(w, inner, block);
 
   w.onclick = (e) => { e.stopPropagation(); select(block.id); };
 
-  // satir-ici yazma: metin tasiyan bloklar dogrudan tuvalde duzenlenir
+  // inline editing: blocks that carry text are edited directly on the canvas
   const t = TYPES[block.type];
   if (t && t.inlineEdit) {
     const el = inner.firstElementChild;
     if (el) {
       el.setAttribute("contenteditable", "true");
       el.classList.add("bld-editable");
-      el.onkeydown = (e) => e.stopPropagation();   // kisayollar tuvale kacmasin
-      // Metin SECIMI duzeltmesi: editable icinde mouse ile basinca blok
-      // suruklemesini kapat, yoksa yaziyi secmek yerine tum blok suruklenir.
-      // Mouse birakilinca surukleme geri acilir (handle/kenardan tasima calisir).
+      el.onkeydown = (e) => e.stopPropagation();   // prevent shortcuts from leaking to the canvas
+      // Text SELECTION fix: disable block dragging while mouse-pressing inside
+      // an editable, otherwise selecting text drags the whole block instead.
+      // Re-enable dragging on mouse-up (handle/edge dragging still works).
       el.addEventListener("mousedown", () => {
         w.draggable = false;
         const restore = () => {
@@ -576,14 +581,14 @@ function blockShell(block, arr) {
         };
         document.addEventListener("mouseup", restore);
       });
-      // Word tarzi bicimlendirme: innerHTML'i KATI beyaz listeden gecirip
-      // props.html olarak sakla. text/callout blok etiketi (p/liste) de alabilir.
+      // Word-style formatting: pass innerHTML through a STRICT allowlist and
+      // store as props.html. text/callout blocks can also accept block tags (p/list).
       const inlineOnly = !isBlockLevel(block.type);
       el.onfocus = () => {
         showRtbar(true);
-        // Henuz duzenlenmemis (varsayilan metinli) bloga tiklayinca metni TUMUYLE
-        // sec; boylece yazinca eski metni silmeden dogrudan degisir. Tiklamanin
-        // imlec yerlesimi bittikten sonra uygula (setTimeout 0).
+        // Clicking a block that has not yet been edited (still has default text)
+        // selects ALL the text; typing then replaces it directly without deleting
+        // first. Apply after the click's cursor placement finishes (setTimeout 0).
         if (!block.props.html) setTimeout(() => {
           if (document.activeElement === el && !block.props.html && el.textContent) {
             const r = document.createRange();
@@ -609,8 +614,8 @@ function blockShell(block, arr) {
     e.stopPropagation();
     e.dataTransfer.setData("text/xb", "move:" + block.id);
     e.dataTransfer.effectAllowed = "move";
-    document.body.classList.add("bld-dragging");   // tum birakma noktalari belirginlesir
-    w.classList.add("bld-drag-src");                // suruklenen blok soluklasir
+    document.body.classList.add("bld-dragging");   // all drop targets become visible
+    w.classList.add("bld-drag-src");                // dragged block fades out
     startDragGhost(e, TYPES[block.type]?.label || block.type);
   };
   w.ondragend = () => {
@@ -621,10 +626,10 @@ function blockShell(block, arr) {
   return w;
 }
 
-// Blogun altindaki boslugu (sonraki bloga kadar olan gap) kademeli ayarla.
-// gap = style.marginBottom; yayinlanan sayfadaki CSS varsayilani 10px (pageCss
-// .xb-page>*), o yuzden ilk tiklama o degerden baslar. px() render tarafinda
-// 0-400'e kirpar; 0 = bloklar birbirine yapisik.
+// Incrementally adjust the gap below a block (the space until the next block).
+// gap = style.marginBottom; the CSS default on the published page is 10px
+// (pageCss .xb-page>*), so the first click starts from that value. px() on
+// the render side clamps to 0-400; 0 = blocks flush against each other.
 function bumpGap(block, delta) {
   pushHistory();
   const cur = block.props.style.marginBottom ?? 10;
@@ -643,12 +648,12 @@ function tbBtn(txt, title, fn) {
   return b;
 }
 
-// Secili blogu kenardan (genislik), alttan (yukseklik) veya koseden (ikisi)
-// surukleyerek boyutlandir. props.style.width/height'e yazar (styleString basar).
+// Resize the selected block by dragging the right edge (width), bottom edge
+// (height), or corner (both). Writes to props.style.width/height (styleString renders them).
 function addResizeHandles(w, inner, block) {
-  // Pencere gibi: genislik ve yukseklik SARMALAYICIYA (w) uygulanir; tutamaclar
-  // w'nin kenarinda oldugu icin kayan kenarla birlikte hareket eder. Boylece
-  // sag (genislik), alt (yukseklik) ve kose (ikisi) gorsel olarak calisir.
+  // Like a window: width and height are applied to the WRAPPER (w); handles are
+  // on the edge of w, so they move with the sliding edge. This makes right
+  // (width), bottom (height), and corner (both) work visually as expected.
   for (const dir of ["e", "s", "se"]) {
     const h = document.createElement("div");
     h.className = "bld-resize bld-resize-" + dir;
@@ -688,8 +693,8 @@ function addResizeHandles(w, inner, block) {
 function select(id) {
   selId = id;
   insertAt = null;
-  // TAM yeniden render YAPMA: tikladigin contenteditable yok edilirse imlec/odak
-  // kaybolur ve yazamazsin. Sadece secim vurgusunu guncelle.
+  // Do NOT do a full re-render: if the contenteditable you clicked is destroyed,
+  // the cursor/focus is lost and you can no longer type. Only update the selection highlight.
   for (const el of document.querySelectorAll(".bld-block")) {
     el.classList.toggle("sel", el.dataset.id === id);
   }
@@ -698,7 +703,7 @@ function select(id) {
   updateRtbar();
 }
 
-// ---------- ayar paneli (sema tabanli) ----------
+// ---------- settings panel (schema-driven) ----------
 function renderSettings() {
   const body = $("bld-settings-body");
   body.textContent = "";
@@ -875,7 +880,7 @@ function mediaRow(f, target) {
   return wrap;
 }
 
-// Galeri/slider icin cok gorselli alan: ekle, alt metin, sirala, sil.
+// Multi-image field for gallery/slider: add, alt text, reorder, delete.
 function thumbUrl(src) {
   if (!src) return "";
   if (/^https?:\/\//i.test(src)) return src;
@@ -948,7 +953,7 @@ function imageListRow(f, target) {
   return wrap;
 }
 
-// ---------- gorsel yukleme (cover ile ayni 1920px/WebP yolu) ----------
+// ---------- image upload (same 1920px/WebP pipeline as the cover) ----------
 async function uploadImage(file) {
   const dataUrl = await shrinkToWebp(file, 1920);
   const name = file.name.replace(/\.[^.]+$/, "") + ".webp";
@@ -974,7 +979,7 @@ function shrinkToWebp(file, maxSide) {
   });
 }
 
-// ---------- sunucu ----------
+// ---------- server ----------
 async function postJSON(path, body) {
   const r = await fetch(path, {
     ...SAME, method: "POST",
@@ -998,8 +1003,8 @@ async function delJSON(path) {
   return d;
 }
 
-// ---------- post: kategori + belge alanlari ----------
-let postCats = null;   // /api/config kategorileri (tur: news/projects), bir kez
+// ---------- post: category + document fields ----------
+let postCats = null;   // /api/config categories (type: news/projects), fetched once
 
 async function fillCats() {
   if (postCats) return;
@@ -1014,10 +1019,10 @@ async function fillCats() {
   }
 }
 
-// Projeler Blog kategorilerini (Featured/Media/Customer Success...) KULLANMAZ:
-// proje sadece Projects sayfasinda cikar. O yuzden proje modunda kategori ve
-// logo alanlari gizlenir ve yayinlanirken sections BOS gider.
-// Projects ve Solutions, Blog kategorilerini (Featured/Media/CS) KULLANMAZ.
+// Projects do NOT use Blog categories (Featured/Media/Customer Success...):
+// a project only appears on the Projects page. Therefore in project mode the
+// category and logo fields are hidden and sections is sent empty on publish.
+// Projects and Solutions do NOT use Blog categories (Featured/Media/CS).
 function isProject() { return $("bld-cat").value !== "news"; }
 function syncCatMode() {
   const proj = isProject();
@@ -1027,7 +1032,7 @@ function syncCatMode() {
 }
 $("bld-cat").addEventListener("change", () => {
   syncCatMode();
-  renderCanvas();          // Solutions -> serbest tuval, digerleri -> akis duzeni
+  renderCanvas();          // Solutions -> free canvas, others -> flow layout
 });
 
 function postSlug() {
@@ -1038,8 +1043,8 @@ function updateSlugPrev() {
   $("bld-slug-prev").textContent = s ? (isSafeSlug(s) ? s : "Invalid slug") : "";
 }
 
-// Form -> post nesnesi (govde = bloklar JSON, editor: blocks).
-// Baslik alani bossa ilk baslik (yoksa ilk metin) blogundan turet.
+// Form -> post object (body = blocks JSON, editor: blocks).
+// If the title field is empty, derive it from the first title block (or first text block).
 function firstBlockText() {
   const pick = page.blocks.find((b) => (b.type === "title" || b.type === "heading")
       && (b.props.html || b.props.text))
@@ -1052,13 +1057,13 @@ function collectPost(draft) {
   let title = $("bld-title").value.trim();
   if (!title) {
     title = firstBlockText().slice(0, 120).trim();
-    if (title) $("bld-title").value = title;   // turetileni forma yansit
+    if (title) $("bld-title").value = title;   // reflect the derived title back into the form
   }
   const slug = postSlug();
   if (!title) throw new Error("Title is empty — type in the title field or add a Heading block");
   if (!isSafeSlug(slug)) throw new Error("Invalid slug (a-z, 0-9, hyphens)");
   if (!page.blocks.length && !isSolution()) throw new Error("Content is empty — add at least one block");
-  // Proje: kategori/logo kullanilmaz (proje sadece Projects sayfasinda cikar).
+  // Project: category/logo not used (a project only appears on the Projects page).
   const proj = isProject();
   const sections = proj ? []
     : [...document.querySelectorAll('input[name="bld-section"]:checked')].map((c) => c.value);
@@ -1091,11 +1096,11 @@ async function save(draft) {
     if (!r.ok) { toast("Build error:\n" + (r.log || "").slice(-300), "err"); return; }
     dirty = false;
     page.slug = post.slug;
-    openedSlug = post.slug;            // bundan sonra ayni postu duzenliyoruz (tekrar tasimayi onler)
+    openedSlug = post.slug;            // from now on we are editing the same post (prevents double-move)
     if (draft) {
       toast("Draft saved", "ok");
     } else {
-      removeDraft(currentDraftId);   // yayinlandi -> cihazdaki arsiv taslagi silinir
+      removeDraft(currentDraftId);   // published -> remove the device-side archive draft
       toast("Published", "ok");
       if (r.url) window.open(r.url, "_blank", "noopener");
     }
@@ -1111,7 +1116,7 @@ async function previewPost() {
   } catch (e) { toast(e.message, "err"); }
 }
 
-// Cover + logo yukleme (cover ile ayni yol).
+// Cover + logo upload (same pipeline as cover).
 function wireUpload(fileId, pathId, thumbId) {
   $(fileId).onchange = async () => {
     const f = $(fileId).files[0];
@@ -1133,7 +1138,7 @@ wireUpload("bld-logo-file", "bld-logo", "bld-logo-thumb");
 wireUpload("bld-hero-file", "bld-hero-image", "bld-hero-image-thumb");
 wireUpload("bld-hero-secondary-file", "bld-hero-secondary", "bld-hero-secondary-thumb");
 
-// Sag panel sekmeleri: Gonderi (belge) / Element (secili blok).
+// Right panel tabs: Post (document) / Element (selected block).
 function showDocTab(which) {
   const doc = which === "doc";
   $("bld-doc").hidden = !doc;
@@ -1144,19 +1149,19 @@ function showDocTab(which) {
 $("bld-tab-doc").onclick = () => showDocTab("doc");
 $("bld-tab-el").onclick = () => showDocTab("el");
 
-// ---------- kirli durum + otomatik taslak ----------
+// ---------- dirty state + auto-draft ----------
 function markDirty() {
   dirty = true;
   clearTimeout(markDirty._t);
   markDirty._t = setTimeout(() => {
-    // MEVCUT postu duzenlerken cihaza OTOMATIK KAYIT YOK: Publish etmeden
-    // cikarsan degisiklikler kaybolur ve post eski haline doner (istenen).
-    // Otomatik arsivleme sadece YENI, henuz yayinlanmamis icerik icindir.
+    // No AUTO-SAVE to device when editing an EXISTING post: if you leave
+    // without publishing, changes are lost and the post reverts (this is
+    // intentional). Auto-archive is only for NEW, not-yet-published content.
     if (openedSlug) return;
     if (!currentDraftId) return;
     if (!$("bld-title").value.trim() && !page.blocks.length) return;
     try { localStorage.setItem(ARCH + currentDraftId, JSON.stringify(snapshotDraft())); }
-    catch { /* kota dolu olabilir: yoksay */ }
+    catch { /* storage quota may be full: ignore */ }
   }, 800);
 }
 
@@ -1164,7 +1169,7 @@ window.addEventListener("beforeunload", (e) => {
   if (dirty) { e.preventDefault(); e.returnValue = ""; }
 });
 
-// ---------- cihaz onizleme ----------
+// ---------- device preview ----------
 for (const b of document.querySelectorAll(".bld-dev")) {
   b.onclick = () => {
     for (const x of document.querySelectorAll(".bld-dev")) x.classList.toggle("active", x === b);
@@ -1172,7 +1177,7 @@ for (const b of document.querySelectorAll(".bld-dev")) {
   };
 }
 
-// ---------- topbar + kisayollar ----------
+// ---------- topbar + keyboard shortcuts ----------
 $("bld-back").onclick = () => window.XPanel?.showList();
 $("bld-publish").onclick = () => save(false);
 $("bld-preview").onclick = previewPost;
@@ -1187,8 +1192,8 @@ $("bld-canvas").onclick = () => {
   renderSettings(); showDocTab("doc"); updateRtbar();
 };
 
-// ---------- Word tarzi zengin metin araç çubuğu ----------
-// font/boyut listelerini doldur
+// ---------- Word-style rich text toolbar ----------
+// populate font/size lists
 {
   const fsel = $("bld-rt-font"), ssel = $("bld-rt-size");
   fsel.append(new Option("Font", ""));
@@ -1197,12 +1202,13 @@ $("bld-canvas").onclick = () => {
   for (const s of SIZE_CHOICES) ssel.append(new Option(s + " px", String(s)));
 }
 
-// Secili metni (.bld-editable icindeyken) sakla ki kontroller odagi alinca kaybolmasin.
+// Save the current selection (while inside .bld-editable) so it isn't lost when controls take focus.
 let savedRange = null;
 document.addEventListener("selectionchange", () => {
   const sel = window.getSelection();
-  // Daralmis (bos) secimi KAYDETME: font/boyut menusune tiklayinca secim collapse
-  // olur; son GERCEK (genis) secimi tutmaliyiz ki stil ona uygulanabilsin.
+  // Do NOT save a collapsed (empty) selection: clicking the font/size menu
+  // collapses the selection; we must keep the last REAL (non-empty) selection
+  // so that the style can be applied to it.
   if (!sel || !sel.rangeCount || sel.isCollapsed) return;
   let n = sel.getRangeAt(0).commonAncestorContainer;
   n = n.nodeType === 1 ? n : n.parentElement;
@@ -1215,7 +1221,7 @@ function restoreRange() {
   sel.addRange(savedRange);
   return true;
 }
-// Secimi <span style> ile sar (renk/font/boyut). Cok dugumlu secimde de calisir.
+// Wrap selection with <span style> (color/font/size). Works on multi-node selections too.
 function wrapStyle(css) {
   const sel = window.getSelection();
   if (!sel || !sel.rangeCount || sel.isCollapsed) return;
@@ -1224,15 +1230,16 @@ function wrapStyle(css) {
   for (const k in css) span.style[k] = css[k];
   try { range.surroundContents(span); }
   catch { span.appendChild(range.extractContents()); range.insertNode(span); }
-  // Secimin icindeki eski span'larda AYNI ozellik varsa temizle; aksi halde daha
-  // IC (eski) deger dis span'i ezer -> ozellikle KUCULTME ise yaramazdi (nesting).
+  // Clear the SAME property on any existing spans inside the selection;
+  // otherwise the inner (older) value overrides the outer span -> shrinking
+  // in particular would not work (nesting problem).
   for (const child of span.querySelectorAll("*")) {
     for (const k in css) if (child.style[k]) child.style[k] = "";
   }
   sel.removeAllRanges();
   commitRich();
 }
-// Aktif editable'in HTML'ini sanitize edip bloga yaz.
+// Sanitize the active editable's innerHTML and write it to the block.
 function commitRich() {
   const el = document.querySelector(".bld-block.sel .bld-editable") || document.querySelector(".bld-editable:focus");
   const b = getSel();
@@ -1243,7 +1250,7 @@ function commitRich() {
   delete b.props.text;
   markDirty();
 }
-// Secili yazinin boyutunu kademe kademe buyut/kucult (A+ / A-).
+// Incrementally increase/decrease the font size of the selected text (A+ / A-).
 function bumpSize(delta) {
   restoreRange();
   const sel = window.getSelection();
@@ -1257,13 +1264,13 @@ function bumpSize(delta) {
 function updateRtbar() {
   const b = getSel();
   $("bld-rtbar").hidden = !(b && TYPES[b.type] && TYPES[b.type].inlineEdit);
-  // Liste butonlari yalniz blok-seviye bloklarda anlamli (text/callout/list).
+  // List buttons only make sense in block-level blocks (text/callout/list).
   const blockLevel = !!(b && isBlockLevel(b.type));
   for (const el of document.querySelectorAll(".bld-rt-list")) el.hidden = !blockLevel;
 }
 function showRtbar(on) { if (on) $("bld-rtbar").hidden = false; }
 
-// B/I/U/S/boyut/link/clear: mousedown preventDefault -> editable odagi/secimi korunur
+// B/I/U/S/size/link/clear: mousedown preventDefault -> editable focus/selection is preserved
 for (const btn of document.querySelectorAll("#bld-rtbar [data-rt]")) {
   btn.onmousedown = (e) => e.preventDefault();
   btn.onclick = () => {
@@ -1283,7 +1290,7 @@ for (const btn of document.querySelectorAll("#bld-rtbar [data-rt]")) {
     commitRich();
   };
 }
-// Link alaninda Enter = link ikonuna basmak (URL yapistirip Enter'la ekle).
+// Enter in the link field = clicking the link button (paste URL and press Enter to add).
 $("bld-rt-link").addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return;
   e.preventDefault();
@@ -1294,7 +1301,7 @@ $("bld-rt-link").addEventListener("keydown", (e) => {
   commitRich();
 });
 
-// renk/font/boyut form kontrolleri: odak alir, saklanan secime uygular
+// color/font/size form controls: they take focus, apply to saved selection
 $("bld-rt-color").oninput = () => { restoreRange(); wrapStyle({ color: $("bld-rt-color").value }); };
 $("bld-rt-font").onchange = () => {
   if ($("bld-rt-font").value) { restoreRange(); wrapStyle({ fontFamily: $("bld-rt-font").value }); }
@@ -1315,13 +1322,13 @@ document.addEventListener("keydown", (e) => {
   else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redo(); }
 });
 
-// ---------- acilis (post editoru) ----------
+// ---------- startup (post editor) ----------
 function resetEditor() { selId = null; past = []; future = []; dirty = false; insertAt = null; openedSlug = null; openedRev = null; }
 function clearDoc() {
   for (const id of ["bld-title", "bld-slug", "bld-teaser", "bld-desc", "bld-cover", "bld-logo", "bld-hero-image", "bld-hero-secondary"]) $(id).value = "";
   $("bld-cover-thumb").hidden = true;
   $("bld-logo-thumb").hidden = true;
-  // Yeni postta "Post" varsayilan isaretli (ana News listesi); digerleri kapali.
+  // For a new post "Post" is checked by default (main News list); others are unchecked.
   for (const c of document.querySelectorAll('input[name="bld-section"]')) c.checked = c.value === "post";
   $("bld-date").value = new Date().toISOString().slice(0, 10);
 }
@@ -1334,11 +1341,11 @@ async function ensurePosts() {
       category: x.category, title: x.title, slug: x.slug, url: x.url,
       cover: x.cover ? thumbUrl(x.cover) : null,
     }));
-  } catch { /* oturum yok: postlist yer tutucu gosterir */ }
+  } catch { /* no session: postlist shows a placeholder */ }
 }
 function finishOpen() {
   updateSlugPrev();
-  syncCatMode();            // proje modunda Blog kategorileri/logo gizli kalsin
+  syncCatMode();            // keep Blog categories/logo hidden in project mode
   $("bld-solution-template").value = solutionLayout(page.solutionLayout);
   showDocTab("doc");
   renderPalette();
@@ -1347,7 +1354,7 @@ function finishOpen() {
   updateUndo();
 }
 
-// ---------- arsiv listesi (cihazdaki bitmemis taslaklar) ----------
+// ---------- archive list (unfinished drafts on this device) ----------
 function renderArchive() {
   const box = $("arch-list");
   box.textContent = "";
@@ -1355,7 +1362,7 @@ function renderArchive() {
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
     if (k && k.startsWith(ARCH)) {
-      try { const d = JSON.parse(localStorage.getItem(k)); if (d) items.push(d); } catch { /* yoksay */ }
+      try { const d = JSON.parse(localStorage.getItem(k)); if (d) items.push(d); } catch { /* ignore */ }
     }
   }
   items.sort((a, b) => (b.updated || 0) - (a.updated || 0));
@@ -1405,13 +1412,14 @@ function archRow(d) {
 }
 $("btn-arch-new").onclick = () => window.XPanel.showBuilder();
 
-// "New Blog Post" baslangic sablonu: hazir iskelet cikar, yazar sadece doldurur.
-// Tamamen DUZENLENEBILIR -- blok silinebilir, eklenebilir, sirasi degisebilir;
-// bu bir kilit degil, sadece her seferinde elle dizmeyi onleyen bir baslangic.
+// "New Blog Post" starter template: a ready-made skeleton appears for the author
+// to just fill in. Fully EDITABLE — blocks can be deleted, added, reordered;
+// this is not a lock, just a starting point that prevents building from scratch
+// every time.
 const NEW_POST_TEMPLATE = ["title", "teaser", "text", "youtube", "text"];
-// Solution sayfasinda baslik ve gorsel BANNER'dan gelir (Title alani + Thumbnail),
-// govde bu nedenle ara baslik + ozet + metin ile baslar.
-// Uc sablon = blok SIRASI (konum yok; bloklar alt alta dizilir).
+// On a solution page, title and image come from the BANNER (Title field + Thumbnail),
+// so the body starts with a subheading + teaser + text.
+// Three templates = block ORDER (no positions; blocks stack top-to-bottom).
 const SOLUTION_TEMPLATES = {
   standard: ["heading", "teaser", "text"],
   showcase: ["heading", "teaser", "image", "text", "gallery"],
@@ -1448,8 +1456,9 @@ $("bld-apply-solution-banner").addEventListener("click", () => {
 });
 
 function templateBlocks() {
-  // Bloklar elle palettten eklenmis gibi gelir: icinde ornek metin DOLU olur
-  // (defaultProps). Bos kalan bloklar (orn. link girilmemis video) yayinda atlanir.
+  // Blocks come as if added manually from the palette: filled with example text
+  // (defaultProps). Blocks left empty (e.g. a video without a link) are skipped
+  // when published.
   return isSolution() ? solutionTemplateBlocks("standard")
     : NEW_POST_TEMPLATE.map((type) => ({ id: uid(), type, props: defaultProps(type) }));
 }
@@ -1462,12 +1471,12 @@ window.XBuilder = {
     resetEditor();
     clearDoc();
     $("bld-solution-template").value = "standard";
-    if (!slug && category) $("bld-cat").value = category;   // New Project: Projects sabit
-    // Yeni post: hazir sablonla acilir. Mevcut postu duzenlerken ASLA sablon koymayiz.
+    if (!slug && category) $("bld-cat").value = category;   // New Project: Projects is fixed
+    // New post: opens with the ready-made template. When editing an EXISTING post, we NEVER apply the template.
     page = { slug: "", title: "", blocks: slug ? [] : templateBlocks() };
     currentDraftId = slug ? "post-" + slug : "new-" + Date.now().toString(36);
     if (slug) {
-      openedSlug = slug;                 // mevcut postu duzenliyoruz
+      openedSlug = slug;                 // we are editing an existing post
       try {
         const d = await getJSON("/api/posts/" + slug);
         openedRev = d.rev || null;
@@ -1504,7 +1513,7 @@ window.XBuilder = {
     clearDoc();
     $("bld-solution-template").value = "standard";
     let d = null;
-    try { d = JSON.parse(localStorage.getItem(ARCH + id)); } catch { /* bozuk */ }
+    try { d = JSON.parse(localStorage.getItem(ARCH + id)); } catch { /* corrupted */ }
     if (d) { applyDraft(d); currentDraftId = id; }
     else {
       page = { slug: "", title: "", blocks: [] };
@@ -1516,5 +1525,5 @@ window.XBuilder = {
   },
 };
 
-// panel yuklenince palet hazir olsun (gorunur olmasa da)
+// pre-build the palette when the panel loads (even if not yet visible)
 renderPalette();

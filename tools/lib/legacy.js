@@ -1,10 +1,10 @@
-// Mevcut (WordPress'ten gelen) blog postlarinin metadata'sini HTML'den cikarir.
-// Liste sayfasi, siralama ve "diger postlar" widget'lari bunu kullanir.
+// Extracts metadata from existing (WordPress-sourced) blog post HTML.
+// Used by the listing page, sorting logic, and "other posts" widgets.
 
 import fs from "node:fs";
 import path from "node:path";
 
-// Haberler sitenin kokunde (canli URL /<slug>/).
+// News lives at the site root (live URL: /<slug>/).
 export const POSTS_DIR = "site";
 
 const SHARED_CSS = new Set(["7", "4534", "4552", "4561", "6865", "10598"]);
@@ -14,7 +14,7 @@ function pick(html, re) {
   return m ? m[1] : null;
 }
 
-// HTML entity'lerini duz metne cevir (baslik alanlari icin).
+// Decode HTML entities to plain text (used for title fields).
 export function decodeEntities(s) {
   if (!s) return s;
   return s
@@ -28,12 +28,12 @@ export function decodeEntities(s) {
     .replace(/&amp;/g, "&");
 }
 
-// og:image eski WordPress sitesine MUTLAK URL ile yaziyordu
-// (https://www.xr-masters.com/wp-content/...). Kartlar bu yuzden gorselleri
-// DISARIDAN cekiyordu: eski site yavaslar/engellerse thumbnail'lar hic
-// gorunmuyordu (Projects sayfasinda yasandi). Dosyalarin hepsi zaten
-// site/wp-content altinda duruyor -> kendi alan adimizi kok-mutlak yola
-// cevirip yerel kopyayi kullaniyoruz. Baska alan adlari oldugu gibi kalir.
+// og:image was written with an ABSOLUTE URL to the old WordPress site
+// (https://www.xr-masters.com/wp-content/...). Cards were therefore fetching
+// images EXTERNALLY: if the old site was slow or blocked, thumbnails did not
+// appear at all (observed on the Projects page). All files already live under
+// site/wp-content -> we convert our own domain to a root-relative path and use
+// the local copy. Other domains are left as-is.
 const OWN_ORIGIN = /^https?:\/\/(?:www\.)?xr-masters\.com(\/.*)$/i;
 export function localizeCover(url) {
   if (!url) return url;
@@ -41,10 +41,10 @@ export function localizeCover(url) {
   return m ? m[1] : url;
 }
 
-// Cogu eski sayfanin og:image'i WordPress'in VARSAYILAN one cikan gorseli
-// (cropped-XRM-Default-...). Kartlar bu yuzden hep ayni gri yer tutucuyu
-// gosteriyordu ("thumbnail yok" gorunumu). Boyle durumlarda sayfanin ILK
-// GERCEK icerik gorseline duseriz; logo/amblem/yer tutucu gorseller elenir.
+// Most legacy pages have the WordPress DEFAULT featured image as og:image
+// (cropped-XRM-Default-...). Cards were always showing the same grey placeholder
+// ("no thumbnail" appearance). In those cases we fall back to the FIRST REAL
+// content image on the page; logo/emblem/placeholder images are filtered out.
 const DEFAULT_OG = /cropped-XRM-Default-Blog-Featured-Image/i;
 const SKIP_IMG = /logo|amblem|cropped-XRM-Default|placeholder|\.svg(?:$|[?#])/i;
 const UPLOAD_IMG =
@@ -58,7 +58,7 @@ export function firstContentImage(html) {
   return null;
 }
 
-// og:image yoksa VEYA varsayilan yer tutucu ise sayfanin kendi gorselini kullan.
+// If og:image is absent OR is the default placeholder, use the page's own image.
 function pickCover(cover, html) {
   if (cover && !DEFAULT_OG.test(cover)) return cover;
   return firstContentImage(html) || cover || null;
@@ -94,13 +94,13 @@ export function parseLegacyPost(html, slug) {
   };
 }
 
-// marker: body class'inda bulunmasi gereken isaret. Haberler sitenin kokunde
-// normal sayfalarla yan yana durdugu icin gerekli ('single-post'); kendi
-// klasorunde olan turlerde null gecilir.
+// marker: the marker that must be present in the body class. Required because
+// news sits at the site root alongside regular pages ('single-post'); pass null
+// for types that have their own directory.
 //
-// Varsayilan POSTS_DIR site koku oldugu icin varsayilan marker da
-// 'single-post' olmali: suzme olmadan about-us, privacy-policy gibi normal
-// sayfalar da blog postu sayilirdi.
+// The default POSTS_DIR is the site root, so the default marker must also be
+// 'single-post': without filtering, regular pages like about-us and privacy-policy
+// would be counted as blog posts.
 export const DEFAULT_MARKER = "single-post";
 
 export function buildLegacyIndex(dir = POSTS_DIR, { marker = DEFAULT_MARKER } = {}) {
@@ -109,7 +109,7 @@ export function buildLegacyIndex(dir = POSTS_DIR, { marker = DEFAULT_MARKER } = 
     const file = path.join(dir, slug, "index.html");
     if (!fs.existsSync(file)) continue;
     const html = fs.readFileSync(file, "utf8");
-    // Yeni (bizim urettigimiz) postlari atla: onlar content/'ten gelir.
+    // Skip new (our own generated) posts: they come from content/.
     if (html.includes('class="xrm-schema"')) continue;
     if (marker) {
       const bodyClass = /<body class="([^"]*)"/.exec(html);
@@ -120,23 +120,24 @@ export function buildLegacyIndex(dir = POSTS_DIR, { marker = DEFAULT_MARKER } = 
   return out;
 }
 
-// En yeni once. Tarihi olmayanlar en sona.
+// Newest first. Posts without a date go to the end.
 //
-// "published" tam yayin damgasidir (panel postunda ISO zaman); "date" sadece
-// GUN. Ayni gun birden fazla featured/media/post olunca damga ile dogru
-// "en yeni ustte" (stack) sirasi cikar; damgasiz legacy postlar gune gore.
-// Sira: (1) GUN -> `date` alanindan (yazarin panelden degistirdigi deger),
-// (2) ayni gun icinde `published` tam damgasi (yoksa date'in saati),
+// "published" is the full publish timestamp (ISO time in a panel post); "date"
+// is DAY only. When multiple featured/media/posts share the same day, the
+// timestamp produces the correct "newest on top" (stack) order; legacy posts
+// without a timestamp are sorted by day.
+// Order: (1) DAY -> from the `date` field (the value the author edits in the panel),
+// (2) within the same day, the full `published` timestamp (falls back to date's time),
 // (3) slug.
 //
-// Onemli: eskiden birincil anahtar `published || date` idi. `published` ilk
-// yayinda konup DUZENLEMEDE KORUNDUGU icin panelden tarihi degistirmek sirayi
-// HIC degistirmiyordu (10/11/12 tarihli postlardan birini 13 yapinca yine ayni
-// yerde kaliyordu). Artik gun daima `date`'ten gelir -> tarih degisince post
-// sirada hak ettigi yere tasinir; `published` yalniz AYNI GUN icinde ayirir.
+// Important: the old primary key was `published || date`. Because `published` was
+// set on first publish and PRESERVED on edits, changing the date in the panel
+// NEVER changed the order (moving a post dated 10/11/12 to 13 left it in the
+// same position). Now the day always comes from `date` -> changing the date moves
+// the post to its correct position; `published` only breaks ties within the same day.
 function dayOf(p) {
   const raw = String(p.date || p.published || "");
-  const t = Date.parse(raw.slice(0, 10));         // gun hassasiyeti
+  const t = Date.parse(raw.slice(0, 10));         // day precision
   return Number.isNaN(t) ? -Infinity : t;
 }
 function stampOf(p) {

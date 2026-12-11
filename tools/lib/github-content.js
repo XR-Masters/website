@@ -1,12 +1,12 @@
-// Kalicilik: panelde yayin/silme sonrasi postun KAYNAK markdown'ini GitHub'a
-// yazar/siler (Contents API - git CLI'a gerek yok, container-dostu).
+// Persistence: after a publish/delete in the panel, writes/deletes the post's
+// SOURCE markdown to GitHub (Contents API -- no git CLI needed, container-friendly).
 //
-// Neden kaynak (content/*.md) yeter: Dockerfile build sirasinda `npm run build`
-// calisir ve content/ -> site/ yeniden uretir. Yani yalniz markdown kalici
-// olsun yeter; sayfalar her deploy'da yeniden uretilir.
+// Why the source (content/*.md) is enough: the Dockerfile runs `npm run build`
+// during the build, regenerating content/ -> site/. Only the markdown needs to
+// persist; pages are regenerated on every deploy.
 //
-// Yalniz GITHUB_TOKEN varsa calisir; lokalde no-op (commit'i elle atarsin).
-// Token Authorization header'inda; URL'ye/loglara girmez.
+// Only runs when GITHUB_TOKEN is set; local dev is a no-op (commit manually).
+// Token goes in the Authorization header; never in URLs or logs.
 
 const API = "https://api.github.com";
 
@@ -19,7 +19,7 @@ function headers(token) {
   };
 }
 
-// Dosyanin mevcut blob SHA'si (guncelleme/silme icin gerekir); yoksa null.
+// Current blob SHA of the file (required for update/delete); null if not found.
 async function currentSha({ token, repo, branch, path }) {
   const url = `${API}/repos/${repo}/contents/${encodeURI(path)}?ref=${encodeURIComponent(branch)}`;
   const r = await fetch(url, { headers: headers(token) });
@@ -28,8 +28,8 @@ async function currentSha({ token, repo, branch, path }) {
   return (await r.json()).sha;
 }
 
-// content'i repoya yaz (yeni dosya ya da ustune yaz). content: string (utf8)
-// VEYA Buffer (ikili dosyalar, orn. gorsel).
+// Write content to the repo (new file or overwrite). content: string (utf8)
+// OR Buffer (binary files, e.g. images).
 export async function putFile({ token, repo, branch, path, content, message }) {
   if (!token) return { skipped: true };
   const sha = await currentSha({ token, repo, branch, path });
@@ -44,7 +44,7 @@ export async function putFile({ token, repo, branch, path, content, message }) {
   return { ok: true, updated: !!sha };
 }
 
-// Dosyayi repodan sil (yoksa sessizce gec).
+// Delete the file from the repo (silently skip if it does not exist).
 export async function removeFile({ token, repo, branch, path, message }) {
   if (!token) return { skipped: true };
   const sha = await currentSha({ token, repo, branch, path });

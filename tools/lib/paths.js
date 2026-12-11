@@ -1,41 +1,41 @@
-// DOSYANIN NEREDE DURDUGU ile ADRESININ NE OLDUGU ayri seylerdir.
+// WHERE A FILE LIVES and WHAT ITS URL IS are separate things.
 //
-// Depo duzeni (istek: site/ altinda 4 klasor + yanlarinda duz HTML dosyalar):
+// Repository layout (requirement: 4 directories under site/ plus flat HTML files beside them):
 //
 //   site/news/<slug>/index.html       ->  /<slug>/            (blog)
-//   site/news/index.html              ->  /news/              (liste)
-//   site/projects/<slug>/index.html   ->  /xperiences/<slug>/ (proje)
-//   site/projects/index.html          ->  /projects/          (liste)
+//   site/news/index.html              ->  /news/              (listing)
+//   site/projects/<slug>/index.html   ->  /xperiences/<slug>/ (project)
+//   site/projects/index.html          ->  /projects/          (listing)
 //   site/solutions/<slug>/index.html  ->  /solution/<slug>/
-//   site/forms/<ad>.html              ->  /<ad>/              (form sayfalari)
-//   site/<ad>.html                    ->  /<ad>/              (tekil sayfalar)
+//   site/forms/<name>.html            ->  /<name>/            (form pages)
+//   site/<name>.html                  ->  /<name>/            (standalone pages)
 //
-// ADRESLER DEGISMEZ (F12): canli sitedeki her URL aynen calismaya devam eder,
-// yalniz dosyalarin yeri derli toplu hale gelir. Sunucu istegi buradan cozer,
-// build de sayfalari buraya yazar.
+// URLS DO NOT CHANGE (F12): every live-site URL continues to work as-is;
+// only the file locations become tidier. The server resolves requests from here,
+// and the build writes pages here too.
 
-// URL'deki ilk parca -> diskteki klasor.
+// First URL segment -> directory on disk.
 const URL_TO_DIR = { xperiences: "projects", solution: "solutions" };
-// Diskteki klasor -> URL'deki ilk parca ("" = kokte, yani /<slug>/).
+// Directory on disk -> first URL segment ("" = at root, i.e. /<slug>/).
 const DIR_TO_URL = { news: "", projects: "xperiences", solutions: "solution", forms: "" };
 
-// Icerigin HANGI klasorde durdugu (content-types bunu kullanir).
+// Which directory the content lives in (used by content-types).
 export const FILE_DIRS = { news: "news", projects: "projects", solutions: "solutions" };
 
 const clean = (p) => String(p || "").split("/").filter(Boolean);
 
-// Bir URL yolu icin denenecek dosyalar, SIRAYLA. Ilk var olan kazanir.
-// Disk erisimi yok: cagiran taraf existsSync ile secer (test etmesi kolay).
+// Files to try for a given URL path, IN ORDER. First one found wins.
+// No disk access: the caller picks with existsSync (easy to test).
 export function fileCandidates(urlPath) {
   const seg = clean(urlPath);
   if (!seg.length) return ["index.html"];
   if (seg.length === 1) {
     const [a] = seg;
     return [
-      `${a}/index.html`,        // bolum listesi (/news/, /projects/)
-      `${a}.html`,              // duz sayfa (/about-us/ -> about-us.html)
-      `forms/${a}.html`,        // form sayfasi (/contact-us/)
-      `news/${a}/index.html`,   // blog postu (/<slug>/)
+      `${a}/index.html`,        // section listing (/news/, /projects/)
+      `${a}.html`,              // flat page (/about-us/ -> about-us.html)
+      `forms/${a}.html`,        // form page (/contact-us/)
+      `news/${a}/index.html`,   // blog post (/<slug>/)
     ];
   }
   const [a, ...rest] = seg;
@@ -47,7 +47,7 @@ export function fileCandidates(urlPath) {
   return out;
 }
 
-// Dosya yolu (site/'a gore) -> KANONIK URL. sitemap ve dogrulama kullanir.
+// File path (relative to site/) -> CANONICAL URL. Used by sitemap and validation.
 export function fileRelToUrl(rel) {
   const parts = clean(rel);
   const last = parts[parts.length - 1];
@@ -55,8 +55,8 @@ export function fileRelToUrl(rel) {
   else if (last && last.endsWith(".html")) parts[parts.length - 1] = last.slice(0, -5);
   if (!parts.length) return "/";
   const first = parts[0];
-  // Bolum listesi (site/news/index.html) oldugu gibi kalir; ICINDEKI sayfalar
-  // kategorinin kendi URL onekine tasinir.
+  // Section listing (site/news/index.html) is kept as-is; pages INSIDE a section
+  // are moved to the section's own URL prefix.
   if (first in DIR_TO_URL && parts.length > 1) {
     const prefix = DIR_TO_URL[first];
     const rest = parts.slice(1).join("/");
@@ -65,13 +65,14 @@ export function fileRelToUrl(rel) {
   return `/${parts.join("/")}/`;
 }
 
-// Klasor adiyla ziyaret edilen icerik (/news/<slug>/) KANONIK adrese yonlenir;
-// ayni sayfanin iki adresten acilmasi (duplicate content) boylece olmaz.
+// Content visited via its directory path (/news/<slug>/) is redirected to the
+// canonical URL; this prevents the same page from being reachable at two addresses
+// (duplicate content).
 export function canonicalRedirect(urlPath) {
   const seg = clean(urlPath);
   if (seg.length < 2) return null;
   const prefix = DIR_TO_URL[seg[0]];
-  if (prefix === undefined) return null;          // kategori klasoru degil
+  if (prefix === undefined) return null;          // not a category directory
   const target = `/${[prefix, ...seg.slice(1)].filter(Boolean).join("/")}/`;
   return target === `/${seg.join("/")}/` ? null : target;
 }
