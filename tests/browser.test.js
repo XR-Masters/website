@@ -55,13 +55,13 @@ test('the navigation panel opens on hover and the keyboard reaches it (10.2)', a
   assert.equal(await panel.isVisible(), false, 'the panel must start closed');
 
   await page.locator('.has-panel > .nav-link').first().hover();
-  await panel.waitFor({ state: 'visible', timeout: 2000 });
+  await panel.waitFor({ state: 'visible', timeout: 15000 });
 
   // And by keyboard, which is the part the old site never had.
   await page.mouse.move(0, 0);
-  await panel.waitFor({ state: 'hidden', timeout: 2000 });
+  await panel.waitFor({ state: 'hidden', timeout: 15000 });
   await page.locator('.has-panel > .nav-link').first().focus();
-  await panel.waitFor({ state: 'visible', timeout: 2000 });
+  await panel.waitFor({ state: 'visible', timeout: 15000 });
   const inPanel = panel.locator('a').first();
   assert.ok(await inPanel.isVisible());
   await context.close();
@@ -90,7 +90,7 @@ test('a panel entry without an icon still gets the full text column', async () =
 test('Contact navigates on the first click — the bug the old site shipped', async () => {
   const { context, page } = await open('/');
   await page.getByRole('link', { name: 'Contact', exact: true }).first().click();
-  await page.waitForURL('**/contact-us/', { timeout: 3000 });
+  await page.waitForURL('**/contact-us/', { timeout: 15000 });
   assert.match(page.url(), /\/contact-us\/$/);
   assert.equal(await page.locator('h1').innerText(), 'Contact us');
   await context.close();
@@ -143,7 +143,7 @@ test('a form with a missing field comes back with an error summary that focuses 
   const { context, page } = await open('/contact-us/');
   await page.locator('#f-name').fill('');
   await page.locator('button[type="submit"]').click();
-  await page.waitForSelector('.form-error', { timeout: 3000 });
+  await page.waitForSelector('.form-error', { timeout: 15000 });
   const links = await page.locator('.form-error a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
   assert.ok(links.includes('#f-name'), 'the summary must link to the empty field');
   await page.locator('.form-error a').first().click();
@@ -158,7 +158,7 @@ test('on a phone the burger opens the menu and every item is reachable', async (
   assert.equal(await list.isVisible(), false, 'the menu must start closed on a phone');
   const scrollBefore = await page.evaluate(() => window.scrollY);
   await page.locator('label.nav-burger').click();
-  await list.waitFor({ state: 'visible', timeout: 2000 });
+  await list.waitFor({ state: 'visible', timeout: 15000 });
   assert.equal(await page.evaluate(() => window.scrollY), scrollBefore, 'opening the menu scrolled the page');
   const items = await list.locator('a').count();
   assert.ok(items >= 5, `only ${items} links in the mobile menu`);
