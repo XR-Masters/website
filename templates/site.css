@@ -281,9 +281,27 @@ img, svg { max-width: 100%; height: auto; }
   display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: var(--s-6); align-items: center;
 }
+/* The image runs out to the edge of the window on its own side, so a featured
+   item fills the band instead of floating in 220 px of paper. The negative margin
+   is exactly the space the wrap leaves, and never positive on a narrow screen. */
 #featured .card-large .card-media { margin: 0; }
+@media (min-width: 1024px) {
+  #featured .card-large .card-media {
+    --bleed: min(0px, calc((var(--wrap) - 100vw) / 2 - var(--s-5)));
+  }
+  #featured .card-large:nth-child(odd) .card-media {
+    margin-left: var(--bleed);
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  #featured .card-large:nth-child(even) .card-media {
+    margin-right: var(--bleed);
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+  #featured .card-large .card-media img { aspect-ratio: 3 / 2; }
+}
 #featured .card-large .card-title { font-size: clamp(1.5rem, 2.6vw, 2.125rem); line-height: 1.15; }
 #featured .card-large .card-teaser { font-size: var(--fs-m); max-width: 46ch; }
+#featured .card-large .card-body { display: grid; gap: var(--s-3); align-content: center; }
 #featured .card-large:nth-child(even) .card-media { order: 2; }
 
 /* ---------- Hero ---------- */
@@ -441,15 +459,28 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
 .faq-item { border: 1px solid var(--c-line); border-radius: var(--radius); padding: var(--s-4); }
 .faq-item summary { font-family: var(--font-display); font-weight: 600; color: var(--c-navy); cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 
+/* The separators are drawn by the cells themselves, not by gaps over a coloured
+   background: 25 logos never divide evenly into a row count, and an empty cell
+   used to show up as a grey hole. A missing cell is now simply paper. */
 .logo-strip {
   border-radius: var(--radius); overflow: hidden;
   list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 1px; background: var(--c-line); border: 1px solid var(--c-line);
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 0; background: var(--c-paper); border: 1px solid var(--c-line);
 }
-.logo-strip li { background: var(--c-paper); display: grid; place-items: center; padding: var(--s-5) var(--s-4); }
-.logo-strip img { height: 44px; width: auto; object-fit: contain; filter: grayscale(1); opacity: 0.65; transition: filter 200ms var(--ease), opacity 200ms var(--ease); }
-.logo-strip a:hover img { filter: none; opacity: 1; }
+.logo-strip li {
+  background: var(--c-paper);
+  display: grid; place-items: center;
+  padding: var(--s-5) var(--s-4); min-height: 112px;
+  border-right: 1px solid var(--c-line);
+  border-bottom: 1px solid var(--c-line);
+}
+.logo-strip img {
+  height: 56px; width: auto; max-width: 100%; object-fit: contain;
+  filter: grayscale(1); opacity: 0.72;
+  transition: filter 200ms var(--ease), opacity 200ms var(--ease);
+}
+.logo-strip li:hover img, .logo-strip a:hover img { filter: none; opacity: 1; }
 
 .breadcrumb { font-size: var(--fs-s); margin-bottom: var(--s-4); }
 .breadcrumb ol { display: flex; flex-wrap: wrap; gap: var(--s-2); list-style: none; margin: 0; padding: 0; }
