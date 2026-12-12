@@ -780,3 +780,78 @@ and newest modification time, so a repeat call costs nothing and any change stil
 invalidates it immediately. **575 ms → 27 ms** for three calls.
 
 **208 tests green, every check green, Lighthouse 98–100.**
+
+---
+
+# Deployed, 12 December 2026
+
+## The repository
+
+`XR-Masters/website` — and it was **not empty**. It held the previous site: 2 599
+files, 449 MB, with its own `panel/`, `content/` and deploy setup. That is the
+repository Appendix D points at and that I had reported missing.
+
+I did not force-push over it. The rebuild went in as a merge that keeps our tree and
+the old history as a parent, so commit `ce81bf8` and everything in it is still
+reachable with `git show ce81bf8` or `git checkout ce81bf8 -- <path>`. Nothing was
+deleted from the record.
+
+What is committed: 920 files, 35 MB packed. `tools/cache/` (74 MB of crawl and media
+cache, regenerable, and a copy of the old WordPress HTML) is ignored, as is `dist/`
+(R4). `.gitattributes` forces LF everywhere, because `bom-check` refuses CRLF and
+Windows would otherwise rewrite every file on checkout (L13).
+
+## Railway — live
+
+Project **XRM-WEB**, service **website**, already existed with `GITHUB_CLIENT_ID`,
+`GITHUB_CLIENT_SECRET`, `GITHUB_TOKEN` and `PUBLIC_URL` set. Three variables our
+server needs were missing and are now set:
+
+| Variable | Value |
+|---|---|
+| `SESSION_SECRET` | generated, 64 characters, never printed |
+| `ALLOWED_GITHUB_IDS` | `285970571,77295299,352964846` |
+| `GIT_REPO` | `XR-Masters/website` |
+
+`FORMS_ENDPOINT` is still unset on purpose: the three form pages show their
+"not connected yet" message instead of a form that goes nowhere (11.2).
+
+**https://website-production-7799.up.railway.app** is serving the rebuild. Verified
+against the running deployment:
+
+- the homepage carries our stylesheet and the claim band, and **zero** occurrences of
+  `elementor` — the tripwire holds in production, not just in `dist/`;
+- `/`, `/news/`, `/solutions/`, `/contact-us/`, `/admin/`, `/sitemap.xml` all answer 200;
+- `/xperiences/castrol-product-visualization/` → 301 → `/projects/castrol-product-visualization/`;
+  `/our-solutions-2-2/` → `/solutions/`; `/elementor_reflogo/beymen/` → `/projects/`;
+  `/mygeoverse-download-page/` → `/app/`;
+- `/admin/` shows the branded sign-in page; `/api/items` answers **401** without a session.
+
+## GitHub Pages — published, but on the wrong path
+
+The workflow builds `dist/` and deploys it; the run is green and
+**https://xr-masters.github.io/website/** answers 200. But a *project* Pages site
+lives under `/website/`, while every internal link here is root-relative (R14), so
+`/news/` resolves to `xr-masters.github.io/news/` → 404.
+
+Two ways to make Pages real, and both are yours to pick:
+
+1. **Give Pages a custom domain** (Settings → Pages → Custom domain), for example
+   `preview.xr-masters.com`. Root paths then work and nothing in the build changes.
+2. **Rename the repository to `XR-Masters.github.io`**, which serves at the domain
+   root.
+
+Until then Pages is a mirror whose inner links do not resolve. Railway is the real
+site, and Cloudflare should point at Railway.
+
+## CI found a real bug
+
+The first CI run failed where this machine never did: every step after saving a post
+timed out. The cause was not slowness. An autosave timer that fired a few hundred
+milliseconds **after** Save finished wrote the local draft back, so reopening the item
+asked whether to restore a draft that had just been published — and that dialog
+blocked everything behind it. The timer is now cleared when a save starts and again
+when it succeeds, and it refuses to write while the document is not dirty. A test
+reopens an item straight after saving and asserts no dialog appears.
+
+**213 tests green here and on CI**, every check green, Lighthouse 98–100.
