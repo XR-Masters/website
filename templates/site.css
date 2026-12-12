@@ -274,34 +274,22 @@ img, svg { max-width: 100%; height: auto; }
 .card-teaser { margin: 0; }
 .card-large .card-title { font-size: var(--fs-xl); }
 
-/* The featured items are the ones we want read first, so they do not look like
-   the grid underneath them: full width, image beside the text. */
-#featured .grid-2 { grid-template-columns: 1fr; gap: var(--s-7); }
+/* Featured reads first, but it is not a billboard: the image stays inside the
+   column and keeps the same 16:9 the cards below use. The space around it is held
+   by the band, the rule and the rhythm — not by a bigger photograph. */
+#featured { background: var(--c-mist); }
+#featured .grid-2 { grid-template-columns: 1fr; gap: 0; }
 #featured .card-large {
-  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: var(--s-6); align-items: center;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s-7); align-items: center;
+  padding: var(--s-7) 0;
 }
-/* The image runs out to the edge of the window on its own side, so a featured
-   item fills the band instead of floating in 220 px of paper. The negative margin
-   is exactly the space the wrap leaves, and never positive on a narrow screen. */
-#featured .card-large .card-media { margin: 0; }
-@media (min-width: 1024px) {
-  #featured .card-large .card-media {
-    --bleed: min(0px, calc((var(--wrap) - 100vw) / 2 - var(--s-5)));
-  }
-  #featured .card-large:nth-child(odd) .card-media {
-    margin-left: var(--bleed);
-    border-radius: 0 var(--radius) var(--radius) 0;
-  }
-  #featured .card-large:nth-child(even) .card-media {
-    margin-right: var(--bleed);
-    border-radius: var(--radius) 0 0 var(--radius);
-  }
-  #featured .card-large .card-media img { aspect-ratio: 3 / 2; }
-}
-#featured .card-large .card-title { font-size: clamp(1.5rem, 2.6vw, 2.125rem); line-height: 1.15; }
-#featured .card-large .card-teaser { font-size: var(--fs-m); max-width: 46ch; }
+#featured .card-large + .card-large { border-top: 1px solid var(--c-line); }
+#featured .card-large .card-media { margin: 0; border-radius: var(--radius); }
+#featured .card-large .card-media img { aspect-ratio: 16 / 9; }
 #featured .card-large .card-body { display: grid; gap: var(--s-3); align-content: center; }
+#featured .card-large .card-title { font-size: clamp(1.4rem, 2.1vw, 1.875rem); line-height: 1.15; }
+#featured .card-large .card-teaser { font-size: var(--fs-base); max-width: 48ch; }
 #featured .card-large:nth-child(even) .card-media { order: 2; }
 
 /* ---------- Hero ---------- */
