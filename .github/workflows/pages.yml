@@ -1,0 +1,48 @@
+# GitHub Pages publishes the generated site. dist/ is not in the repository (R4),
+# so Pages builds it here — the same command that runs everywhere else.
+#
+# Pages serves static files only: the panel and the three forms need the Node
+# process, which runs on Railway. The forms degrade to their "not connected yet"
+# message on Pages, which is what 11.2 asks for.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Build with the public address Pages will serve from
+        run: node src/build/index.js
+        env:
+          PUBLIC_URL: ${{ steps.pages.outputs.base_url || 'https://www.xr-masters.com' }}
+
+      - uses: actions/configure-pages@v5
+        id: pages
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

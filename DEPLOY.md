@@ -55,6 +55,29 @@ server; it points at the old WordPress site and defaults to it.
 Nothing else is read from the environment. With none of the panel variables set,
 `/admin` shows a sign-in page and the API answers 401 — correct, not broken.
 
+## Where it runs
+
+| | What it serves | Why |
+|---|---|---|
+| **Railway** | everything: the site, `/admin`, the forms, the API | the panel and the forms need the Node process |
+| **GitHub Pages** | the static site only | a free mirror; `/admin` does not exist there and the forms show their "not connected" message |
+| **Cloudflare** | DNS and the proxy in front of Railway | the domain |
+
+Pages builds `dist/` in the workflow, because build output is never committed (R4).
+
+## The GitHub App for the panel login
+
+The panel signs in through a **GitHub App** (the client id starts with `Iv23li`),
+not an OAuth App. It already exists. What it needs:
+
+- **Callback URL:** `<PUBLIC_URL>/auth/callback` — the old panel used
+  `/api/callback`, so this address has to be added.
+- Its **client id** goes in `GITHUB_CLIENT_ID`; it is not a secret.
+- Its **client secret** goes in `GITHUB_CLIENT_SECRET`, **only** as a Railway
+  variable. Never in a file here: this repository is public (R8). If a secret is
+  ever pasted into a chat, an email or a ticket, generate a new one and revoke the
+  old one — it is burned.
+
 ## Deploying
 
 1. Push to the branch Railway watches.

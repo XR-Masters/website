@@ -66,3 +66,38 @@ test('every script named in package.json exists', () => {
     if (file) assert.ok(existsSync(repoPath(file[1])), `${name} points at ${file[1]}, which is missing`);
   }
 });
+
+test('Pages builds the site rather than serving a committed dist (R4)', () => {
+  const pages = readFileSync(repoPath('.github/workflows/pages.yml'), 'utf8');
+  assert.match(pages, /node src\/build\/index\.js/, 'Pages must build');
+  assert.match(pages, /path: dist/, 'Pages must publish dist');
+  assert.match(pages, /PUBLIC_URL/, 'the build needs to know its own address');
+  const ignore = readFileSync(repoPath('.gitignore'), 'utf8');
+  assert.match(ignore, /^dist\/$/m);
+});
+
+test('the Railway config names the Dockerfile and a health check', () => {
+  const railway = JSON.parse(readFileSync(repoPath('railway.json'), 'utf8'));
+  assert.equal(railway.build.builder, 'DOCKERFILE');
+  assert.equal(railway.build.dockerfilePath, 'Dockerfile');
+  assert.match(railway.deploy.startCommand, /src\/build\/index\.js/);
+  assert.match(railway.deploy.startCommand, /src\/server\/server\.js/);
+  assert.ok(railway.deploy.healthcheckPath);
+});
+
+test('no secret is committed, and the runbook says where the real ones live', () => {
+  const doc = readFileSync(repoPath('DEPLOY.md'), 'utf8');
+  assert.match(doc, /GITHUB_CLIENT_SECRET/);
+  assert.match(doc, /never in a file here|Never in a file here/i);
+  // The id is public, the secret is not: neither may be hard-coded.
+  for (const rel of ['DEPLOY.md', 'railway.json', '.github/workflows/pages.yml', '.github/workflows/ci.yml']) {
+    const text = readFileSync(repoPath(rel), 'utf8');
+    assert.doesNotMatch(text, /[0-9a-f]{40}/, `${rel} contains something shaped like a secret`);
+  }
+});
+
+test('the repository keeps LF, whatever machine checks it out (L13)', () => {
+  const attrs = readFileSync(repoPath('.gitattributes'), 'utf8');
+  assert.match(attrs, /\* text=auto eol=lf/);
+  assert.match(attrs, /\*\.webp binary/);
+});
