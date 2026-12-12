@@ -1,0 +1,226 @@
+// The shell: head, header, navigation, footer. One file, used by every page (L2).
+// Nothing else in the codebase is allowed to emit a header or a footer.
+import { escapeHtml } from '../src/lib/sanitize.js';
+import { plaintext } from '../src/lib/richtext.js';
+import { getType } from '../src/lib/types.js';
+import { absolute } from '../src/lib/urls.js';
+import { image, link } from '../src/lib/blocks.js';
+import { newest, solutionsInOrder } from '../src/lib/index-query.js';
+
+/**
+ * The real mark from the brand, which already carries the word "Masters" — so the
+ * link is labelled rather than repeating it in text beside the image.
+ */
+export function logo(site) {
+  return `<a class="logo" href="/" aria-label="${escapeHtml(site.name)} — home">` +
+    image('/brand/xr-masters-mark.webp', '', { width: 220, height: 215, lazy: false }) +
+    `</a>`;
+}
+
+function panelItems(index, type) {
+  const t = getType(type);
+  return newest(index, { type, limit: 3 }).map((item) => `
+          <li class="np-item">
+            <a href="${escapeHtml(item.url)}">
+              ${item.cover ? image(item.cover, '', { width: 160, height: 90 }) : ''}
+              <span class="np-title">${plaintext(item.title)}</span>
+            </a>
+          </li>`).join('') + `
+          <li class="np-all"><a href="${escapeHtml(t.urlBase)}">See all ${plaintext(t.plural.toLowerCase())}</a></li>`;
+}
+
+function solutionsPanel(index) {
+  const items = solutionsInOrder(index).map((s) => `
+          <li class="np-item np-solution">
+            <a href="${escapeHtml(s.url)}">
+              ${s.icon ? image(s.icon, '', { width: 32, height: 32, className: 'np-icon' }) : ''}
+              <span class="np-title">${plaintext(s.title)}</span>
+              <span class="np-summary">${plaintext(s.summary || s.teaser || '')}</span>
+            </a>
+          </li>`).join('') + `
+          <li class="np-all"><a href="/solutions/">See all solutions</a></li>`;
+  return items;
+}
+
+/**
+ * The navigation (Part 10). Opens on hover and on focus-within, so Tab reaches it;
+ * no JavaScript anywhere in it.
+ */
+export function navigation({ nav, index, currentUrl }) {
+  const items = nav.primary.map((item, i) => {
+    const current = item.href === currentUrl ? ' aria-current="page"' : '';
+    const active = currentUrl.startsWith(item.href) && item.href !== '/' ? ' data-section="true"' : '';
+    if (!item.panel) {
+      const href = escapeHtml(item.href);
+      const external = /^https?:/.test(item.href);
+      return `
+      <li class="nav-item">${external
+        ? link(item.href, item.label, { className: 'nav-link' })
+        : `<a class="nav-link" href="${href}"${current}${active}>${plaintext(item.label)}</a>`}</li>`;
+    }
+    const list = item.panel === 'solutions' ? solutionsPanel(index) : panelItems(index, item.panel);
+    const panelId = `nav-panel-${i}`;
+    return `
+      <li class="nav-item has-panel">
+        <a class="nav-link" href="${escapeHtml(item.href)}"${current}${active} aria-describedby="${panelId}">${plaintext(item.label)}</a>
+        <div class="nav-panel" id="${panelId}">
+          <ul class="np-list">${list}
+          </ul>
+        </div>
+      </li>`;
+  }).join('');
+
+  return `
+  <nav class="nav" aria-label="Main">
+    <input class="nav-toggle" type="checkbox" id="nav-toggle" />
+    <label class="nav-burger" for="nav-toggle">
+      <span class="nav-burger-bars" aria-hidden="true"></span>
+      <span class="nav-burger-text">Menu</span>
+    </label>
+    <ul class="nav-list">${items}
+    </ul>
+  </nav>`;
+}
+
+export function header({ site, nav, index, currentUrl }) {
+  return `<header class="site-header">
+  <div class="wrap header-inner">
+    ${logo(site)}
+    ${navigation({ nav, index, currentUrl })}
+  </div>
+</header>`;
+}
+
+export function footer({ site, index }) {
+  const solutions = solutionsInOrder(index).map((s) =>
+    `<li><a href="${escapeHtml(s.url)}">${plaintext(s.title)}</a></li>`).join('');
+  const col = (links) => links.map((l) =>
+    `<li>${/^https?:/.test(l.href) ? link(l.href, l.label) : `<a href="${escapeHtml(l.href)}">${plaintext(l.label)}</a>`}</li>`).join('');
+  return `<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-col footer-brand">
+      ${logo(site)}
+      <p class="footer-claim">${plaintext(site.claim)}</p>
+      <p class="footer-contact"><a href="mailto:${escapeHtml(site.contact.email)}">${plaintext(site.contact.email)}</a></p>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-head">Solutions</h2>
+      <ul class="footer-list">${solutions || '<li class="muted">Coming soon</li>'}</ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-head">Company</h2>
+      <ul class="footer-list">${col(site.footer.company)}</ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-head">Legal</h2>
+      <ul class="footer-list">${col(site.footer.legal)}</ul>
+      <ul class="footer-social">${col(site.socials)}</ul>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <p>&copy; ${plaintext(site.legalName)}. All rights reserved.</p>
+  </div>
+</footer>`;
+}
+
+/**
+ * The 60-character title of 13.1. Many migrated titles are longer than that on
+ * their own, so the site name is dropped first and only then is the title cut,
+ * always at a word boundary. The h1 always shows the whole title.
+ */
+export function pageTitle(title, siteName) {
+  const full = title === siteName ? siteName : `${title} · ${siteName}`;
+  if (full.length <= 60) return full;
+  if (title.length <= 60) return title;
+  const cut = title.slice(0, 59);
+  const at = cut.lastIndexOf(' ');
+  return `${(at > 30 ? cut.slice(0, at) : cut).replace(/[\s,;:.–-]+$/, '')}…`;
+}
+
+/** The 160-character description of 13.1, cut at a word boundary. */
+export function metaDescription(text) {
+  const clean = String(text || '').trim();
+  if (clean.length <= 160) return clean;
+  const cut = clean.slice(0, 159);
+  const at = cut.lastIndexOf(' ');
+  return `${(at > 100 ? cut.slice(0, at) : cut).replace(/[\s,;:.–-]+$/, '')}…`;
+}
+
+function jsonLdBlock(data) {
+  // JSON-LD is generated from the same index as the page, so it cannot disagree
+  // with it (13.2). Serialised with the one escape a script block needs.
+  const json = JSON.stringify(data, null, 0).replace(/</g, '\\u003c');
+  return `<script type="application/ld+json">${json}</script>`;
+}
+
+function organizationLd(site, baseUrl) {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: site.name,
+      url: absolute(baseUrl, '/'),
+      description: site.description,
+      sameAs: site.socials.map((s) => s.href)
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: site.name,
+      url: absolute(baseUrl, '/')
+    }
+  ];
+}
+
+/**
+ * One page, whole and complete. There is no inject-into-existing-HTML path in
+ * this codebase (L1).
+ */
+export function page({
+  site, nav, index, baseUrl, cssHref, jsHref,
+  url, title, description, cover, coverAlt, ogType = 'website',
+  noindex = false, bodyClass = '', main, jsonLd = [], lang = 'en'
+}) {
+  const fullTitle = pageTitle(title, site.name);
+  const canonical = absolute(baseUrl, url);
+  // A link shared without a picture looks broken, so the grey default stands in.
+  const ogImage = absolute(baseUrl, cover || site.defaultCover || '/brand/default-cover.webp');
+  const ld = [...organizationLd(site, baseUrl), ...jsonLd];
+  return `<!doctype html>
+<html lang="${escapeHtml(lang)}">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>${plaintext(fullTitle)}</title>
+<meta name="description" content="${escapeHtml(metaDescription(description || site.description))}" />
+<link rel="canonical" href="${escapeHtml(canonical)}" />
+${noindex ? '<meta name="robots" content="noindex, nofollow" />\n' : ''}<meta property="og:site_name" content="${escapeHtml(site.name)}" />
+<meta property="og:type" content="${escapeHtml(ogType)}" />
+<meta property="og:title" content="${escapeHtml(title)}" />
+<meta property="og:description" content="${escapeHtml(metaDescription(description || site.description))}" />
+<meta property="og:url" content="${escapeHtml(canonical)}" />
+${ogImage ? `<meta property="og:image" content="${escapeHtml(ogImage)}" />
+<meta property="og:image:alt" content="${escapeHtml(coverAlt || title)}" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="${escapeHtml(ogImage)}" />
+` : '<meta name="twitter:card" content="summary" />\n'}<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="icon" href="/favicon-512.png" sizes="512x512" type="image/png" />
+<link rel="apple-touch-icon" href="/favicon-180.png" />
+<link rel="preload" href="/fonts/montserrat-700-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/fonts/roboto-400-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="${escapeHtml(cssHref)}" />
+<link rel="alternate" type="application/rss+xml" title="${escapeHtml(site.name)} news" href="/feed.xml" />
+${ld.map(jsonLdBlock).join('\n')}
+</head>
+<body class="${escapeHtml(bodyClass)}">
+<a class="skip-link" href="#main">Skip to content</a>
+${header({ site, nav, index, currentUrl: url })}
+<main id="main" class="site-main">
+${main}
+</main>
+${footer({ site, index })}
+<script src="${escapeHtml(jsHref)}" defer></script>
+</body>
+</html>
+`;
+}

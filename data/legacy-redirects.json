@@ -1,0 +1,309 @@
+{
+ "redirects": [
+  {
+   "from": "/7633-2/",
+   "to": "/news/",
+   "status": 301
+  },
+  {
+   "from": "/7673-2/",
+   "to": "/news/",
+   "status": 301
+  },
+  {
+   "from": "/_news/",
+   "to": "/news/",
+   "status": 301
+  },
+  {
+   "from": "/a-holographic-tribute-to-beymens-legacy/",
+   "to": "/news/",
+   "status": 301
+  },
+  {
+   "from": "/ces-had-some-record-with-more-than-170000-industry-professionals-attended-the-show/",
+   "to": "/news/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/atc/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/atu/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/beymen/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/brand-week-istanbul/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/bta/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/castrol/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/edu-usa/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/enerjisa/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/ey/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/ibm/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/is-bankasi/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/koc/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/logo/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/mess/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/microsoft/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/mr/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/opet/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/pg/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/sanko/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/sb/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/shelton/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/tbf/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/techritory/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/turkcell/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/us-embassy/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/elementor_reflogo/wku/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/giris/",
+   "to": "/news/",
+   "status": 301
+  },
+  {
+   "from": "/interview-on-bthaber/",
+   "to": "/news/",
+   "status": 301
+  },
+  {
+   "from": "/lets-talk-hololens/screen-shot-2021-06-15-at-3-17-00-pm/",
+   "to": "/news/lets-talk-hololens/",
+   "status": 301
+  },
+  {
+   "from": "/lets-talk-hololens/screen-shot-2021-06-15-at-3-17-19-pm/",
+   "to": "/news/lets-talk-hololens/",
+   "status": 301
+  },
+  {
+   "from": "/lets-talk-hololens/screen-shot-2021-06-15-at-3-17-38-pm/",
+   "to": "/news/lets-talk-hololens/",
+   "status": 301
+  },
+  {
+   "from": "/lets-talk-hololens/screen-shot-2021-06-15-at-3-17-54-pm/",
+   "to": "/news/lets-talk-hololens/",
+   "status": 301
+  },
+  {
+   "from": "/lets-talk-hololens/screen-shot-2021-06-15-at-3-18-37-pm/",
+   "to": "/news/lets-talk-hololens/",
+   "status": 301
+  },
+  {
+   "from": "/lets-talk-hololens/screen-shot-2021-06-15-at-3-18-55-pm/",
+   "to": "/news/lets-talk-hololens/",
+   "status": 301
+  },
+  {
+   "from": "/locations/",
+   "to": "/",
+   "status": 301
+  },
+  {
+   "from": "/news/",
+   "to": "/news/",
+   "status": 301
+  },
+  {
+   "from": "/our-ceo-was-on-kadir-has-universitys-web-tv-in-istanbul/",
+   "to": "/news/",
+   "status": 301
+  },
+  {
+   "from": "/our-solutions-2-2/",
+   "to": "/solutions/",
+   "status": 301
+  },
+  {
+   "from": "/our-solutions/",
+   "to": "/solutions/",
+   "status": 301
+  },
+  {
+   "from": "/projects/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/solution/mygeoverse-brands/",
+   "to": "/solutions/",
+   "status": 301
+  },
+  {
+   "from": "/solution/mygeoverse-eng/",
+   "to": "/solutions/",
+   "status": 301
+  },
+  {
+   "from": "/solution/mygeoverse-events/",
+   "to": "/solutions/",
+   "status": 301
+  },
+  {
+   "from": "/solution/mygeoverse/",
+   "to": "/solutions/",
+   "status": 301
+  },
+  {
+   "from": "/turkish-university-360-campus-tours-360-video-by-xr-masters/",
+   "to": "/news/",
+   "status": 301
+  },
+  {
+   "from": "/vrm-mezun-group-ceo-ali-hantal-appears-on-bloomberg-tv/",
+   "to": "/news/",
+   "status": 301
+  },
+  {
+   "from": "/xperiences/",
+   "to": "/projects/",
+   "status": 301
+  },
+  {
+   "from": "/xr-masters-takes-the-mext-step/dsc_2865/",
+   "to": "/news/xr-masters-takes-the-mext-step/",
+   "status": 301
+  },
+  {
+   "from": "/xr-masters-takes-the-mext-step/dsc_2922/",
+   "to": "/news/xr-masters-takes-the-mext-step/",
+   "status": 301
+  },
+  {
+   "from": "/xr-masters-takes-the-mext-step/dsc_2924/",
+   "to": "/news/xr-masters-takes-the-mext-step/",
+   "status": 301
+  },
+  {
+   "from": "/xr-masters-takes-the-mext-step/dsc_2927/",
+   "to": "/news/xr-masters-takes-the-mext-step/",
+   "status": 301
+  },
+  {
+   "from": "/xr-masters-takes-the-mext-step/dsc_2938/",
+   "to": "/news/xr-masters-takes-the-mext-step/",
+   "status": 301
+  },
+  {
+   "from": "/xr-masters-takes-the-mext-step/dsc_2976/",
+   "to": "/news/xr-masters-takes-the-mext-step/",
+   "status": 301
+  },
+  {
+   "from": "/xr-masters-takes-the-mext-step/img_4537/",
+   "to": "/news/xr-masters-takes-the-mext-step/",
+   "status": 301
+  },
+  {
+   "from": "/xr-masters-was-the-360-vr-sponsor-of-webrazzi/",
+   "to": "/news/",
+   "status": 301
+  },
+  {
+   "from": "/xr-masterss-ceo-is-one-of-the-26-turkish-geniuses-of-silicon-valley-according-to-platin-magazine-of-turkey/",
+   "to": "/news/",
+   "status": 301
+  }
+ ]
+}

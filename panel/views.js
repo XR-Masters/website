@@ -1,0 +1,765 @@
+// The screens: dashboard, lists and the document editor (12.1–12.7).
+import {
+  api, el, dialog, confirmDialog, toast, status, $, state,
+  BLOCK_MENU, newBlock, defaultProps, renderBlockEditor, openSlashMenu
+} from '/admin/panel.js';
+
+const TYPE_LABEL = { news: 'Blog', projects: 'Projects', solutions: 'Solutions', page: 'Pages' };
+const work = () => $('#work');
+const draftKey = (type, slug) => `xrm:draft:${type}:${slug}`;
+
+function setCurrent(route) {
+  for (const link of document.querySelectorAll('.side a')) {
+    link.toggleAttribute('aria-current', link.dataset.route === route);
+    if (link.dataset.route === route) link.setAttribute('aria-current', 'page');
+  }
+}
+
+/* ---------- lists ---------- */
+
+async function showList(type) {
+  setCurrent(type);
+  work().replaceChildren(el('p', { class: 'loading' }, 'Loading…'));
+  const search = el('input', { type: 'search', placeholder: `Search ${TYPE_LABEL[type].toLowerCase()}`, 'aria-label': 'Search' });
+  const tbody = el('tbody');
+
+  const draw = (items) => {
+    if (!items.length) {
+      tbody.replaceChildren(el('tr', {}, el('td', { colspan: '5' },
+        el('p', {}, 'Nothing here yet.'),
+        el('a', { class: 'btn', href: `#/${type}/new` }, `Write the first one`))));
+      return;
+    }
+    tbody.replaceChildren(...items.map((item) => el('tr', {},
+      el('td', {}, item.cover ? el('img', { src: item.cover, alt: '' }) : ''),
+      el('td', {},
+        el('a', { href: `#/${type}/edit/${item.slug}` }, item.title),
+        el('p', { class: 'help' }, item.teaser?.slice(0, 90) || '')),
+      el('td', {}, type === 'solutions' && item.order !== null ? `#${item.order}` : item.date),
+      el('td', {}, el('span', { class: `chip ${item.state || (item.draft ? 'draft' : 'published')}` },
+        { draft: 'Draft', scheduled: 'Scheduled', published: 'Published' }[item.state] || 'Published')),
+      el('td', {}, el('div', { class: 'row-actions' },
+        type === 'solutions' ? el('button', {
+          type: 'button', class: 'btn quiet', title: 'Move up', 'aria-label': `Move ${item.title} up`,
+          onclick: () => reorderSolution(item, -1)
+        }, '↑') : '',
+        type === 'solutions' ? el('button', {
+          type: 'button', class: 'btn quiet', title: 'Move down', 'aria-label': `Move ${item.title} down`,
+          onclick: () => reorderSolution(item, 1)
+        }, '↓') : '',
+        el('a', { class: 'btn quiet', href: `#/${type}/edit/${item.slug}` }, 'Edit'),
+        item.state === 'published' ? el('a', { class: 'btn quiet', href: item.url, target: '_blank', rel: 'noopener' }, 'View') : '',
+        el('button', { type: 'button', class: 'btn quiet', onclick: () => duplicateItem(type, item) }, 'Duplicate'),
+        el('button', {
+          type: 'button', class: 'btn quiet', onclick: () => removeItem(type, item)
+        }, 'Delete')))
+    )));
+  };
+
+  const load = async () => {
+    const { items } = await api(`/items?type=${encodeURIComponent(type)}&q=${encodeURIComponent(search.value)}`);
+    draw(items);
+    status(`${items.length} ${TYPE_LABEL[type].toLowerCase()}`);
+  };
+
+  search.addEventListener('input', () => { clearTimeout(search._t); search._t = setTimeout(load, 180); });
+
+  work().replaceChildren(
+    el('div', { class: 'panel-head' },
+      el('h1', {}, TYPE_LABEL[type]),
+      el('div', { class: 'grow' }, search),
+      el('a', { class: 'btn primary', href: `#/${type}/new` }, 'New')),
+    el('table', {},
+      el('thead', {}, el('tr', {},
+        el('th', {}, 'Cover'), el('th', {}, 'Title'), el('th', {}, 'Date'), el('th', {}, 'Status'), el('th', {}, 'Actions'))),
+      tbody)
+  );
+  await load();
+}
+
+/** Swap a solution with its neighbour by writing the two order fields (12.1). */
+async function reorderSolution(item, direction) {
+  const { items } = await api('/items?type=solutions');
+  const ordered = [...items].sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  const at = ordered.findIndex((i) => i.slug === item.slug);
+  const to = at + direction;
+  if (at === -1 || to < 0 || to >= ordered.length) return;
+  try {
+    for (const [index, entry] of [[to, ordered[at]], [at, ordered[to]]]) {
+      const loaded = await api(`/items/solutions/${entry.slug}`);
+      await api('/items', {
+        method: 'POST',
+        body: {
+          type: 'solutions',
+          slug: entry.slug,
+          data: { ...loaded.item, order: index + 1 },
+          body: loaded.body,
+          originalType: 'solutions',
+          originalSlug: entry.slug,
+          baseRev: loaded.rev
+        }
+      });
+    }
+    toast('Order changed');
+    showList('solutions');
+  } catch (err) {
+    toast(err.message, 'bad');
+  }
+}
+
+/** Duplicate: a copy, as a draft, with its own slug (12.2). */
+async function duplicateItem(type, item) {
+  const loaded = await api(`/items/${type}/${item.slug}`);
+  const base = `${item.slug}-copy`.slice(0, 90);
+  try {
+    const result = await api('/items', {
+      method: 'POST',
+      body: {
+        type,
+        slug: base,
+        data: { ...loaded.item, slug: base, title: `${loaded.item.title} (copy)`, draft: true, legacyUrl: undefined },
+        body: loaded.body
+      }
+    });
+    toast('Duplicated as a draft');
+    location.hash = `#/${type}/edit/${result.url.split('/').filter(Boolean).pop()}`;
+  } catch (err) {
+    toast(err.message, 'bad');
+  }
+}
+
+async function removeItem(type, item) {
+  const yes = await confirmDialog(
+    `Delete “${item.title}”?`,
+    'The page and its source file are removed, here and on GitHub. Anyone who follows the old address will be redirected to the listing.'
+  );
+  if (!yes) return;
+  try {
+    const result = await api(`/items/${type}/${item.slug}`, { method: 'DELETE' });
+    toast(result.synced ? 'Deleted and synced' : `Deleted here, but not on GitHub: ${result.syncReason}`, result.synced ? 'good' : 'bad');
+    showList(type);
+  } catch (err) {
+    toast(err.message, 'bad');
+  }
+}
+
+/* ---------- media (12.6) ---------- */
+
+const kb = (bytes) => `${Math.round(bytes / 1024)} KB`;
+
+async function showMedia() {
+  setCurrent('media');
+  work().replaceChildren(el('p', { class: 'loading' }, 'Loading…'));
+  const search = el('input', { type: 'search', placeholder: 'Search by file name', 'aria-label': 'Search media' });
+  const onlyUnused = el('input', { type: 'checkbox', id: 'only-unused' });
+  const tbody = el('tbody');
+
+  const draw = (items) => {
+    if (!items.length) {
+      tbody.replaceChildren(el('tr', {}, el('td', { colspan: '4' }, 'Nothing matches.')));
+      return;
+    }
+    tbody.replaceChildren(...items.map((item) => el('tr', {},
+      el('td', {}, el('img', { src: item.path, alt: '', loading: 'lazy' })),
+      el('td', {},
+        el('a', { href: item.path, target: '_blank', rel: 'noopener' }, item.path.split('/').pop()),
+        el('p', { class: 'help' }, `${item.path} · ${kb(item.bytes)}${item.width ? ` · ${item.width}×${item.height}` : ''}`)),
+      el('td', {},
+        item.uses
+          ? el('details', {},
+            el('summary', {}, `Used on ${item.uses} item${item.uses === 1 ? '' : 's'}`),
+            el('ul', {}, ...item.usedOn.map((w) => el('li', {}, w))))
+          : el('span', { class: 'chip draft' }, 'Not used')),
+      el('td', {}, el('button', {
+        type: 'button',
+        class: 'btn quiet',
+        onclick: () => removeMedia(item)
+      }, 'Delete'))
+    )));
+  };
+
+  const load = async () => {
+    const { items } = await api(`/media?q=${encodeURIComponent(search.value)}&unused=${onlyUnused.checked}`);
+    draw(items);
+    const unused = items.filter((i) => !i.uses).length;
+    status(`${items.length} files, ${unused} not used by anything`);
+  };
+
+  search.addEventListener('input', () => { clearTimeout(search._t); search._t = setTimeout(load, 180); });
+  onlyUnused.addEventListener('change', load);
+
+  work().replaceChildren(
+    el('div', { class: 'panel-head' },
+      el('h1', {}, 'Media'),
+      el('div', { class: 'grow' }, search),
+      el('label', { class: 'consent', for: 'only-unused' }, onlyUnused, el('span', {}, 'Only files nothing uses'))),
+    el('table', {},
+      el('thead', {}, el('tr', {},
+        el('th', {}, 'Preview'), el('th', {}, 'File'), el('th', {}, 'Used on'), el('th', {}, 'Actions'))),
+      tbody)
+  );
+  await load();
+}
+
+async function removeMedia(item) {
+  if (item.uses) {
+    await dialog({
+      title: 'This file is still in use',
+      body: el('div', {},
+        el('p', {}, `${item.path} is used by ${item.uses} item(s). Remove it from those first.`),
+        el('ul', {}, ...item.usedOn.map((w) => el('li', {}, w)))),
+      actions: [{ label: 'Close', value: null }]
+    });
+    return;
+  }
+  const yes = await confirmDialog(
+    `Delete ${item.path.split('/').pop()}?`,
+    'Nothing uses this file. It is removed here and on GitHub, together with its 400 and 800 px variants.'
+  );
+  if (!yes) return;
+  try {
+    const result = await api(`/media${item.path}`, { method: 'DELETE' });
+    toast(result.synced
+      ? `Deleted ${result.deleted.length} file(s)`
+      : `Deleted here, but not on GitHub: ${result.syncReason}`, result.synced ? 'good' : 'bad');
+    showMedia();
+  } catch (err) {
+    toast(err.message, 'bad');
+  }
+}
+
+/* ---------- clients and settings (12.1) ---------- */
+
+async function showClients() {
+  setCurrent('clients');
+  work().replaceChildren(el('p', { class: 'loading' }, 'Loading…'));
+  const loaded = await api('/data/clients');
+  const doc = loaded.data;
+  const { items } = await api('/items?type=projects');
+  const tbody = el('tbody');
+
+  const draw = () => {
+    tbody.replaceChildren(...doc.clients.map((client, i) => el('tr', {},
+      el('td', {}, client.logo ? el('img', { src: client.logo, alt: '' }) : ''),
+      el('td', {}, el('input', {
+        type: 'text', value: client.name, 'aria-label': `Name of ${client.slug}`,
+        oninput: (e) => { client.name = e.target.value; }
+      }), el('p', { class: 'help' }, client.slug)),
+      el('td', {}, (() => {
+        // 9.1 wants each logo to link to its project; this is where that is said.
+        const select = el('select', {
+          'aria-label': `Project for ${client.name}`,
+          onchange: (e) => { client.url = e.target.value || null; }
+        }, el('option', { value: '' }, 'No project yet'));
+        for (const project of items) {
+          select.append(el('option', { value: project.url, selected: client.url === project.url }, project.title));
+        }
+        return select;
+      })()),
+      el('td', {}, el('button', {
+        type: 'button', class: 'btn quiet',
+        onclick: () => { doc.clients.splice(i, 1); draw(); }
+      }, 'Remove'))
+    )));
+  };
+  draw();
+
+  const save = async () => {
+    try {
+      const result = await api('/data/clients', { method: 'POST', body: { data: doc, baseRev: loaded.rev } });
+      loaded.rev = result.rev;
+      toast(result.synced ? 'Saved and synced' : `Saved here only: ${result.syncReason}`, result.synced ? 'good' : 'bad');
+    } catch (err) {
+      const list = err.payload?.errors || [err.message];
+      work().prepend(el('div', { class: 'inline-error', role: 'alert' },
+        el('strong', {}, 'Not saved'), el('ul', {}, ...list.map((e) => el('li', {}, e)))));
+    }
+  };
+
+  work().replaceChildren(
+    el('div', { class: 'panel-head' },
+      el('h1', {}, 'Clients'),
+      el('div', { class: 'grow' }),
+      el('button', { type: 'button', class: 'btn primary', onclick: save }, 'Save')),
+    el('p', {}, `${doc.clients.length} brands on the homepage. A brand with no logo file is skipped by the build.`),
+    el('table', {}, el('thead', {}, el('tr', {},
+      el('th', {}, 'Logo'), el('th', {}, 'Brand'), el('th', {}, 'Links to'), el('th', {}, ''))), tbody),
+    doc._missing?.length
+      ? el('p', { class: 'help' }, `Without a logo anywhere on the old site: ${doc._missing.join(', ')}`)
+      : null
+  );
+  status(`${doc.clients.length} brands`);
+}
+
+async function showSettings() {
+  setCurrent('settings');
+  work().replaceChildren(el('p', { class: 'loading' }, 'Loading…'));
+  const [site, nav, redirects] = await Promise.all([
+    api('/data/site'), api('/data/navigation'), api('/redirects')
+  ]);
+
+  const editor = (loaded, label) => {
+    const area = el('textarea', { rows: '18', spellcheck: 'false', 'aria-label': `${label} as JSON` },
+      JSON.stringify(loaded.data, null, 2));
+    const errors = el('div');
+    const save = async () => {
+      errors.replaceChildren();
+      let parsed;
+      try {
+        parsed = JSON.parse(area.value);
+      } catch (err) {
+        errors.replaceChildren(el('div', { class: 'inline-error', role: 'alert' }, `That is not valid JSON: ${err.message}`));
+        return;
+      }
+      try {
+        const result = await api(`/data/${loaded.name}`, { method: 'POST', body: { data: parsed, baseRev: loaded.rev } });
+        loaded.rev = result.rev;
+        toast(result.synced ? `${label} saved and synced` : `${label} saved here only`, result.synced ? 'good' : 'bad');
+        if (result.built === false) toast(`Saved, but the site did not rebuild: ${result.buildErrors[0]}`, 'bad');
+      } catch (err) {
+        const list = err.payload?.errors || [err.message];
+        errors.replaceChildren(el('div', { class: 'inline-error', role: 'alert' },
+          el('strong', {}, 'Not saved'), el('ul', {}, ...list.map((e) => el('li', {}, e)))));
+      }
+    };
+    return el('section', {},
+      el('h2', {}, label),
+      errors,
+      area,
+      el('p', {}, el('button', { type: 'button', class: 'btn', onclick: save }, `Save ${label.toLowerCase()}`)));
+  };
+
+  work().replaceChildren(
+    el('div', { class: 'panel-head' }, el('h1', {}, 'Settings')),
+    editor(site, 'Site'),
+    editor(nav, 'Navigation'),
+    el('section', {},
+      el('h2', {}, 'Redirects'),
+      el('p', { class: 'help' }, `${redirects.redirects.length} redirects, generated by the build from every item's legacyUrl. Read-only here (7.2).`),
+      el('table', {}, el('tbody', {}, ...redirects.redirects.slice(0, 40).map((r) => el('tr', {},
+        el('td', {}, r.from), el('td', {}, '→'), el('td', {}, r.to), el('td', {}, String(r.status))))))
+    )
+  );
+  status('Settings');
+}
+
+/* ---------- dashboard ---------- */
+
+async function showDashboard() {
+  setCurrent('dashboard');
+  work().replaceChildren(el('p', { class: 'loading' }, 'Loading…'));
+  const [cfg, list] = await Promise.all([api('/config'), api('/items')]);
+  state.config = cfg;
+  const items = list.items;
+  const recent = [...items].sort((a, b) => ((a.updated || a.date) < (b.updated || b.date) ? 1 : -1)).slice(0, 8);
+  const drafts = items.filter((i) => i.draft);
+
+  const health = el('div', { class: 'health' }, el('p', { class: 'help' }, 'Checking the site…'));
+
+  work().replaceChildren(
+    el('div', { class: 'panel-head' }, el('h1', {}, 'Dashboard')),
+    health,
+    el('h2', {}, 'Last edited'),
+    el('table', {}, el('tbody', {}, ...recent.map((item) => el('tr', {},
+      el('td', {}, el('a', { href: `#/${item.type}/edit/${item.slug}` }, item.title)),
+      el('td', {}, TYPE_LABEL[item.type]),
+      el('td', {}, item.updated || item.date),
+      el('td', {}, el('span', { class: `chip ${item.draft ? 'draft' : 'published'}` }, item.draft ? 'Draft' : 'Published'))))))
+  );
+  status(`Signed in as ${state.user?.login || 'unknown'}`);
+
+  // The slow half: the build and, when GitHub is configured, what it has not seen.
+  try {
+    const s = await api('/status');
+    health.replaceChildren(
+      el('p', {},
+        `${s.content.published} published, ${s.content.drafts} drafts — `,
+        `${s.content.byType.news} posts, ${s.content.byType.projects} projects, `,
+        `${s.content.byType.solutions} solutions, ${s.content.byType.page} pages.`),
+      el('p', {},
+        s.build.ok
+          ? el('span', { class: 'chip published' }, `Site builds — ${s.build.files} files`)
+          : el('span', { class: 'chip unsynced' }, `The site does not build: ${s.build.errors[0]}`)),
+      el('p', {},
+        s.github.configured
+          ? (s.unsynced.length
+            ? el('span', { class: 'chip unsynced' }, `${s.unsynced.length} item(s) are not on GitHub`)
+            : el('span', { class: 'chip published' }, `Everything is on GitHub (${s.github.repo})`))
+          : el('span', { class: 'chip draft' }, s.github.note)),
+      s.unsynced.length ? el('ul', {}, ...s.unsynced.slice(0, 10).map((f) => el('li', {}, f))) : null
+    );
+  } catch (err) {
+    health.replaceChildren(el('p', { class: 'inline-error' }, `Could not read the site status: ${err.message}`));
+  }
+}
+
+/* ---------- the editor ---------- */
+
+async function showEditor(type, slug) {
+  setCurrent(type);
+  const isNew = !slug;
+  let loaded = { item: { type, slug: '', date: new Date().toISOString().slice(0, 10), draft: true }, body: '{"blocks":[]}', rev: null };
+  if (!isNew) {
+    try {
+      loaded = await api(`/items/${type}/${slug}`);
+    } catch (err) {
+      work().replaceChildren(el('p', { class: 'inline-error' }, err.message));
+      return;
+    }
+  }
+
+  const doc = {
+    type,
+    slug: loaded.item.slug || '',
+    data: { ...loaded.item },
+    blocks: JSON.parse(loaded.body || '{"blocks":[]}').blocks || [],
+    rev: loaded.rev,
+    originalSlug: isNew ? null : loaded.item.slug,
+    dirty: false
+  };
+  delete doc.data.type;
+
+  // Autosave survives a refresh and a crashed tab (12.7).
+  const key = draftKey(type, doc.slug || 'new');
+  const stash = localStorage.getItem(key);
+  if (stash) {
+    const keep = await dialog({
+      title: 'There is an unsaved draft of this item',
+      body: el('p', {}, 'The last session left changes that were never published. Keep them, or start from the published version?'),
+      actions: [{ label: 'Discard them', value: false }, { label: 'Keep my changes', value: true, kind: 'primary' }]
+    });
+    if (keep) {
+      const saved = JSON.parse(stash);
+      doc.data = saved.data;
+      doc.blocks = saved.blocks;
+      doc.dirty = true;
+    } else {
+      localStorage.removeItem(key);
+    }
+  }
+
+  const touch = () => {
+    doc.dirty = true;
+    if (typeof drawSeo === 'function') drawSeo();
+    status('Unsaved changes');
+    clearTimeout(touch._t);
+    touch._t = setTimeout(() => {
+      localStorage.setItem(draftKey(type, doc.slug || 'new'), JSON.stringify({ data: doc.data, blocks: doc.blocks }));
+    }, 800);
+  };
+
+  const blocksHost = el('div', { class: 'blocks' });
+  const ctx = { touch, redraw: () => drawBlocks() };
+
+  function drawBlocks() {
+    blocksHost.replaceChildren(...doc.blocks.map((block, index) => {
+      const row = el('div', { class: 'block', 'data-type': block.type, draggable: 'false' },
+        el('div', { class: 'block-handle' },
+          el('button', { type: 'button', title: 'Move up', 'aria-label': `Move ${block.type} up`, onclick: () => move(index, -1) }, '↑'),
+          el('button', { type: 'button', title: 'Move down', 'aria-label': `Move ${block.type} down`, onclick: () => move(index, 1) }, '↓'),
+          el('button', { type: 'button', title: 'Block menu', 'aria-label': `${block.type} menu`, onclick: (e) => blockMenu(e.currentTarget, index) }, '⋮')),
+        renderBlockEditor(block, ctx));
+      return row;
+    }));
+    if (!doc.blocks.length) {
+      blocksHost.append(el('p', {}, el('button', { type: 'button', class: 'btn quiet', onclick: (e) => insertAt(doc.blocks.length, e.currentTarget) }, 'Add the first block')));
+    } else {
+      blocksHost.append(el('p', {}, el('button', { type: 'button', class: 'btn quiet', onclick: (e) => insertAt(doc.blocks.length, e.currentTarget) }, 'Add a block')));
+    }
+  }
+
+  function move(index, by) {
+    const next = index + by;
+    if (next < 0 || next >= doc.blocks.length) return;
+    const [block] = doc.blocks.splice(index, 1);
+    doc.blocks.splice(next, 0, block);
+    touch();
+    drawBlocks();
+  }
+
+  function insertAt(index, anchor) {
+    openSlashMenu(anchor, (choice) => {
+      const block = newBlock(choice.type, defaultProps(choice.type, choice.props || {}));
+      doc.blocks.splice(index, 0, block);
+      touch();
+      drawBlocks();
+    });
+  }
+
+  async function blockMenu(anchor, index) {
+    const action = await dialog({
+      title: `Block ${index + 1}: ${doc.blocks[index].type}`,
+      body: el('p', {}, 'What should happen to this block?'),
+      actions: [
+        { label: 'Cancel', value: null },
+        { label: 'Duplicate', value: 'duplicate' },
+        { label: 'Insert below', value: 'insert' },
+        { label: 'Delete', value: 'delete', kind: 'danger' }
+      ]
+    });
+    if (action === 'duplicate') doc.blocks.splice(index + 1, 0, JSON.parse(JSON.stringify({ ...doc.blocks[index], id: newBlock('x').id })));
+    if (action === 'delete') doc.blocks.splice(index, 1);
+    if (action === 'insert') { insertAt(index + 1, anchor); return; }
+    if (action) { touch(); drawBlocks(); }
+    void anchor;
+  }
+
+  // Markdown shortcuts while typing (12.3).
+  blocksHost.addEventListener('keydown', (event) => {
+    const editable = event.target.closest('[contenteditable]');
+    if (!editable) return;
+    if (event.key === '/' && editable.textContent.trim() === '') {
+      event.preventDefault();
+      const index = [...blocksHost.querySelectorAll('.block')].indexOf(editable.closest('.block'));
+      insertAt(index + 1, editable);
+      return;
+    }
+    if (event.key === ' ') {
+      const text = editable.textContent;
+      const shortcut = { '##': ['heading', { level: 2 }], '###': ['heading', { level: 3 }], '####': ['heading', { level: 4 }], '-': ['list', { style: 'bullet' }], '1.': ['list', { style: 'number' }], '>': ['quote', {}] }[text.trim()];
+      if (!shortcut) return;
+      event.preventDefault();
+      const row = editable.closest('.block');
+      const index = [...blocksHost.querySelectorAll('.block')].indexOf(row);
+      doc.blocks[index] = newBlock(shortcut[0], defaultProps(shortcut[0], shortcut[1]));
+      touch();
+      drawBlocks();
+      blocksHost.querySelectorAll('.block')[index]?.querySelector('[contenteditable]')?.focus();
+    }
+    if (event.key === 'Enter' && !event.shiftKey && event.target.classList.contains('b-text')) {
+      event.preventDefault();
+      const row = event.target.closest('.block');
+      const index = [...blocksHost.querySelectorAll('.block')].indexOf(row);
+      doc.blocks.splice(index + 1, 0, newBlock('text', { html: '' }));
+      touch();
+      drawBlocks();
+      blocksHost.querySelectorAll('.block')[index + 1]?.querySelector('[contenteditable]')?.focus();
+    }
+  });
+
+  /* right rail */
+  const field = (label, input, help) => el('div', { class: 'field' }, el('label', {}, label), input, help ? el('p', { class: 'help' }, help) : null);
+  const slugInput = el('input', { type: 'text', value: doc.slug, oninput: (e) => { doc.slug = e.target.value.trim(); touch(); } });
+  const teaser = el('textarea', { oninput: (e) => { doc.data.teaser = e.target.value; touch(); teaserCount.textContent = `${e.target.value.length} characters, 40–200`; } }, doc.data.teaser || '');
+  const teaserCount = el('p', { class: 'help' }, `${(doc.data.teaser || '').length} characters, 40–200`);
+  const coverPreview = el('p', { class: 'help', id: 'cover-path' }, doc.data.cover || 'No cover yet');
+
+  // What Google and a share card will really show (12.4). The same two rules the
+  // build applies: 60 characters for the title, 160 for the description.
+  const seoTitle = el('p', { class: 'seo-title' });
+  const seoUrl = el('p', { class: 'seo-url' });
+  const seoDesc = el('p', { class: 'seo-desc' });
+  const seoCard = el('div', { class: 'seo-card' });
+  const cut = (text, max) => {
+    const clean = String(text || '').trim();
+    if (clean.length <= max) return clean;
+    const at = clean.slice(0, max - 1).lastIndexOf(' ');
+    return `${clean.slice(0, at > max * 0.6 ? at : max - 1)}…`;
+  };
+  const drawSeo = () => {
+    const site = 'XR Masters';
+    const full = `${doc.data.title || 'Untitled'} · ${site}`;
+    seoTitle.textContent = full.length <= 60 ? full : cut(doc.data.title || 'Untitled', 60);
+    seoUrl.textContent = `xr-masters.com${type === 'page' ? '' : `/${type}`}/${doc.slug || '…'}/`;
+    seoDesc.textContent = cut(doc.data.description || doc.data.teaser, 160) || 'No teaser yet, so Google will pick its own words.';
+    seoCard.replaceChildren(
+      doc.data.cover ? el('img', { src: doc.data.cover, alt: '' }) : el('p', { class: 'help' }, 'No cover, so a shared link shows no picture'),
+      el('p', { class: 'seo-card-title' }, doc.data.title || 'Untitled'),
+      el('p', { class: 'help' }, 'xr-masters.com')
+    );
+  };
+
+  const rail = el('aside', { class: 'rail' },
+    el('h2', {}, 'Document'),
+    field('Slug', slugInput, doc.originalSlug ? 'Changing this after publishing creates a redirect from the old address.' : 'Lowercase words joined by hyphens.'),
+    field('Date', el('input', { type: 'date', value: doc.data.date || '', oninput: (e) => { doc.data.date = e.target.value; touch(); } })),
+    field('Teaser', teaser), teaserCount,
+    el('div', { class: 'field' },
+      el('label', {}, 'Cover'),
+      coverPreview,
+      el('button', { type: 'button', class: 'btn quiet', onclick: () => import('/admin/panel.js').then(({ pickImage }) => pickImage((media) => {
+        doc.data.cover = media.path;
+        coverPreview.textContent = media.path;
+        touch();
+      })) }, 'Upload cover'),
+      el('input', { type: 'text', value: doc.data.coverAlt || '', placeholder: 'Cover alt text', oninput: (e) => { doc.data.coverAlt = e.target.value; touch(); } }),
+      el('p', { class: 'help' }, 'Leave the alt text empty only when the cover is decoration.')),
+    field('Tags', el('input', { type: 'text', value: (doc.data.tags || []).join(', '), placeholder: 'ar-wayfinding, heritage', oninput: (e) => { doc.data.tags = e.target.value.split(',').map((t) => t.trim()).filter(Boolean); touch(); } })),
+    field('Sections', el('input', { type: 'text', value: (doc.data.sections || []).join(', '), placeholder: 'featured, media', oninput: (e) => { doc.data.sections = e.target.value.split(',').map((t) => t.trim()).filter(Boolean); touch(); } })),
+    type === 'projects' ? field('Client', el('input', { type: 'text', value: doc.data.client || '', oninput: (e) => { doc.data.client = e.target.value; touch(); } })) : null,
+    type === 'solutions' ? field('Summary', el('input', { type: 'text', value: doc.data.summary || '', oninput: (e) => { doc.data.summary = e.target.value; touch(); } })) : null,
+    type === 'solutions' ? field('Order', el('input', { type: 'text', value: doc.data.order ?? '', oninput: (e) => { doc.data.order = Number(e.target.value); touch(); } })) : null,
+    el('div', { class: 'field' },
+      el('label', { for: 'draft-toggle' }, 'Status'),
+      el('select', { id: 'draft-toggle', onchange: (e) => { doc.data.draft = e.target.value === 'draft'; touch(); } },
+        el('option', { value: 'draft', selected: doc.data.draft !== false }, 'Draft'),
+        el('option', { value: 'published', selected: doc.data.draft === false }, 'Published'))),
+    el('section', { class: 'seo' },
+      el('h2', {}, 'How it will look'),
+      el('div', { class: 'seo-google' }, seoUrl, seoTitle, seoDesc),
+      seoCard),
+    el('div', { class: 'dialog-actions' },
+      el('button', { type: 'button', class: 'btn quiet', onclick: showPreview }, 'Preview'),
+      el('button', { type: 'button', class: 'btn primary', onclick: save }, 'Save'))
+  );
+
+  const errorHost = el('div');
+  const title = el('input', {
+    class: 'doc-title', type: 'text', value: doc.data.title || '', placeholder: 'Title',
+    oninput: (e) => {
+      doc.data.title = e.target.value;
+      if (!doc.originalSlug && !slugInput.dataset.touched) {
+        doc.slug = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 96);
+        slugInput.value = doc.slug;
+      }
+      touch();
+    }
+  });
+  slugInput.addEventListener('input', () => { slugInput.dataset.touched = 'true'; });
+
+  async function showPreview() {
+    const res = await fetch('/api/preview', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ type, slug: doc.slug || 'preview', data: doc.data, body: JSON.stringify({ blocks: doc.blocks }) })
+    });
+    const html = await res.text();
+    if (!res.ok) { toast('The preview could not be rendered', 'bad'); return; }
+    const frame = el('iframe', { class: 'preview-frame', title: 'Preview', srcdoc: html });
+    const widths = el('div', { class: 'preview-widths' },
+      ...[['Phone', '390px'], ['Tablet', '820px'], ['Desktop', '100%']].map(([label, width]) =>
+        el('button', { type: 'button', class: 'btn quiet', onclick: () => { frame.style.width = width; } }, label)));
+    await dialog({ title: 'Preview', body: el('div', {}, widths, frame), actions: [{ label: 'Close', value: null }] });
+  }
+
+  async function save() {
+    errorHost.replaceChildren();
+    status('Saving…');
+    try {
+      const result = await api('/items', {
+        method: 'POST',
+        body: {
+          type,
+          slug: doc.slug,
+          data: { ...doc.data, title: doc.data.title || '' },
+          body: JSON.stringify({ blocks: doc.blocks }),
+          originalType: doc.originalSlug ? type : undefined,
+          originalSlug: doc.originalSlug || undefined,
+          baseRev: doc.rev || undefined
+        }
+      });
+      doc.rev = result.rev;
+      doc.originalSlug = doc.slug;
+      doc.dirty = false;
+      localStorage.removeItem(draftKey(type, doc.slug));
+      localStorage.removeItem(draftKey(type, 'new'));
+      status(result.synced ? 'Saved and synced to GitHub' : 'Saved here only');
+      toast(result.synced ? 'Saved and synced' : `Saved, but not on GitHub: ${result.syncReason}`, result.synced ? 'good' : 'bad');
+      for (const warning of result.warnings || []) toast(warning);
+      if (result.built === false) toast(`Saved, but the site did not rebuild: ${result.buildErrors[0]}`, 'bad');
+      location.hash = `#/${type}/edit/${doc.slug}`;
+    } catch (err) {
+      if (err.status === 409) return resolveConflict(err.payload);
+      status('Not saved');
+      const list = err.payload?.errors || [err.message];
+      errorHost.replaceChildren(el('div', { class: 'inline-error', role: 'alert' },
+        el('strong', {}, 'This could not be saved'),
+        el('ul', {}, ...list.map((e) => el('li', {}, e)))));
+      errorHost.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  /** 409: keep the author's text, show them both, let them decide (L12). */
+  async function resolveConflict(payload) {
+    const mine = JSON.stringify({ data: doc.data, blocks: doc.blocks }, null, 1);
+    const theirs = JSON.stringify(payload.current?.data || {}, null, 1);
+    const choice = await dialog({
+      title: 'Someone else saved this while you were editing',
+      body: el('div', {},
+        el('p', {}, 'Your text is safe and still in the editor. Compare, then choose.'),
+        el('div', { class: 'compare' },
+          el('div', {}, el('h3', {}, 'Yours'), el('pre', {}, mine)),
+          el('div', {}, el('h3', {}, 'On the server'), el('pre', {}, theirs)))),
+      actions: [
+        { label: 'Keep editing', value: null },
+        { label: 'Overwrite with mine', value: 'mine', kind: 'danger' }
+      ]
+    });
+    if (choice === 'mine') {
+      doc.rev = payload.rev;
+      await save();
+    } else {
+      status('Not saved — your text is still here');
+    }
+  }
+
+  work().replaceChildren(
+    el('div', { class: 'panel-head' },
+      el('a', { class: 'btn quiet', href: `#/${type}` }, '← ' + TYPE_LABEL[type]),
+      el('div', { class: 'grow' }),
+      el('span', { class: `chip ${doc.data.draft === false ? 'published' : 'draft'}` }, doc.data.draft === false ? 'Published' : 'Draft')),
+    errorHost,
+    el('div', { class: 'editor' },
+      el('div', { class: 'doc' }, title, blocksHost),
+      rail)
+  );
+  drawBlocks();
+  drawSeo();
+  title.focus();
+  status(isNew ? 'New item' : `Editing ${doc.slug}`);
+
+  window.onbeforeunload = () => (doc.dirty ? 'You have unsaved changes.' : undefined);
+}
+
+/* ---------- routing ---------- */
+
+async function route() {
+  const hash = location.hash.replace(/^#\/?/, '') || 'dashboard';
+  const [first, second, third] = hash.split('/');
+  window.onbeforeunload = null;
+  try {
+    if (first === 'dashboard') return await showDashboard();
+    if (first === 'media') return await showMedia();
+    if (first === 'clients') return await showClients();
+    if (first === 'settings') return await showSettings();
+    if (['news', 'projects', 'solutions', 'page'].includes(first)) {
+      if (second === 'new') return await showEditor(first, null);
+      if (second === 'edit' && third) return await showEditor(first, third);
+      return await showList(first);
+    }
+    location.hash = '#/dashboard';
+  } catch (err) {
+    work().replaceChildren(el('div', { class: 'inline-error' }, err.message));
+  }
+}
+
+export function mountRoutes() {
+  window.addEventListener('hashchange', route);
+  $('#shortcuts-open').addEventListener('click', showShortcuts);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === '?' && !event.target.closest('input, textarea, [contenteditable]')) {
+      event.preventDefault();
+      showShortcuts();
+    }
+  });
+  api('/me').then(({ user }) => {
+    state.user = user;
+    status(`Signed in as ${user.login}`);
+  }).catch(() => { location.href = '/admin'; });
+  route();
+}
+
+function showShortcuts() {
+  return dialog({
+    title: 'Keyboard',
+    body: el('ul', {},
+      el('li', {}, '/ — open the block menu in an empty block'),
+      el('li', {}, '## , ### , - , 1. , > followed by a space — turn the block into that'),
+      el('li', {}, 'Enter — a new paragraph, Shift+Enter — a line break'),
+      el('li', {}, 'Escape — close a dialog or the block menu'),
+      el('li', {}, '? — this list')),
+    actions: [{ label: 'Close', value: null }]
+  });
+}
+
+export { showList, showEditor, showDashboard, showMedia, showClients, showSettings };

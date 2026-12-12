@@ -1,0 +1,15 @@
+# Build output is generated, never committed (R4).
+dist/
+
+node_modules/
+.env
+.DS_Store
+
+# The migration's crawl and media cache: 74 MB, regenerable, and it holds a copy
+# of the old WordPress site. Not content.
+tools/cache/
+
+# Screenshots and scratch output from the checks.
+tools/generated/*.png
+tools/generated/hashes-*.json
+.playwright-mcp/

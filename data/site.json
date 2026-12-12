@@ -1,0 +1,89 @@
+{
+  "name": "XR Masters",
+  "legalName": "VR Masters, LLC (DBA: XR Masters)",
+  "claim": "We are the Creators of MyGeoVerse !",
+  "description": "XR Masters builds augmented and virtual reality people actually use: AR wayfinding, location-aware AI agents and bespoke XR projects.",
+  "hero": {
+    "eyebrow": "",
+    "headline": "Building Location-aware AI Agents !",
+    "text": "",
+    "primary": {
+      "label": "Talk to us",
+      "href": "/contact-us/"
+    },
+    "secondary": {
+      "label": "See our solutions",
+      "href": "/solutions/"
+    },
+    "visual": "/assets/2026/03/home-hero.webp",
+    "visualAlt": "People using augmented reality on their phones in a city square"
+  },
+  "newsletter": {
+    "title": "Join Our Newsletter",
+    "text": "We actively support Interoperability !",
+    "cta": {
+      "label": "Join Our Newsletter",
+      "href": "/newsletter/"
+    }
+  },
+  "cta": {
+    "title": "Contact Us",
+    "text": "",
+    "button": {
+      "label": "Contact Us",
+      "href": "/contact-us/",
+      "variant": "primary"
+    }
+  },
+  "contact": {
+    "email": "info@xr-masters.com"
+  },
+  "socials": [
+    {
+      "label": "LinkedIn",
+      "href": "https://www.linkedin.com/company/xr-masters/"
+    }
+  ],
+  "footer": {
+    "company": [
+      {
+        "label": "About us",
+        "href": "/about-us/"
+      },
+      {
+        "label": "Get the app",
+        "href": "/app/"
+      },
+      {
+        "label": "Projects",
+        "href": "/projects/"
+      },
+      {
+        "label": "News",
+        "href": "/news/"
+      },
+      {
+        "label": "Contact",
+        "href": "/contact-us/"
+      }
+    ],
+    "legal": [
+      {
+        "label": "Privacy policy",
+        "href": "/privacy-policy/"
+      }
+    ]
+  },
+  "interop": "We actively support Interoperability !",
+  "sections": {
+    "solutions": "Our Solutions at a Glance",
+    "updates": "Updates & Recent Accomplishments",
+    "updatesLink": "Visit The Blog",
+    "clients": "Customer Success Stories",
+    "clientsLede": "Click on the logos for more",
+    "media": "XR Masters Media Coverage",
+    "mediaLink": "Click for More Media Stories"
+  },
+  "defaultCover": "/brand/default-cover.webp",
+  "defaultCoverAlt": ""
+}

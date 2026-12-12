@@ -1,0 +1,9 @@
+---
+title: Creators
+slug: creators
+type: page
+date: 2022-04-02
+teaser: Join XR Masters Creators Society Please enable JavaScript in your browser to complete this form.Name *FirstLastEmail *PhoneBirth DateCityPlease enter the city you reside in.Have ever you taken a…
+legacyUrl: /xr-masters-creators-society/creators/
+---
+{"blocks":[{"id":"b1","type":"image","props":{"src":"/assets/2021/12/creators-1-1cb35ed3.webp","alt":"","width":534,"height":174}}]}

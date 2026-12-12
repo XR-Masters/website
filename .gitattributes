@@ -1,0 +1,12 @@
+# The encoding of a text file is part of its contract (L13): LF in the repository,
+# LF in the working copy, on every machine. bom-check refuses CRLF.
+* text=auto eol=lf
+
+*.webp binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.woff2 binary
+*.mp4 binary
+*.ico binary

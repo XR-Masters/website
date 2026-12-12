@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>XR Masters panel</title>
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="stylesheet" href="/admin/panel.css" />
+</head>
+<body>
+<a class="skip-link" href="#work">Skip to the work area</a>
+
+<header class="bar">
+  <a class="brand" href="#/dashboard"><img class="mark" src="/admin/brand/xr-masters-mark.webp" alt="" width="220" height="215" /> Panel</a>
+  <p class="bar-status" id="status" role="status" aria-live="polite"></p>
+  <nav class="bar-actions" aria-label="Session">
+    <button type="button" class="btn ghost" id="shortcuts-open" aria-haspopup="dialog">Shortcuts <kbd>?</kbd></button>
+    <a class="btn ghost" href="/auth/logout">Sign out</a>
+  </nav>
+</header>
+
+<div class="shell">
+  <nav class="side" aria-label="Sections">
+    <ul>
+      <li><a href="#/dashboard" data-route="dashboard">Dashboard</a></li>
+      <li><a href="#/news" data-route="news">Blog</a></li>
+      <li><a href="#/projects" data-route="projects">Projects</a></li>
+      <li><a href="#/solutions" data-route="solutions">Solutions</a></li>
+      <li><a href="#/page" data-route="page">Pages</a></li>
+      <li><a href="#/media" data-route="media">Media</a></li>
+      <li><a href="#/clients" data-route="clients">Clients</a></li>
+      <li><a href="#/settings" data-route="settings">Settings</a></li>
+    </ul>
+    <p class="side-note" id="side-note"></p>
+  </nav>
+
+  <main id="work" class="work" tabindex="-1">
+    <p class="loading">Loading…</p>
+  </main>
+</div>
+
+<div class="dialog-host" id="dialog-host" hidden></div>
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<script type="module" src="/admin/panel.js"></script>
+</body>
+</html>

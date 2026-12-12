@@ -1,0 +1,52 @@
+# 18.7: every push runs the build, the tests and the checks. A red run means the
+# change is wrong until proven otherwise (R9).
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # The site has no runtime dependency; this installs the tools (sharp,
+      # Playwright, Lighthouse) the checks need.
+      - run: npm ci
+
+      - name: Install the browser the browser tests drive
+        run: npx playwright install --with-deps chromium
+
+      - name: Build
+        run: npm run build
+
+      # Tests include the Playwright journeys of 18.3 and 18.4.
+      - name: Tests
+        run: npm test
+
+      # bom, legacy-grep, link, a11y, weight, seo, build-twice, url.
+      - name: Checks
+        run: npm run check
+
+      - name: Lighthouse
+        run: npm run lighthouse
+
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            REWAMP/lighthouse.md
+            REWAMP/migration-report.md
+          if-no-files-found: ignore

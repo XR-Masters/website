@@ -1,0 +1,165 @@
+// The content API (12.9). Every route that identifies an item takes both the type
+// and the slug (L5): a type-less lookup does not exist in this file.
+import { collect } from '../../build/collect.js';
+import { build } from '../../build/index.js';
+import { parseFrontmatter, stringifyFrontmatter } from '../../lib/frontmatter.js';
+import { validateItem } from '../../lib/validate.js';
+import { isType, TYPE_KEYS } from '../../lib/types.js';
+import { isValidSlug, itemUrl } from '../../lib/urls.js';
+import { contentPath, readLocal, writeLocal, removeLocal, revisionOf, pushFile, deleteFile } from '../persist.js';
+
+export class ApiError extends Error {
+  constructor(status, message, extra = {}) {
+    super(message);
+    this.status = status;
+    this.extra = extra;
+  }
+}
+
+function requireIdentity(type, slug) {
+  if (!isType(type)) throw new ApiError(400, `unknown type "${type}"`, { types: TYPE_KEYS });
+  if (!isValidSlug(slug)) throw new ApiError(400, `"${slug}" is not a valid slug`);
+}
+
+/** Find a file by (type, slug) — never by slug alone (L5). */
+function findFile(type, slug) {
+  requireIdentity(type, slug);
+  const { index, drafts, scheduled = [] } = collect();
+  const all = [...index, ...drafts, ...scheduled];
+  return all.find((i) => i.type === type && i.slug === slug) || null;
+}
+
+export function listItems({ type, q = '', status = '' } = {}) {
+  const { index, drafts, scheduled = [] } = collect();
+  let items = [...index, ...drafts, ...scheduled];
+  if (type) {
+    if (!isType(type)) throw new ApiError(400, `unknown type "${type}"`);
+    items = items.filter((i) => i.type === type);
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const stateOf = (i) => (i.draft ? 'draft' : i.date > today ? 'scheduled' : 'published');
+  if (status) items = items.filter((i) => stateOf(i) === status);
+  if (q) {
+    const needle = q.toLowerCase();
+    items = items.filter((i) => `${i.title} ${i.teaser || ''}`.toLowerCase().includes(needle));
+  }
+  const listed = items.map((i) => ({
+    type: i.type,
+    slug: i.slug,
+    title: i.title,
+    date: i.date,
+    updated: i.updated || null,
+    teaser: i.teaser || '',
+    cover: i.cover || null,
+    draft: Boolean(i.draft),
+    state: stateOf(i),
+    order: i.order ?? null,
+    client: i.client || null,
+    url: i.url,
+    file: i.file
+  }));
+  // Solutions are shown in the order they appear on the site, not by date — that
+  // order is the thing the panel lets you change (12.1).
+  if (type === 'solutions') {
+    return listed.sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || (a.title < b.title ? -1 : 1));
+  }
+  return listed;
+}
+
+export function getItem(type, slug) {
+  const found = findFile(type, slug);
+  if (!found) throw new ApiError(404, `no ${type} with slug "${slug}"`);
+  const text = readLocal(found.file);
+  if (text === null) throw new ApiError(404, `${found.file} is gone from disk`);
+  const { data, body } = parseFrontmatter(text, found.file);
+  return { item: { ...data, type, slug }, body, rev: revisionOf(text), file: found.file };
+}
+
+/**
+ * Create or update. The body carries type, slug, originalType, originalSlug and
+ * baseRev; a stale baseRev returns 409 with the current content (L12).
+ */
+export async function saveItem(payload, { env = process.env, rebuild = true } = {}) {
+  const { type, slug, data = {}, body = '{"blocks":[]}', originalType, originalSlug, baseRev } = payload || {};
+  requireIdentity(type, slug);
+
+  const front = { ...data, type, slug };
+  const existing = originalSlug ? findFile(originalType || type, originalSlug) : findFile(type, slug);
+
+  if (existing) {
+    const current = readLocal(existing.file);
+    const currentRev = revisionOf(current);
+    if (baseRev && baseRev !== currentRev) {
+      throw new ApiError(409, 'this item changed while you were editing it', {
+        rev: currentRev,
+        current: current === null ? null : parseFrontmatter(current, existing.file)
+      });
+    }
+  } else if (findFile(type, slug)) {
+    throw new ApiError(409, `a ${type} with slug "${slug}" already exists`);
+  }
+
+  const validation = validateItem({ data: front, body }, {
+    where: `${type}/${slug}`,
+    exists: () => true,
+    sizeOf: () => 0
+  });
+  if (validation.errors.length) throw new ApiError(422, 'the item is not valid', { errors: validation.errors });
+
+  const rel = contentPath(type, slug, front.date);
+  const text = stringifyFrontmatter(front, body);
+  writeLocal(rel, text);
+
+  // A rename moves the file; the old one goes only after the new one is written.
+  const moved = existing && existing.file !== rel;
+  if (moved) removeLocal(existing.file);
+
+  const sync = await pushFile(rel, text, `panel: save ${type}/${slug}`, env);
+  if (moved) await deleteFile(existing.file, `panel: move ${existing.file} -> ${rel}`, env);
+
+  const result = {
+    saved: true,
+    file: rel,
+    url: itemUrl(type, slug),
+    rev: revisionOf(text),
+    synced: sync.synced,
+    syncReason: sync.reason || null,
+    warnings: validation.warnings,
+    movedFrom: moved ? existing.file : null
+  };
+  if (rebuild) {
+    const built = build();
+    result.built = built.errors.length === 0;
+    result.buildErrors = built.errors;
+  }
+  return result;
+}
+
+export async function deleteItem(type, slug, { env = process.env, rebuild = true } = {}) {
+  const found = findFile(type, slug);
+  if (!found) throw new ApiError(404, `no ${type} with slug "${slug}"`);
+  removeLocal(found.file);
+  const sync = await deleteFile(found.file, `panel: delete ${type}/${slug}`, env);
+  const result = { deleted: true, file: found.file, synced: sync.synced, syncReason: sync.reason || null };
+  if (rebuild) {
+    const built = build();
+    result.built = built.errors.length === 0;
+    result.buildErrors = built.errors;
+  }
+  return result;
+}
+
+/** What the editor needs to know about this installation (12.9). */
+export function config() {
+  const { index, drafts, scheduled = [] } = collect();
+  const tags = new Set();
+  for (const i of [...index, ...drafts, ...scheduled]) for (const t of i.tags || []) tags.add(t);
+  return {
+    types: TYPE_KEYS,
+    tags: [...tags].sort(),
+    sections: ['featured', 'media', 'most-recent', 'customer-success'],
+    counts: Object.fromEntries(TYPE_KEYS.map((t) => [t, index.filter((i) => i.type === t).length])),
+    drafts: drafts.length,
+    scheduled: scheduled.length
+  };
+}

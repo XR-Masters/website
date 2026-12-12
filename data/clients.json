@@ -1,0 +1,183 @@
+{
+  "_note": "The 26 brands of Appendix A. Logos and project links arrive with the migration (Stage 2); a brand with no logo file is skipped by the build and listed in the report.",
+  "_missing": [
+    "microsoft"
+  ],
+  "clients": [
+    {
+      "slug": "atc",
+      "name": "ATC",
+      "logo": "/assets/2020/12/client-atc-1-a40a3cc8.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/atc/"
+    },
+    {
+      "slug": "atu",
+      "name": "ATU",
+      "logo": "/assets/2025/02/client-atu-1-6fcdf6cb.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/atu/"
+    },
+    {
+      "slug": "beymen",
+      "name": "Beymen",
+      "logo": "/assets/2025/02/client-beymen-1-cfaac808.png",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/beymen/"
+    },
+    {
+      "slug": "brand-week-istanbul",
+      "name": "Brand Week Istanbul",
+      "logo": "/assets/2025/02/client-brand-week-istanbul-1-ca52a6c4.png",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/brand-week-istanbul/"
+    },
+    {
+      "slug": "bta",
+      "name": "BTA",
+      "logo": "/assets/2020/12/client-bta-1-fad2aed9.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/bta/"
+    },
+    {
+      "slug": "castrol",
+      "name": "Castrol",
+      "logo": "/assets/2020/12/client-castrol-1-8b9f62f7.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/castrol/"
+    },
+    {
+      "slug": "edu-usa",
+      "name": "Edu USA",
+      "logo": "/assets/2020/12/client-edu-usa-1-76f877fa.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/edu-usa/"
+    },
+    {
+      "slug": "enerjisa",
+      "name": "EnerjiSA",
+      "logo": "/assets/2020/12/client-enerjisa-1-528caa03.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/enerjisa/"
+    },
+    {
+      "slug": "ey",
+      "name": "EY",
+      "logo": "/assets/2020/12/client-ey-1-850f118a.webp",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/ey/"
+    },
+    {
+      "slug": "ibm",
+      "name": "IBM",
+      "logo": "/assets/2020/12/client-ibm-1-f11bb7a9.webp",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/ibm/"
+    },
+    {
+      "slug": "is-bankasi",
+      "name": "Is Bankasi",
+      "logo": "/assets/2021/02/client-is-bankasi-1-1e85bc1c.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/is-bankasi/"
+    },
+    {
+      "slug": "koc",
+      "name": "KOC",
+      "logo": "/assets/2020/12/client-koc-1-12850101.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/koc/"
+    },
+    {
+      "slug": "logo",
+      "name": "Logo",
+      "logo": "/assets/2021/02/client-logo-1-fc2d6c0d.webp",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/logo/"
+    },
+    {
+      "slug": "mess",
+      "name": "MESS",
+      "logo": "/assets/2021/02/client-mess-1-fb5c79a0.webp",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/mess/"
+    },
+    {
+      "slug": "mr",
+      "name": "MR",
+      "logo": "/assets/2021/02/client-mr-1-f5d12ebf.webp",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/mr/"
+    },
+    {
+      "slug": "opet",
+      "name": "Opet",
+      "logo": "/assets/2020/12/client-opet-1-b8f0d742.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/opet/"
+    },
+    {
+      "slug": "pg",
+      "name": "P&G",
+      "logo": "/assets/2020/12/client-pg-1-64f3da7c.webp",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/pg/"
+    },
+    {
+      "slug": "sanko",
+      "name": "Sanko",
+      "logo": "/assets/2021/02/client-sanko-1-1c9df864.webp",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/sanko/"
+    },
+    {
+      "slug": "sb",
+      "name": "SB",
+      "logo": "/assets/2021/02/client-sb-1-1982caaa.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/sb/"
+    },
+    {
+      "slug": "shelton",
+      "name": "Shelton",
+      "logo": "/assets/2025/02/client-shelton-1-41f16e26.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/shelton/"
+    },
+    {
+      "slug": "tbf",
+      "name": "TBF",
+      "logo": "/assets/2021/02/client-tbf-1-0abe784e.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/tbf/"
+    },
+    {
+      "slug": "techritory",
+      "name": "Techritory",
+      "logo": "/assets/2025/02/client-techritory-1-fe7187c7.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/techritory/"
+    },
+    {
+      "slug": "turkcell",
+      "name": "Turkcell",
+      "logo": "/assets/2020/12/client-turkcell-1-b7708dfc.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/turkcell/"
+    },
+    {
+      "slug": "us-embassy",
+      "name": "US Embassy",
+      "logo": "/assets/2020/12/client-us-embassy-1-69dab70b.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/us-embassy/"
+    },
+    {
+      "slug": "wku",
+      "name": "WKU",
+      "logo": "/assets/2020/12/client-wku-1-4ada50e4.jpg",
+      "url": null,
+      "legacyUrl": "/elementor_reflogo/wku/"
+    }
+  ]
+}

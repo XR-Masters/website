@@ -1,0 +1,12 @@
+---
+title: GYİAD “Blink of an Eye” VR Project
+slug: gyiad-blink-of-an-eye-vr-project
+type: news
+date: 2023-05-05
+updated: 2023-11-26
+teaser: XR Masters has successfully brought to life the “Blink of an Eye” VR project initiated by GYİAD (Young Executives and Business People Association) to raise societal awareness about forest fires…
+cover: /assets/2023/11/gyiad-blink-of-an-eye-vr-project-0-94d9e652.webp
+coverAlt: ""
+legacyUrl: /gyiad-blink-of-an-eye-vr-project/
+---
+{"blocks":[{"id":"b1","type":"text","props":{"html":"XR Masters has successfully brought to life the &#8220;<strong>Blink of an Eye</strong>&#8221; VR project initiated by <strong>GYİAD</strong> (Young Executives and Business People Association) to raise societal awareness about forest fires."}},{"id":"b2","type":"text","props":{"html":"Implemented under the motto &#8220;<strong>Forests are Our Future, and You Are the Owner of the Future</strong>&#8221; by GYİAD&#8217;s <strong>Sustainable Environment Working Group</strong>, the &#8220;Blink of an Eye&#8221; Virtual Reality (VR) project allows users to experience the devastating impact of forest fires with compelling statistics. The project is specifically developed for the <strong>Meta Quest 2</strong> VR headset."}},{"id":"b3","type":"text","props":{"html":"This innovative project aims to increase societal awareness by providing participants with the opportunity to realistically witness the destructive effects of forest fires in a virtual environment. Leveraging the power of VR technology, users will gain a deeper understanding of the damage caused by fires to natural habitats and ecosystems, fostering a heightened sensitivity to the issue."}},{"id":"b4","type":"text","props":{"html":"GYİAD&#8217;s project not only draws attention to environmental issues but also serves as an important step in demonstrating how technology can be an effective tool in social responsibility projects. The &#8220;Blink of an Eye&#8221; VR project, by offering a memorable experience, can serve as inspiration for future projects focused on sustainability and nature conservation."}},{"id":"b5","type":"image","props":{"src":"/assets/2023/11/gyiad-blink-of-an-eye-vr-project-1-3e00e626.webp","alt":"","width":300,"height":169}},{"id":"b6","type":"image","props":{"src":"/assets/2023/11/gyiad-blink-of-an-eye-vr-project-2-90ca3dd2.webp","alt":"","width":300,"height":169}},{"id":"b7","type":"image","props":{"src":"/assets/2023/11/gyiad-blink-of-an-eye-vr-project-3-588be0b1.webp","alt":"","width":300,"height":169}}]}

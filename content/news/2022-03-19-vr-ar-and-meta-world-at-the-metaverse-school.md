@@ -1,0 +1,11 @@
+---
+title: "AR Based Verses, Standards and Protocols at the Metaverse School"
+slug: vr-ar-and-meta-world-at-the-metaverse-school
+type: news
+date: 2022-03-19
+teaser: "XR Masters CEO Ali C. Hantal will give an online lesson on Metaverse on Monday, March 21, between 21.00 – 22.30 (Turkish Std Time) (11:00AM-12:30PM PST) at Sodimer Metaverse School. He will talk…"
+cover: /assets/2022/03/vr-ar-and-meta-world-at-the-metaverse-school-0-1a7ebf05.webp
+coverAlt: ""
+legacyUrl: /vr-ar-and-meta-world-at-the-metaverse-school/
+---
+{"blocks":[{"id":"b1","type":"text","props":{"html":"XR Masters CEO <a href=\"https://www.linkedin.com/company/10359983/admin/#\" target=\"_blank\" rel=\"noopener\">Ali C. Hantal</a> will give an online lesson on Metaverse on Monday, March 21, between 21.00 &#8211; 22.30 (Turkish Std Time) (11:00AM-12:30PM PST) at <a href=\"https://www.sodimer.org/\" target=\"_blank\" rel=\"noopener\">Sodimer</a> Metaverse School."}},{"id":"b2","type":"text","props":{"html":"He will talk about:"}},{"id":"b3","type":"text","props":{"html":"&#8211; What is the Metaverse and What is it NOT?<br />\n&#8211; What is AR Cloud?<br />\n&#8211; Importance of Standards and Protocols.<br />\n&#8211; Why do we need an open and interoperable Metaverse? What can we do about it?<br />\n&#8211; What is the Mission of the Open AR Cloud Association?"}},{"id":"b4","type":"text","props":{"html":"&#8212;"}},{"id":"b5","type":"text","props":{"html":"XR Masters CEO&#8217;su <a href=\"https://www.linkedin.com/company/10359983/admin/#\" target=\"_blank\" rel=\"noopener\">Ali C. Hantal</a> 21 Mart Pazartesi günü saat 21.00 &#8211; 22.30 saatleri arasında <a href=\"https://www.sodimer.org/\" target=\"_blank\" rel=\"noopener\">Sodimer</a> METAVERSE OKULU&#8217;nda online &#8220;VR-AR ve Meta World&#8221; Dersi verecek."}},{"id":"b6","type":"text","props":{"html":"Ne hakkında konuşacak"}},{"id":"b7","type":"text","props":{"html":"&#8211; Metaverse nedir ve DEĞİLDİR?<br />\n&#8211; AR Bulut nedir?<br />\n&#8211; Standartların ve Protokollerin önemi.<br />\n&#8211; Neden açık ve birlikte çalışabilir Metaverse&#8217;e ihtiyacımız var? Bunun hakkında ne yapabiliriz?<br />\n&#8211; Açık AR Bulut Derneği&#8217;nin Misyonu nedir?"}}]}

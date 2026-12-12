@@ -1,0 +1,67 @@
+{
+  "_note": "Part 11. Every field is defined once here: the page, the server-side validation and the thank-you text all read this file (R12).",
+  "forms": [
+    {
+      "name": "contact",
+      "slug": "contact-us",
+      "title": "Contact us",
+      "lede": "Tell us what you want people to feel, and we will tell you what it takes to build it.",
+      "submit": "Send",
+      "thanks": {
+        "title": "Thank you — we have it",
+        "text": "We read every message ourselves. You will hear back within two working days.",
+        "next": "While you wait, the newest work is on the news page."
+      },
+      "fields": [
+        { "name": "name", "label": "Your name", "type": "text", "required": true, "minlength": 2 },
+        { "name": "email", "label": "Email", "type": "email", "required": true },
+        { "name": "organisation", "label": "Organisation", "type": "text" },
+        { "name": "reason", "label": "What is this about?", "type": "select", "required": true,
+          "options": ["General", "Request a demo", "Partnership", "Press", "Become a tester"] },
+        { "name": "message", "label": "Your message", "type": "textarea", "required": true, "minlength": 10,
+          "help": "What you want to build, and roughly when." }
+      ]
+    },
+    {
+      "name": "newsletter",
+      "slug": "newsletter",
+      "title": "Join our newsletter",
+      "lede": "One email a month: new work, what we learned building it, and where to try it.",
+      "submit": "Sign me up",
+      "thanks": {
+        "title": "You are on the list",
+        "text": "The next letter goes out at the start of the month.",
+        "next": "Nothing else arrives in between, and every letter has an unsubscribe link."
+      },
+      "fields": [
+        { "name": "name", "label": "Your name", "type": "text", "required": true, "minlength": 2 },
+        { "name": "email", "label": "Email", "type": "email", "required": true }
+      ]
+    },
+    {
+      "name": "tester",
+      "slug": "become-a-tester",
+      "title": "Become a tester",
+      "lede": "Try MyGeoVerse before everyone else, and tell us what breaks.",
+      "submit": "Count me in",
+      "thanks": {
+        "title": "Welcome to the test group",
+        "text": "We will send you the build and what we would like you to try.",
+        "next": "If you are on iOS, the invitation arrives through TestFlight."
+      },
+      "fields": [
+        { "name": "name", "label": "Your name", "type": "text", "required": true, "minlength": 2 },
+        { "name": "email", "label": "Email", "type": "email", "required": true },
+        { "name": "device", "label": "Which phone do you have?", "type": "text", "required": true },
+        { "name": "platform", "label": "Platform", "type": "select", "required": true, "options": ["iOS", "Android"] },
+        { "name": "city", "label": "City", "type": "text" },
+        { "name": "heard", "label": "How did you hear about us?", "type": "text" },
+        { "name": "message", "label": "Anything else?", "type": "textarea" }
+      ]
+    }
+  ],
+  "consent": {
+    "label": "I agree that XR Masters may use what I send here to answer me.",
+    "help": "We keep it only as long as the conversation needs, never sell it, and never put it in the repository. See the privacy policy."
+  }
+}

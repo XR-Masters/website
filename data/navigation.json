@@ -1,0 +1,43 @@
+{
+  "primary": [
+    {
+      "label": "XR Masters.TV",
+      "href": "https://www.youtube.com/c/XRMasters",
+      "external": true
+    },
+    {
+      "label": "Solutions",
+      "href": "/solutions/",
+      "panel": "solutions"
+    },
+    {
+      "label": "Projects",
+      "href": "/projects/",
+      "panel": "projects"
+    },
+    {
+      "label": "News",
+      "href": "/news/",
+      "panel": "news"
+    },
+    {
+      "label": "About Us",
+      "href": "/about-us/"
+    },
+    {
+      "label": "Contact Us",
+      "href": "/contact-us/"
+    },
+    {
+      "label": "MyGeoVerse",
+      "href": "https://www.mygeoverse.com/",
+      "external": true
+    },
+    {
+      "label": "Consultancy",
+      "href": "https://xrmconsultancy.com/",
+      "external": true
+    }
+  ],
+  "_note": "The order and the wording are the live site's own (10.1). Get the app lives in the footer, where the old site keeps it."
+}

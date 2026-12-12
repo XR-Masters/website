@@ -1,0 +1,12 @@
+---
+title: XR Masters is the AR/VR sponsor of Boğaziçi Techsummit this year.
+slug: xr-masters-is-the-ar-vr-sponsor-of-bogazici-techsummit-this-year
+type: news
+date: 2018-02-23
+updated: 2021-12-20
+teaser: "Boğaziçi Techsummit, organized by COMPEC at Boğaziçi University for the 9th year took place from 23rd to 25th of February and we are proud to be the AR&VR sponsors of the event this year. The…"
+cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+coverAlt: ""
+legacyUrl: /xr-masters-is-the-ar-vr-sponsor-of-bogazici-techsummit-this-year/
+---
+{"blocks":[{"id":"b1","type":"text","props":{"html":"<strong>Boğaziçi Techsummit</strong>, organized by COMPEC at Boğaziçi University for the 9th year took place from 23rd to 25th of February and we are proud to be the AR&amp;VR sponsors of the event this year."}},{"id":"b2","type":"text","props":{"html":"The event paid homage to 25+ speakers, 8 Workshops, 8 corporate field trips and 300+ visitors and was held at Albert Long Hall in Bogaziçi University."}},{"id":"b3","type":"text","props":{"html":"<strong>AR&amp;VR highlights from the program:</strong>"}},{"id":"b4","type":"list","props":{"style":"bullet","items":["Day 1, the keynote speech live streamed in 360 and can be viewed at <a href=\"https://youtu.be/WXGb0KTNQCM\" target=\"_blank\" rel=\"noopener\">https://youtu.be/WXGb0KTNQCM</a>"]}},{"id":"b5","type":"text","props":{"html":"&nbsp;"}},{"id":"b6","type":"list","props":{"style":"bullet","items":["Day 2 morning at 10:00 (GMT-3, Feb 24th) XR-Masters CEO<strong> Ali Hantal</strong> took the stage to talk about <em>&#8216;The Approaching Story Telling Revolution&#8217;</em>. The was streamed live in 360 at <a href=\"https://youtu.be/5zaJlWjUTYo\" target=\"_blank\" rel=\"noopener\">http://vrm.tv</a>."]}},{"id":"b7","type":"text","props":{"html":"&nbsp;"}},{"id":"b8","type":"list","props":{"style":"bullet","items":["Day 3, <strong>Ali Hantal</strong> was joined by XR-Masters Lead Developer<strong> Aydın Ünlü</strong> to give a workshop on how to start developing AR&amp;VR applications."]}},{"id":"b9","type":"text","props":{"html":"&nbsp;"}},{"id":"b10","type":"text","props":{"html":"[envira-gallery id=&#8221;3031&#8243;]"}},{"id":"b11","type":"text","props":{"html":"&nbsp;"}},{"id":"b12","type":"text","props":{"html":"Follow our <a href=\"https://www.facebook.com/vrmastersonline/\" target=\"_blank\" rel=\"noopener\">facebook</a> page to get instant updates on all our 360 Coverages."}}]}

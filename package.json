@@ -1,0 +1,27 @@
+{
+  "name": "xr-masters-site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "xr-masters.com \u2014 static site generated from markdown and block JSON",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node src/build/index.js",
+    "dev": "node src/server/server.js",
+    "test": "node --test --test-concurrency=1",
+    "check": "node tools/check-all.js",
+    "build-twice": "node tools/build-twice.js",
+    "images": "node tools/convert-images.js",
+    "fonts": "node tools/fetch-fonts.js",
+    "migrate": "node src/migrate/run.js",
+    "lighthouse": "node tools/lighthouse.js",
+    "images:responsive": "node tools/responsive-images.js"
+  },
+  "devDependencies": {
+    "lighthouse": "^13.8.0",
+    "playwright": "^1.66.0",
+    "sharp": "^0.35.6"
+  }
+}
