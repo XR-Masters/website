@@ -444,6 +444,10 @@ async function showEditor(type, slug) {
     status('Unsaved changes');
     clearTimeout(touch._t);
     touch._t = setTimeout(() => {
+      // Only while there is something unsaved. Without this guard a timer that
+      // was already in flight when Save finished wrote the stash back, and the
+      // next visit asked whether to keep a draft that had just been published.
+      if (!doc.dirty) return;
       localStorage.setItem(draftKey(type, doc.slug || 'new'), JSON.stringify({ data: doc.data, blocks: doc.blocks }));
     }, 800);
   };
@@ -634,6 +638,8 @@ async function showEditor(type, slug) {
 
   async function save() {
     errorHost.replaceChildren();
+    // Stop the autosave that may be a few hundred milliseconds from firing.
+    clearTimeout(touch._t);
     status('Saving…');
     try {
       const result = await api('/items', {
@@ -651,6 +657,7 @@ async function showEditor(type, slug) {
       doc.rev = result.rev;
       doc.originalSlug = doc.slug;
       doc.dirty = false;
+      clearTimeout(touch._t);
       localStorage.removeItem(draftKey(type, doc.slug));
       localStorage.removeItem(draftKey(type, 'new'));
       status(result.synced ? 'Saved and synced to GitHub' : 'Saved here only');

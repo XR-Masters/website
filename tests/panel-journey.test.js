@@ -86,6 +86,19 @@ test('writing a post: title, a block, the right rail, and save', async () => {
   assert.deepEqual(pageErrors, []);
 });
 
+test('after saving, reopening does not ask about an unsaved draft (12.7)', async () => {
+  // An autosave timer still in flight when Save finished used to write the stash
+  // back, so the next visit offered to restore a draft that had just been saved.
+  await page.evaluate(() => { window.location.hash = '#/news'; });
+  await page.waitForSelector('table tbody tr', { timeout: 30000 });
+  await page.evaluate((slug) => { window.location.hash = `#/news/edit/${slug}`; }, SLUG);
+  await page.waitForSelector('.doc-title', { timeout: 30000 });
+  assert.equal(await page.locator('.dialog[role="dialog"]').count(), 0,
+    'the editor asked about an unsaved draft right after a save');
+  const stash = await page.evaluate((slug) => localStorage.getItem(`xrm:draft:news:${slug}`), SLUG);
+  assert.equal(stash, null, 'the saved draft is still in local storage');
+});
+
 test('the preview is the real page, rendered by the build', async () => {
   await page.goto(`${base}/admin/#/news/edit/${SLUG}`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.doc-title', { timeout: 30000 });
