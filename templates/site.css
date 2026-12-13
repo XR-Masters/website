@@ -122,16 +122,22 @@ img, svg { max-width: 100%; height: auto; }
     position: fixed; top: 0; height: calc(100vh + 240px); width: var(--rail);
     z-index: 60; pointer-events: none; opacity: 1;
     will-change: transform;
-    background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSczNCcgaGVpZ2h0PScyNDAnIHZpZXdCb3g9JzAgMCAzNCAyNDAnPjxwYXRoIGQ9J00xMCAwIEMgMjggMzAsIC04IDYwLCAxMCA5MCBTIDI4IDE1MCwgMTAgMTgwIFMgLTggMjE2LCAxMCAyNDAnIGZpbGw9J25vbmUnIHN0cm9rZT0nI0ZFNEYwNicgc3Ryb2tlLXdpZHRoPSc0JyBzdHJva2UtbGluZWNhcD0ncm91bmQnLz48cGF0aCBkPSdNMjQgMCBDIDYgMzYsIDQyIDY2LCAyNCA5NiBTIDYgMTU2LCAyNCAxODYgUyA0MiAyMjIsIDI0IDI0MCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjNkVDMUU0JyBzdHJva2Utd2lkdGg9JzQnIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcvPjwvc3ZnPg==");
+    background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc0OCcgaGVpZ2h0PScyNDAnIHZpZXdCb3g9JzAgMCA0OCAyNDAnIHByZXNlcnZlQXNwZWN0UmF0aW89J25vbmUnPjxwYXRoIGQ9J00yMCAwIEMgMzYgMzAsIDM2IDkwLCAyMCAxMjAgQyA0IDE1MCwgNCAyMTAsIDIwIDI0MCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjRkU0RjA2JyBzdHJva2Utd2lkdGg9JzYnLz48cGF0aCBkPSdNMjYgMCBDIDEwIDMwLCAxMCA5MCwgMjYgMTIwIEMgNDAgMTUwLCA0MCAyMTAsIDI2IDI0MCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjNkVDMUU0JyBzdHJva2Utd2lkdGg9JzYnLz48L3N2Zz4=");
     background-repeat: repeat-y;
     background-size: var(--rail) 240px;
   }
   body::before { left: 0; animation: rail-drift 26s linear infinite; }
-  body::after { right: 0; animation: rail-drift 34s linear infinite reverse; }
+  /* Mirrored, so both edges keep the same distance from the window, and drifting
+     the other way, so the two sides never move in step. */
+  body::after { right: 0; animation: rail-drift-mirrored 34s linear infinite reverse; }
 }
 @keyframes rail-drift {
   from { transform: translateY(0); }
   to { transform: translateY(-240px); }
+}
+@keyframes rail-drift-mirrored {
+  from { transform: scaleX(-1) translateY(0); }
+  to { transform: scaleX(-1) translateY(-240px); }
 }
 
 /* ---------- Header and navigation (Part 10) ---------- */
@@ -600,7 +606,8 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
     scroll-behavior: auto !important;
   }
   .btn:hover, .card:hover, .solution-box:hover { transform: none; }
-  body::before, body::after { animation: none; }
+  body::before { animation: none; }
+  body::after { animation: none; transform: scaleX(-1); }
   .js .reveal { opacity: 1; transform: none; }
 }
 
