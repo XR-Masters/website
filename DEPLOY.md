@@ -17,6 +17,7 @@ on `PUBLIC_URL` and that is only known at run time.
 | Name | Needed for | Note |
 |---|---|---|
 | `PUBLIC_URL` | canonical, `og:`, sitemap | **change this at the DNS cutover** |
+| `OAUTH_CALLBACK_PATH` | no | The path GitHub sends the visitor back to, when the App is registered against `/api/callback` instead of the default `/auth/callback`. Only those two values are accepted. |
 | `PORT` | the server | Railway sets it |
 | `FORMS_ENDPOINT` | the three forms | without it the forms explain themselves instead of pretending |
 | `SESSION_SECRET` | the panel | 32+ characters, random, rotate if it ever leaks |

@@ -61,6 +61,18 @@ function rateLimited(key, { max = 10, windowMs = 60_000 } = {}) {
   return hits.length > max;
 }
 
+/**
+ * Where GitHub sends the visitor back. It has to be the exact string registered
+ * on the GitHub App, so it is configurable: an app registered against the old
+ * /api/callback keeps working by setting OAUTH_CALLBACK_PATH. Both paths are
+ * answered, so changing the App's setting never locks anyone out mid-flight.
+ */
+const CALLBACK_PATHS = ['/auth/callback', '/api/callback'];
+function callbackPath() {
+  const configured = (process.env.OAUTH_CALLBACK_PATH || '').trim();
+  return CALLBACK_PATHS.includes(configured) ? configured : '/auth/callback';
+}
+
 export async function handlePanel(req, res, url) {
   const pathname = url.pathname;
   const secure = secureCookies(req);
@@ -70,17 +82,19 @@ export async function handlePanel(req, res, url) {
     if (!allowedIds().length) return send(res, 503, { error: 'ALLOWED_GITHUB_IDS is not configured, so nobody can sign in' });
     const state = newState();
     try {
-      const to = authorizeUrl({ state, redirectUri: `${url.origin}/auth/callback` });
+      const to = authorizeUrl({ state, redirectUri: `${url.origin}${callbackPath()}` });
       return send(res, 302, '', {
         location: to,
-        'set-cookie': `xrm_state=${state}; HttpOnly; SameSite=Lax; Path=/auth; Max-Age=600${secure ? '; Secure' : ''}`
+        // Path=/ because the callback is wherever the GitHub App says it is; a
+        // cookie scoped to /auth is not sent back to /api/callback.
+        'set-cookie': `xrm_state=${state}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600${secure ? '; Secure' : ''}`
       });
     } catch (err) {
       return send(res, 503, { error: err.message });
     }
   }
 
-  if (pathname === '/auth/callback') {
+  if (CALLBACK_PATHS.includes(pathname)) {
     const state = url.searchParams.get('state');
     const expected = readCookie(req.headers.cookie, 'xrm_state');
     if (!state || !expected || state !== expected) return send(res, 400, { error: 'the sign-in state did not match' });
@@ -88,7 +102,7 @@ export async function handlePanel(req, res, url) {
     if (error) return send(res, 403, { error });
     return send(res, 302, '', {
       location: '/admin/',
-      'set-cookie': [cookieHeader(createSession(user), { secure }), `xrm_state=; Path=/auth; Max-Age=0`]
+      'set-cookie': [cookieHeader(createSession(user), { secure }), `xrm_state=; Path=/; Max-Age=0`]
     });
   }
 

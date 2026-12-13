@@ -72,8 +72,29 @@ test('sign-in sends GitHub back to PUBLIC_URL, not to the container it runs in',
     assert.equal(res.status, 302);
     const to = new URL(res.headers.get('location'));
     assert.equal(to.searchParams.get('redirect_uri'), 'https://panel.example.com/auth/callback');
+    assert.match(res.headers.get('set-cookie'), /Path=\//, 'the state cookie must reach the callback wherever it is');
+
+    // An App registered against the old /api/callback keeps working, and a path
+    // nobody registered can never be sent to GitHub.
+    process.env.OAUTH_CALLBACK_PATH = '/api/callback';
+    const legacy = new URL((await get('/auth/login')).headers.get('location'));
+    assert.equal(legacy.searchParams.get('redirect_uri'), 'https://panel.example.com/api/callback');
+
+    process.env.OAUTH_CALLBACK_PATH = '/evil';
+    const refused = new URL((await get('/auth/login')).headers.get('location'));
+    assert.equal(refused.searchParams.get('redirect_uri'), 'https://panel.example.com/auth/callback');
   } finally {
     process.env = saved;
+  }
+});
+
+test('both callback paths are answered, so changing the App setting locks nobody out', async () => {
+  for (const path of ['/auth/callback', '/api/callback']) {
+    const res = await get(`${path}?state=nope`);
+    // No matching state cookie, so it is refused - but as a callback, not as a
+    // 401 from the API or a 404.
+    assert.equal(res.status, 400, `${path} answered ${res.status}`);
+    assert.match(await res.text(), /state did not match/);
   }
 });
 
