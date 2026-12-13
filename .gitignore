@@ -13,3 +13,6 @@ tools/cache/
 tools/generated/*.png
 tools/generated/hashes-*.json
 .playwright-mcp/
+
+# The knowledge graph: generated from the sources, rebuildable with /graphify.
+graphify-out/

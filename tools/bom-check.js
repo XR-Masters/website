@@ -6,7 +6,7 @@ import { ROOT } from '../src/build/collect.js';
 import { report, isMain } from './lib/dist-pages.js';
 
 // The cache holds WordPress's own output, CRLF and all; it is not ours to fix.
-const SKIP = new Set(['dist', 'node_modules', '.git', 'assets', 'tools/generated', 'tools/cache', '.playwright-mcp']);
+const SKIP = new Set(['dist', 'node_modules', '.git', 'assets', 'tools/generated', 'tools/cache', '.playwright-mcp', 'graphify-out']);
 const TEXT = /\.(js|json|md|css|html|txt|xml|svg|yml|yaml)$/;
 
 function walk(dir, prefix = '') {
