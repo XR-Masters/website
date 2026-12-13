@@ -113,25 +113,25 @@ img, svg { max-width: 100%; height: auto; }
    each other, drifting slowly. Drawn on the body's own pseudo-elements, so no
    markup carries them and nothing can tab into them. They stop under
    prefers-reduced-motion and step aside below laptop width. */
-@media (min-width: 1200px) {
+@media (min-width: 1024px) {
   body::before, body::after {
     content: "";
     /* Taller than the window and moved with transform: the compositor handles
        it, so the drift costs no repaint on the main thread. Animating
        background-position instead cost 1.3 s of blocking time. */
-    position: fixed; top: 0; height: calc(100vh + 200px); width: var(--rail);
-    z-index: 60; pointer-events: none; opacity: 0.85;
+    position: fixed; top: 0; height: calc(100vh + 240px); width: var(--rail);
+    z-index: 60; pointer-events: none; opacity: 1;
     will-change: transform;
-    background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScyMCcgaGVpZ2h0PScyMDAnIHZpZXdCb3g9JzAgMCAyMCAyMDAnPjxwYXRoIGQ9J002IDAgQyAxNiAyNSwgLTQgNTAsIDYgNzUgUyAxNiAxMjUsIDYgMTUwIFMgLTQgMTgwLCA2IDIwMCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjRkU0RjA2JyBzdHJva2Utd2lkdGg9JzMnIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcvPjxwYXRoIGQ9J00xNCAwIEMgNCAzMCwgMjQgNTUsIDE0IDgwIFMgNCAxMzAsIDE0IDE1NSBTIDI0IDE4NSwgMTQgMjAwJyBmaWxsPSdub25lJyBzdHJva2U9JyM2RUMxRTQnIHN0cm9rZS13aWR0aD0nMycgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PC9zdmc+");
+    background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSczNCcgaGVpZ2h0PScyNDAnIHZpZXdCb3g9JzAgMCAzNCAyNDAnPjxwYXRoIGQ9J00xMCAwIEMgMjggMzAsIC04IDYwLCAxMCA5MCBTIDI4IDE1MCwgMTAgMTgwIFMgLTggMjE2LCAxMCAyNDAnIGZpbGw9J25vbmUnIHN0cm9rZT0nI0ZFNEYwNicgc3Ryb2tlLXdpZHRoPSc0JyBzdHJva2UtbGluZWNhcD0ncm91bmQnLz48cGF0aCBkPSdNMjQgMCBDIDYgMzYsIDQyIDY2LCAyNCA5NiBTIDYgMTU2LCAyNCAxODYgUyA0MiAyMjIsIDI0IDI0MCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjNkVDMUU0JyBzdHJva2Utd2lkdGg9JzQnIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcvPjwvc3ZnPg==");
     background-repeat: repeat-y;
-    background-size: var(--rail) 200px;
+    background-size: var(--rail) 240px;
   }
   body::before { left: 0; animation: rail-drift 26s linear infinite; }
   body::after { right: 0; animation: rail-drift 34s linear infinite reverse; }
 }
 @keyframes rail-drift {
   from { transform: translateY(0); }
-  to { transform: translateY(-200px); }
+  to { transform: translateY(-240px); }
 }
 
 /* ---------- Header and navigation (Part 10) ---------- */
@@ -454,7 +454,7 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
   border-radius: var(--radius); overflow: hidden;
   list-style: none; margin: 0; padding: 0;
   display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
-  gap: 0; background: var(--c-paper); border: 1px solid var(--c-line);
+  gap: 0; background: var(--c-paper);
 }
 .logo-strip li {
   background: var(--c-paper);
