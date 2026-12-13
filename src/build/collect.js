@@ -14,9 +14,15 @@ export function repoPath(...parts) {
   return path.join(ROOT, ...parts);
 }
 
-/** Resolve a root-relative content path ("/assets/x.png") to a repo file. */
+/**
+ * Resolve a root-relative content path ("/assets/x.png") to a repo file. Anything
+ * the build copies wholesale - /brand, /fonts - lives under public/, so a path
+ * that is not in the repo root is looked for there before it is called missing.
+ */
 function assetFile(p) {
-  return repoPath(String(p).replace(/^\//, ''));
+  const rel = String(p).replace(/^\//, '');
+  const direct = repoPath(rel);
+  return existsSync(direct) ? direct : repoPath(path.join('public', rel));
 }
 
 const exists = (p) => existsSync(assetFile(p));
@@ -171,6 +177,10 @@ function collectFresh({ today } = {}) {
     forms,
     variants,
     formsEndpoint: process.env.FORMS_ENDPOINT || '',
+    // With only an access key there is no third-party address to put in the
+    // action, so the form posts to its own page and the server forwards it -
+    // which is also the only way the server gets to validate it again (R2).
+    formsConnected: Boolean(process.env.FORMS_ENDPOINT || process.env.FORMS_ACCESS_KEY),
     clients,
     clientsBySlug,
     redirects,

@@ -18,6 +18,7 @@ on `PUBLIC_URL` and that is only known at run time.
 |---|---|---|
 | `PUBLIC_URL` | canonical, `og:`, sitemap | **change this at the DNS cutover** |
 | `OAUTH_CALLBACK_PATH` | no | The path GitHub sends the visitor back to, when the App is registered against `/api/callback` instead of the default `/auth/callback`. Only those two values are accepted. |
+| `FORMS_ACCESS_KEY` | no | Web3Forms access key. Set it and the three forms start working: the server posts to https://api.web3forms.com/submit and the notification arrives at the address the key was issued to. Get one by entering info@xr-masters.com at web3forms.com - no account. `FORMS_ENDPOINT` overrides the address if another service is used instead. |
 | `PORT` | the server | Railway sets it |
 | `FORMS_ENDPOINT` | the three forms | without it the forms explain themselves instead of pretending |
 | `SESSION_SECRET` | the panel | 32+ characters, random, rotate if it ever leaks |

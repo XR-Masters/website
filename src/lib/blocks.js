@@ -163,6 +163,11 @@ export function button({ label, href, variant = 'secondary' }) {
  * Render a block document.
  * @returns {{html: string, warnings: string[]}}
  */
+/** True when markup carries no visible text: tags, spaces and &nbsp; only. */
+function isBlank(html) {
+  return String(html).replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;/g, ' ').trim() === '';
+}
+
 export function renderBlocks(blocks, ctx = {}) {
   const warnings = [];
   const html = (blocks || []).map((b) => renderBlock(b, ctx, warnings)).filter(Boolean).join('\n');
@@ -179,10 +184,18 @@ function renderBlock(block, ctx, warnings, depth = 0) {
     case 'heading': {
       const level = [2, 3, 4].includes(Number(p.level)) ? Number(p.level) : 2;
       const id = p.id && /^[a-z0-9-]+$/.test(p.id) ? ` id="${escapeHtml(p.id)}"` : '';
-      return `<h${level}${id}>${richtext(p.html)}</h${level}>`;
+      const text = richtext(p.html);
+      // An empty heading is worse than a missing one: it breaks the outline a
+      // screen reader announces (Part 14).
+      return isBlank(text) ? '' : `<h${level}${id}>${text}</h${level}>`;
     }
-    case 'text':
-      return `<p>${richtext(p.html)}</p>`;
+    case 'text': {
+      // WordPress left 117 paragraphs across the library holding nothing but a
+      // non-breaking space. Rendered, each one is an unexplained gap in the
+      // reading - so a paragraph with no visible text is not a paragraph.
+      const body = richtext(p.html);
+      return isBlank(body) ? '' : `<p>${body}</p>`;
+    }
     case 'list': {
       const tag = p.style === 'number' ? 'ol' : 'ul';
       const items = (p.items || []).map((i) => `<li>${richtext(i)}</li>`).join('');

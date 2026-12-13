@@ -535,18 +535,63 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
 
 .newsletter .btn { margin-top: var(--s-4); }
 
+/* ---------- Forms (8.4.7) ----------
+   A contact page is a conversation, not a column of boxes down the middle of an
+   empty page: the form sits on its own sheet with an aside beside it that says
+   what happens after the button, and how to reach a person without it. */
+.form-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: var(--s-7);
+  align-items: start;
+  padding-bottom: var(--s-8);
+}
+.form-main {
+  background: var(--c-paper);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius);
+  padding: var(--s-7);
+}
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-5); }
+/* An <input> carries a default intrinsic width, so in a grid column it pushes
+   out of the card instead of shrinking into it. */
+.field-row .field { max-width: none; min-width: 0; }
+
+.form-aside { display: grid; gap: var(--s-5); position: sticky; top: calc(var(--nav-h) + var(--s-5)); }
+.form-aside-card {
+  background: var(--c-mist);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius);
+  padding: var(--s-5);
+}
+.form-aside-card h2 { margin: 0 0 var(--s-4); font-size: var(--fs-m); color: var(--c-navy); }
+.form-steps { margin: 0; padding-left: var(--s-5); display: grid; gap: var(--s-3); }
+.form-steps li::marker { color: var(--c-orange); font-weight: 700; }
+.form-aside-mail { margin: 0; font-size: var(--fs-m); }
+.form-aside-links { list-style: none; margin: var(--s-4) 0 0; padding: 0; display: grid; gap: var(--s-2); }
+
 /* ---------- Forms (8.4.7) ---------- */
-.field { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); max-width: 40rem; }
+.field { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); max-width: 40rem; min-width: 0; }
+.field input, .field select, .field textarea { width: 100%; box-sizing: border-box; }
 .field label { font-family: var(--font-display); font-weight: 600; color: var(--c-navy); }
 .field input, .field select, .field textarea {
   font: 400 var(--fs-base)/1.5 var(--font-body);
-  padding: var(--s-3);
+  padding: var(--s-3) var(--s-4);
   border: 1px solid var(--c-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-s);
   background: var(--c-paper);
   color: var(--c-ink);
-  min-height: 44px;
+  min-height: 48px;
+  transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
 }
+.field input:hover, .field select:hover, .field textarea:hover { border-color: var(--c-sky); }
+.field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible {
+  border-color: var(--c-blue);
+  box-shadow: 0 0 0 3px rgba(110, 193, 228, 0.45);
+  outline: none;
+}
+.form .btn-primary { width: 100%; justify-content: center; margin-top: var(--s-2); }
+.form .consent { align-items: center; }
 .field .help { font-size: var(--fs-s); }
 .field [aria-invalid="true"] { border: 2px solid var(--c-bad); }
 .form-error { border: 2px solid var(--c-bad); border-radius: var(--radius); padding: var(--s-4); margin-bottom: var(--s-5); }
@@ -617,6 +662,9 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
   .grid { grid-template-columns: repeat(2, 1fr); }
   .footer-grid { grid-template-columns: 1fr 1fr; }
   .footer-brand { grid-column: 1 / -1; }
+  .form-layout { grid-template-columns: 1fr; }
+  .form-aside { position: static; }
+  .footer-media-list { grid-template-columns: 1fr; }
 
   .nav-burger {
     display: inline-flex;
@@ -664,6 +712,8 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
 @media (max-width: 700px) {
   .grid, .grid-2 { grid-template-columns: 1fr; }
   .footer-grid { grid-template-columns: 1fr; }
+  .field-row { grid-template-columns: 1fr; }
+  .form-main { padding: var(--s-5); }
   h1 { font-size: var(--fs-2xl); }
   .hero { padding: var(--s-7) 0; }
   .section { padding: var(--s-7) 0; }

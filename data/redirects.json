@@ -47,7 +47,7 @@
     },
     {
       "from": "/a-holographic-tribute-to-beymens-legacy/",
-      "to": "/news/",
+      "to": "/news/a-holographic-tribute-to-beymens-legacy/",
       "status": 301
     },
     {
@@ -517,7 +517,7 @@
     },
     {
       "from": "/interview-on-bthaber/",
-      "to": "/news/",
+      "to": "/news/interview-on-bthaber/",
       "status": 301
     },
     {
@@ -1022,7 +1022,7 @@
     },
     {
       "from": "/vrm-mezun-group-ceo-ali-hantal-appears-on-bloomberg-tv/",
-      "to": "/news/",
+      "to": "/news/vrm-mezun-group-ceo-ali-hantal-appears-on-bloomberg-tv/",
       "status": 301
     },
     {

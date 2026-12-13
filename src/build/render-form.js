@@ -3,8 +3,10 @@
 import { escapeHtml } from '../lib/sanitize.js';
 import { plaintext } from '../lib/richtext.js';
 import { page as renderPage } from '../../templates/shell.js';
+import { link } from '../lib/blocks.js';
 import { breadcrumb, breadcrumbLd } from '../../templates/components.js';
 
+const SEP = String.fromCharCode(10);
 export const HONEYPOT = 'company_website';
 export const TIMESTAMP = 'opened_at';
 
@@ -74,7 +76,10 @@ export function formMarkup(form, { values = {}, errors = {}, endpoint = '', cons
     <label for="f-${HONEYPOT}">Leave this field empty</label>
     <input id="f-${HONEYPOT}" name="${HONEYPOT}" type="text" tabindex="-1" autocomplete="off" />
   </div>
-  ${form.fields.map((f) => control(f, values, errors)).join('\n')}
+  <div class="field-row">
+    ${form.fields.slice(0, 2).map((f) => control(f, values, errors)).join(SEP)}
+  </div>
+  ${form.fields.slice(2).map((f) => control(f, values, errors)).join(SEP)}
   <div class="field${errors.consent ? ' field-invalid' : ''}">
     <label class="consent" for="f-consent">
       <input id="f-consent" name="consent" type="checkbox" value="yes" required${values.consent ? ' checked' : ''}${errors.consent ? ' aria-invalid="true" aria-describedby="f-consent-error"' : ''} />
@@ -87,6 +92,29 @@ export function formMarkup(form, { values = {}, errors = {}, endpoint = '', cons
 </form>`;
 }
 
+/** Beside the form: what happens after you press the button, and the ways to
+ *  reach a person that do not depend on this form working at all. */
+function aside(form, ctx) {
+  const email = ctx.site?.contact?.email || 'info@xr-masters.com';
+  const steps = form.next || [
+    'Your message goes to the team, not into a queue.',
+    'We answer from a real address, usually within two working days.',
+    'If it needs a call, we suggest two times rather than asking you to pick.'
+  ];
+  const socials = (ctx.site?.socials || []).map((l) => `<li>${link(l.href, l.label)}</li>`).join('');
+  return `<aside class="form-aside">
+    <div class="form-aside-card">
+      <h2>What happens next</h2>
+      <ol class="form-steps">${steps.map((t) => `<li>${plaintext(t)}</li>`).join('')}</ol>
+    </div>
+    <div class="form-aside-card">
+      <h2>Or reach us directly</h2>
+      <p class="form-aside-mail"><a href="mailto:${escapeHtml(email)}">${plaintext(email)}</a></p>
+      ${socials ? `<ul class="form-aside-links">${socials}</ul>` : ''}
+    </div>
+  </aside>`;
+}
+
 export function renderForm(form, ctx, { values = {}, errors = {} } = {}) {
   const url = formUrl(form);
   const trail = [{ label: 'Home', href: '/' }, { label: form.title, href: url }];
@@ -96,8 +124,14 @@ export function renderForm(form, ctx, { values = {}, errors = {} } = {}) {
     <h1>${plaintext(form.title)}</h1>
     <p class="lede">${plaintext(form.lede)}</p>
   </div>
-  <div class="wrap form-wrap">
-    ${formMarkup(form, { values, errors, endpoint: ctx.formsEndpoint, consent: ctx.forms.consent, now: ctx.formOpenedAt || 0 })}
+  <div class="wrap form-layout">
+    <div class="form-main">
+      ${formMarkup(form, {
+        values, errors, consent: ctx.forms.consent, now: ctx.formOpenedAt || 0,
+        endpoint: ctx.formsEndpoint || (ctx.formsConnected ? url : '')
+      })}
+    </div>
+    ${aside(form, ctx)}
   </div>
 </article>`;
   return {

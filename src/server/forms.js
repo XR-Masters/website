@@ -22,14 +22,31 @@ export function parseFormBody(text) {
 }
 
 /** Where a submission goes. Never into the repository (R8). */
+/** Where a submission goes. A key alone is enough: that is the Web3Forms address. */
+export function formsEndpoint(env = process.env) {
+  if (env.FORMS_ENDPOINT) return env.FORMS_ENDPOINT;
+  return env.FORMS_ACCESS_KEY ? 'https://api.web3forms.com/submit' : '';
+}
+
 async function forward(form, values, env) {
-  const endpoint = env.FORMS_ENDPOINT || '';
-  if (!endpoint) return { delivered: false, reason: 'FORMS_ENDPOINT is not set' };
+  const endpoint = formsEndpoint(env);
+  if (!endpoint) return { delivered: false, reason: 'no form service is configured' };
+  // Web3Forms wants the key in the body, and reads subject, from_name and replyto
+  // to build the email. Replying to the notification then answers the person who
+  // wrote in, instead of answering ourselves.
+  const key = env.FORMS_ACCESS_KEY
+    ? {
+      access_key: env.FORMS_ACCESS_KEY,
+      subject: `${form.title} - ${values.name || 'someone'} via xr-masters.com`,
+      from_name: 'XR Masters website',
+      replyto: values.email || ''
+    }
+    : {};
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ form: form.name, ...values })
+      body: JSON.stringify({ form: form.name, ...key, ...values })
     });
     if (!res.ok) return { delivered: false, reason: `the form service answered ${res.status}` };
     return { delivered: true };
@@ -62,7 +79,10 @@ export async function handleFormPost(pathname, rawBody, { env = process.env, ip 
     const page = renderForm(form, {
       ...ctx,
       baseUrl: baseUrl || env.PUBLIC_URL || 'http://localhost:4000',
-      formsEndpoint: env.FORMS_ENDPOINT || `/${form.slug}/`,
+      // This page is the answer to a POST this server just received, so this
+      // server is the endpoint - whatever is configured. Anything else hands
+      // somebody who just typed a message a page with no form on it.
+      formsEndpoint: `/${form.slug}/`,
       shell: assets()
     }, { values, errors });
     return {
