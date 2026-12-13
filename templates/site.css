@@ -379,10 +379,14 @@ img, svg { max-width: 100%; height: auto; }
   display: grid;
   gap: var(--s-4);
 }
+.article-head { justify-items: center; text-align: center; }
 .article-head h1 { margin: 0; max-width: 26ch; }
 .article-head .lede { margin: 0; max-width: 68ch; font-size: var(--fs-l); line-height: 1.5; }
-.article-head .breadcrumb { margin: 0 0 var(--s-2); }
-.article-head .chips { margin: 0; }
+.article-head .chips { margin: 0; justify-content: center; }
+
+/* Above the band, on paper: a trail is navigation, not part of the text. */
+.article-breadcrumb { grid-column: full; width: min(var(--wrap), 100% - var(--s-6)); margin: 0 auto; padding: var(--s-5) var(--s-5) var(--s-4); }
+.article-breadcrumb .breadcrumb { margin: 0; }
 
 .article-meta { font-size: var(--fs-s); }
 .article-cover { margin: 0 0 var(--s-8); max-width: none; }

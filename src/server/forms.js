@@ -1,6 +1,7 @@
 // Receiving a form POST (11.2). Server-side validation repeats every rule the
 // markup states; errors come back on the same page, above the form, as links to
 // the fields. No personal data is ever written into the repository (R8).
+import { assets } from '../build/index.js';
 import { collect } from '../build/collect.js';
 import { renderForm, validateSubmission, thanksUrl } from '../build/render-form.js';
 
@@ -62,7 +63,7 @@ export async function handleFormPost(pathname, rawBody, { env = process.env, ip 
       ...ctx,
       baseUrl: baseUrl || env.PUBLIC_URL || 'http://localhost:4000',
       formsEndpoint: env.FORMS_ENDPOINT || `/${form.slug}/`,
-      shell: { cssHref: ctx.cssHref || '/assets/css/site.css', jsHref: '/assets/js/reveal.js' }
+      shell: assets()
     }, { values, errors });
     return {
       status: 422,

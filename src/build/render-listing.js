@@ -51,8 +51,8 @@ export function renderListing(type, ctx, { page = 1, pages = 1, items: pageItems
   ${page < pages ? `<a class="btn btn-secondary" rel="next" href="${escapeHtml(listingPageUrl(type, page + 1))}">Older</a>` : ''}
 </nav>` : '';
 
-  const main = `<div class="wrap article-head">
-  ${breadcrumb(trail)}
+  const main = `<div class="wrap article-breadcrumb">${breadcrumb(trail)}</div>
+<div class="wrap article-head">
   <h1>${plaintext(t.listingTitle)}</h1>
   <p class="lede">${plaintext(t.listingLede)}</p>
 </div>

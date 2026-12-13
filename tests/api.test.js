@@ -3,7 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { repoPath } from '../src/build/collect.js';
+import { DIST } from '../src/build/index.js';
 import { listItems, getItem, saveItem, deleteItem, config, ApiError } from '../src/server/api/items.js';
 import { sniff, stripJpegMetadata, uploadMedia, MAX_UPLOAD_BYTES } from '../src/server/api/media.js';
 import { previewHtml } from '../src/server/api/preview.js';
@@ -158,6 +160,11 @@ test('the preview is rendered by the same function as the published page', () =>
   assert.match(html, /Body text/);
   assert.match(html, /<header class="site-header">/, 'the preview wears the real shell');
   assert.ok(!html.includes('/news/a-preview/" >'), 'the preview never lists itself');
+
+  // A preview that links a stylesheet nobody ever wrote is not a preview of
+  // anything: it has to name the file the build put in dist.
+  const href = /<link rel="stylesheet" href="([^"]+)"/.exec(html)[1];
+  assert.ok(existsSync(path.join(DIST, href.replace(/^\//, ''))), `${href} is not in dist`);
 });
 
 test('an upload is judged by its bytes, not by what the client calls it', async () => {

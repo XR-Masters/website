@@ -1,6 +1,7 @@
 // A real preview, rendered by the same build function as the published page, never
 // an approximation (12.5). The server never renders a page by itself (5.2).
 import { collect } from '../../build/collect.js';
+import { assets } from '../../build/index.js';
 import { renderItem, renderStatic } from '../../build/render-item.js';
 import { parseBlockDocument } from '../../lib/blocks.js';
 import { isType } from '../../lib/types.js';
@@ -36,7 +37,7 @@ export function previewHtml(payload, { baseUrl = process.env.PUBLIC_URL || 'http
     ...collected,
     index: [item, ...collected.index.filter((i) => !(i.type === type && i.slug === slug))],
     baseUrl,
-    shell: { cssHref: '/assets/css/preview.css', jsHref: '/assets/js/preview.js' }
+    shell: assets()
   };
   const rendered = type === 'page' ? renderStatic(item, ctx) : renderItem(item, ctx);
   return { html: rendered.html, warnings: rendered.warnings };

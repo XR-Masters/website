@@ -96,8 +96,8 @@ export function renderItem(item, ctx) {
     if (item.type === 'news') meta.push(`${readingTime(body)} min read`);
     if (item.client) meta.unshift(plaintext(item.client));
     if (item.year) meta.push(String(item.year));
-    head = `<div class="wrap article-head">
-  ${breadcrumb(trail)}
+    head = `<div class="wrap article-breadcrumb">${breadcrumb(trail)}</div>
+<div class="wrap article-head">
   <h1>${plaintext(item.title)}</h1>
   <p class="article-meta">${meta.join('<span class="sep" aria-hidden="true">·</span>')}</p>
   ${item.teaser ? `<p class="lede">${plaintext(item.teaser)}</p>` : ''}
@@ -175,8 +175,8 @@ export function renderStatic(item, ctx) {
   const toc = item.layout === 'legal' ? tableOfContents(item.blocks) : '';
   const { html: body, warnings } = renderBlocks(item.blocks, { clients: ctx.clientsBySlug });
   const main = `<article class="article layout-${escapeHtml(item.layout || 'default')}">
+  <div class="wrap article-breadcrumb">${breadcrumb(trail)}</div>
   <div class="wrap article-head">
-    ${breadcrumb(trail)}
     <h1>${plaintext(item.title)}</h1>
     ${item.teaser ? `<p class="lede">${plaintext(item.teaser)}</p>` : ''}
     ${item.updated ? `<p class="article-meta">Last updated ${escapeHtml(formatDate(item.updated))}</p>` : ''}

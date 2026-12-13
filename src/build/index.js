@@ -32,6 +32,22 @@ function copyTree(from, to) {
 }
 
 /**
+ * The stylesheet, the script, and their hashed addresses — a pure function of the
+ * template files. A page rendered outside a build (a preview, a form answered with
+ * errors) links the same stylesheet the published site does, instead of guessing a
+ * name that was never written (15.2, R12).
+ */
+export function assets() {
+  const css = [
+    readFileSync(repoPath('templates/tokens.css'), 'utf8'),
+    readFileSync(repoPath('templates/fonts.css'), 'utf8'),
+    readFileSync(repoPath('templates/site.css'), 'utf8')
+  ].join('\n');
+  const js = readFileSync(repoPath('templates/reveal.js'), 'utf8');
+  return { css, js, cssHref: `/assets/css/site.${hash8(css)}.css`, jsHref: `/assets/js/reveal.${hash8(js)}.js` };
+}
+
+/**
  * @param {{baseUrl?: string, quiet?: boolean}} options
  * @returns {{files: string[], errors: string[], warnings: string[], index: object[]}}
  */
@@ -47,14 +63,7 @@ export function build(options = {}) {
 
   // Hashed asset names: long cache, deterministic from the file contents (15.2).
   // One stylesheet on the wire (15.2), one place a value is defined (R12).
-  const css = [
-    readFileSync(repoPath('templates/tokens.css'), 'utf8'),
-    readFileSync(repoPath('templates/fonts.css'), 'utf8'),
-    readFileSync(repoPath('templates/site.css'), 'utf8')
-  ].join('\n');
-  const js = readFileSync(repoPath('templates/reveal.js'), 'utf8');
-  const cssHref = `/assets/css/site.${hash8(css)}.css`;
-  const jsHref = `/assets/js/reveal.${hash8(js)}.js`;
+  const { css, js, cssHref, jsHref } = assets();
 
   const ctx = {
     ...collected,

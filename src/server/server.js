@@ -63,7 +63,10 @@ function resolveInDist(pathname) {
 
 export function createSiteServer({ redirects = loadRedirects() } = {}) {
   return createServer((req, res) => {
-    const url = new URL(req.url, `http://localhost:${PORT}`);
+    // Behind Railway's proxy the Host header is the container, so a URL built
+    // from it sends OAuth back to localhost. PUBLIC_URL is the address the
+    // browser actually used, and the only one GitHub will redirect to.
+    const url = new URL(req.url, process.env.PUBLIC_URL || `http://localhost:${PORT}`);
     const pathname = url.pathname;
 
     // The panel and its API live behind GitHub OAuth; everything else is the

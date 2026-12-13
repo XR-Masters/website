@@ -58,6 +58,25 @@ test('a missing trailing slash is one redirect, not a 404', async () => {
   assert.equal(res.headers.get('location'), '/news/');
 });
 
+test('sign-in sends GitHub back to PUBLIC_URL, not to the container it runs in', async () => {
+  // Behind a proxy the Host header is localhost:8080, and a callback there is a
+  // dead end no visitor can follow.
+  const saved = { ...process.env };
+  Object.assign(process.env, {
+    PUBLIC_URL: 'https://panel.example.com',
+    GITHUB_CLIENT_ID: 'Iv1test',
+    ALLOWED_GITHUB_IDS: '1'
+  });
+  try {
+    const res = await get('/auth/login');
+    assert.equal(res.status, 302);
+    const to = new URL(res.headers.get('location'));
+    assert.equal(to.searchParams.get('redirect_uri'), 'https://panel.example.com/auth/callback');
+  } finally {
+    process.env = saved;
+  }
+});
+
 test('a path cannot climb out of dist', async () => {
   const res = await fetch(`${base}/../package.json`, { redirect: 'manual' });
   assert.notEqual(res.status, 200);

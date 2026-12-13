@@ -91,8 +91,8 @@ export function renderForm(form, ctx, { values = {}, errors = {} } = {}) {
   const url = formUrl(form);
   const trail = [{ label: 'Home', href: '/' }, { label: form.title, href: url }];
   const main = `<article class="article">
+  <div class="wrap article-breadcrumb">${breadcrumb(trail)}</div>
   <div class="wrap article-head">
-    ${breadcrumb(trail)}
     <h1>${plaintext(form.title)}</h1>
     <p class="lede">${plaintext(form.lede)}</p>
   </div>
@@ -123,8 +123,8 @@ export function renderThanks(form, ctx) {
   const url = thanksUrl(form);
   const trail = [{ label: 'Home', href: '/' }, { label: form.title, href: formUrl(form) }, { label: 'Thank you', href: url }];
   const main = `<article class="article">
+  <div class="wrap article-breadcrumb">${breadcrumb(trail)}</div>
   <div class="wrap article-head">
-    ${breadcrumb(trail)}
     <h1>${plaintext(form.thanks.title)}</h1>
     <p class="lede">${plaintext(form.thanks.text)}</p>
     <p>${plaintext(form.thanks.next)}</p>
