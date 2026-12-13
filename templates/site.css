@@ -363,17 +363,26 @@ img, svg { max-width: 100%; height: auto; }
 }
 .article > * { grid-column: text; }
 .article-cover { grid-column: full; }
-.article-head { grid-column: full; }
+/* The opening of an article gets the page's full column, not the reading column:
+   a title set at 48 px inside 820 px wraps into three cramped lines while 600 px of
+   paper sits either side of it. The body below still reads at 820. */
 .article-head {
+  grid-column: full;
   border-radius: 0 0 var(--radius) var(--radius);
-  width: min(var(--reading), 100% - var(--s-6));
+  width: min(var(--wrap), 100% - var(--s-6));
   margin: 0 auto var(--s-7);
-  padding: var(--s-7) var(--s-5);
+  padding: var(--s-8) var(--s-7) var(--s-7);
   background: var(--c-mist);
   box-shadow: 0 0 0 100vmax var(--c-mist);
   clip-path: inset(0 -100vmax);
   border-bottom: 1px solid var(--c-line);
+  display: grid;
+  gap: var(--s-4);
 }
+.article-head h1 { margin: 0; max-width: 26ch; }
+.article-head .lede { margin: 0; max-width: 68ch; font-size: var(--fs-l); line-height: 1.5; }
+.article-head .breadcrumb { margin: 0 0 var(--s-2); }
+.article-head .chips { margin: 0; }
 
 .article-meta { font-size: var(--fs-s); }
 .article-cover { margin: 0 0 var(--s-8); max-width: none; }
