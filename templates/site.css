@@ -9,7 +9,10 @@ html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  background: var(--c-paper);
+  /* The page is light grey and a surface is white, not the other way round.
+     On an all-white page a card has no edge, so nothing on it reads as an
+     element - it reads as text that happens to sit near a picture. */
+  background: var(--c-page);
   color: var(--c-ink);
   font: 400 var(--fs-base)/1.65 var(--font-body);
 }
@@ -252,7 +255,7 @@ img, svg { max-width: 100%; height: auto; }
 /* ---------- Sections, grids, cards ---------- */
 .site-main { display: block; }
 .section { padding: var(--s-7) 0; }
-.section-mist { background: var(--c-mist); }
+.section-mist { background: var(--c-paper); }
 .section-head { max-width: 62ch; margin-bottom: var(--s-5); }
 .section-more { margin-top: var(--s-6); }
 
@@ -263,8 +266,14 @@ img, svg { max-width: 100%; height: auto; }
 }
 .grid-2 { grid-template-columns: repeat(2, 1fr); }
 
-.card { display: flex; flex-direction: column; gap: var(--s-3); }
-.card-media { overflow: hidden; border-radius: var(--radius); background: var(--c-mist); }
+.card {
+  display: flex; flex-direction: column; gap: var(--s-3);
+  background: var(--c-paper);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius);
+  padding: var(--s-4);
+}
+.card-media { overflow: hidden; border-radius: var(--radius-s); background: var(--c-mist); }
 .card-media img {
   display: block;
   width: 100%;
@@ -272,8 +281,8 @@ img, svg { max-width: 100%; height: auto; }
   object-fit: cover;
   transition: transform 320ms var(--ease);
 }
-.card:hover { transform: translateY(-4px); }
-.card { transition: transform 200ms var(--ease); }
+.card { transition: transform 200ms var(--ease), box-shadow 200ms var(--ease), border-color 200ms var(--ease); }
+.card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--c-sky); }
 .card:hover .card-media img { transform: scale(1.03); }
 .card:hover .card-title a { color: var(--c-blue); }
 .card-meta { font-size: var(--fs-s); color: var(--c-ink); margin: 0; }
@@ -286,13 +295,15 @@ img, svg { max-width: 100%; height: auto; }
 /* Featured reads first, but it is not a billboard: the image stays inside the
    column and keeps the same 16:9 the cards below use. The space around it is held
    by the band, the rule and the rhythm — not by a bigger photograph. */
-#featured { background: var(--c-mist); }
+#featured { background: var(--c-paper); }
 #featured .grid-2 { grid-template-columns: 1fr; gap: 0; }
 #featured .card-large {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--s-7); align-items: center;
   padding: var(--s-7) 0;
+  background: none; border: 0; border-radius: 0;
 }
+#featured .card-large:hover { transform: none; box-shadow: none; }
 #featured .card-large + .card-large { border-top: 1px solid var(--c-line); }
 #featured .card-large .card-media { margin: 0; border-radius: var(--radius); }
 #featured .card-large .card-media img { aspect-ratio: 16 / 9; }
@@ -361,6 +372,7 @@ img, svg { max-width: 100%; height: auto; }
    keeps it where width hurts: the text stays in a 820 px column. */
 .article {
   padding: 0 0 var(--s-8); overflow-x: clip;
+  background: var(--c-paper);
   display: grid;
   grid-template-columns: [full-start] 1fr [text-start] minmax(0, var(--reading)) [text-end] 1fr [full-end];
 }
@@ -375,8 +387,8 @@ img, svg { max-width: 100%; height: auto; }
   width: min(var(--wrap), 100% - var(--s-6));
   margin: 0 auto var(--s-7);
   padding: var(--s-8) var(--s-7) var(--s-7);
-  background: var(--c-mist);
-  box-shadow: 0 0 0 100vmax var(--c-mist);
+  background: var(--c-paper);
+  box-shadow: 0 0 0 100vmax var(--c-paper);
   clip-path: inset(0 -100vmax);
   border-bottom: 1px solid var(--c-line);
   display: grid;

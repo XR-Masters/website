@@ -7,6 +7,7 @@
   --c-orange: #fe4f06;
   --c-paper: #ffffff;
   --c-mist: #f5f7f9;
+  --c-page: #ebeff3; /* the page itself: a surface sits on it, in white */
   --c-ink: #54595f;
   --c-line: #e3e8ec;
 
