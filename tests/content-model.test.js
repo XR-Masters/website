@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { shortenSlug } from '../src/migrate/run.js';
 import { parseFrontmatter, stringifyFrontmatter, isDateString, BOM } from '../src/lib/frontmatter.js';
 import { itemUrl, listingUrl, parseUrl, outputPath, absolute, isValidSlug, redirectFor, assertNoChains, normaliseLegacy } from '../src/lib/urls.js';
 import { validateItem, validateIndex } from '../src/lib/validate.js';
@@ -194,4 +195,16 @@ test('two solutions cannot share an order, and relatedSolutions must resolve', (
   ]);
   assert.match(errors.join(), /share order 1/);
   assert.match(errors.join(), /no solution "nope"/);
+});
+
+test('an over-long WordPress slug is cut to a whole word, not thrown away', () => {
+  // A real article was parked for having a 106-character address. The cut has to
+  // fit the rule, end on a word, and be the same every time the migration runs.
+  const long = 'xr-masterss-ceo-is-one-of-the-26-turkish-geniuses-of-silicon-valley-according-to-platin-magazine-of-turkey';
+  const short = shortenSlug(long);
+  assert.ok(isValidSlug(short), `${short} is still not a valid slug`);
+  assert.ok(long.startsWith(short), 'the short slug must be a prefix of the original');
+  assert.doesNotMatch(short, /-$/, 'it must not end on a hyphen');
+  assert.equal(shortenSlug(short), short, 'a slug that already fits is left alone');
+  assert.equal(shortenSlug(long), short, 'the cut must be deterministic');
 });

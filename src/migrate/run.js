@@ -35,7 +35,7 @@ const LINKED_FILE_MAX = 8 * 1024 * 1024;
 const SLUG_MAX = 96;
 
 /** Cut an over-long slug back to the last whole word that fits. */
-function shortenSlug(slug) {
+export function shortenSlug(slug) {
   if (slug.length <= SLUG_MAX) return slug;
   const cut = slug.slice(0, SLUG_MAX);
   const atWord = cut.slice(0, cut.lastIndexOf('-'));
