@@ -65,13 +65,16 @@ export function renderHome(ctx) {
     })
     : '';
 
+  // The heading and the link text are the client's own, from site.json. The band
+  // only exists when there is something in it: a heading over white space is not
+  // a section.
   const media = bySection(index, 'media', { limit: 2 });
-  const mediaHtml = section({
-    eyebrow: 'In the press',
-    title: 'Media coverage',
+  const mediaHtml = media.length ? section({
+    title: copy.media || 'Media coverage',
     tone: 'mist',
-    body: media.length ? `<div class="grid grid-2">${media.map((i) => card(i, { variants: ctx.variants })).join('\n')}</div>` : ''
-  });
+    body: `<div class="grid grid-2">${media.map((i) => card(i, { variants: ctx.variants })).join('\n')}</div>`,
+    seeAll: { label: copy.mediaLink || 'More media stories', href: '/news/' }
+  }) : '';
 
   const strip = logoStrip(ctx.clients);
   const clientsHtml = section({

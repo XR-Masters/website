@@ -32,6 +32,16 @@ const DIRS = { news: 'news', projects: 'projects', solutions: 'solutions', page:
 /** Linked files bigger than this stay where they are (see the note at the call). */
 const LINKED_FILE_MAX = 8 * 1024 * 1024;
 
+const SLUG_MAX = 96;
+
+/** Cut an over-long slug back to the last whole word that fits. */
+function shortenSlug(slug) {
+  if (slug.length <= SLUG_MAX) return slug;
+  const cut = slug.slice(0, SLUG_MAX);
+  const atWord = cut.slice(0, cut.lastIndexOf('-'));
+  return (atWord.length > 20 ? atWord : cut).replace(/-+$/, '');
+}
+
 async function headSize(url) {
   try {
     const res = await fetch(url, { method: 'HEAD' });
@@ -181,6 +191,15 @@ export async function migrate({ log = () => {}, limit = 0 } = {}) {
   const { items } = await buildInventory({ log });
   const decided = decisions();
   const rows = [];
+  // WordPress let a title become a 110-character address. Parking the post threw
+  // away a real article over a naming rule, so the slug is cut at a word boundary
+  // here, before anything indexes it; legacyUrl is untouched, so the old address
+  // still redirects to it.
+  const shortened = [];
+  for (const i of items) {
+    const short = shortenSlug(i.slug);
+    if (short !== i.slug) { shortened.push([i.legacyUrl, i.slug.length, short]); i.slug = short; }
+  }
   const bySlug = new Map();
   for (const i of items) {
     if (!bySlug.has(i.slug)) bySlug.set(i.slug, []);
@@ -265,6 +284,8 @@ export async function migrate({ log = () => {}, limit = 0 } = {}) {
       warn.push(`${why}; ${item.legacyUrl} redirects to ${parentOf(type)} meanwhile`);
     };
 
+    const cut = shortened.find(([url]) => url === item.legacyUrl);
+    if (cut) warn.push(`slug shortened from ${cut[1]} characters to "${cut[2]}"`);
     if (!isValidSlug(item.slug)) {
       park('the slug is not usable');
       row.status = 'needs Ege';

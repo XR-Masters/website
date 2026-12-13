@@ -5,7 +5,7 @@ import { plaintext } from '../src/lib/richtext.js';
 import { getType } from '../src/lib/types.js';
 import { absolute } from '../src/lib/urls.js';
 import { image, link } from '../src/lib/blocks.js';
-import { newest, solutionsInOrder } from '../src/lib/index-query.js';
+import { bySection, newest, solutionsInOrder } from '../src/lib/index-query.js';
 
 /**
  * The real mark from the brand, which already carries the word "Masters" — so the
@@ -94,6 +94,10 @@ export function header({ site, nav, index, currentUrl }) {
 export function footer({ site, index }) {
   const solutions = solutionsInOrder(index).map((s) =>
     `<li><a href="${escapeHtml(s.url)}">${plaintext(s.title)}</a></li>`).join('');
+  // The press coverage the old site carried on its homepage: the posts tagged
+  // `media`, by their own titles, never a hand-written list.
+  const media = bySection(index, 'media', { limit: 2 }).map((i) =>
+    `<li><a href="${escapeHtml(i.url)}">${plaintext(i.title)}</a></li>`).join('');
   const col = (links) => links.map((l) =>
     `<li>${/^https?:/.test(l.href) ? link(l.href, l.label) : `<a href="${escapeHtml(l.href)}">${plaintext(l.label)}</a>`}</li>`).join('');
   return `<footer class="site-footer">
@@ -110,6 +114,10 @@ export function footer({ site, index }) {
     <div class="footer-col">
       <h2 class="footer-head">Company</h2>
       <ul class="footer-list">${col(site.footer.company)}</ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-head">Media</h2>
+      <ul class="footer-list">${media || '<li class="muted">Coming soon</li>'}</ul>
     </div>
     <div class="footer-col">
       <h2 class="footer-head">Legal</h2>

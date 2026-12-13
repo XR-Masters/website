@@ -38,10 +38,14 @@ function referencedImages() {
 
 async function convert(assetPath, { isCover }) {
   const source = repoPath(assetPath.replace(/^\//, ''));
-  if (!existsSync(source)) return null;
   const target = assetPath.replace(/\.(png|jpe?g|gif)$/i, '.webp');
   const targetFile = repoPath(target.replace(/^\//, ''));
+  // The converted file is checked first on purpose. Running the migration again
+  // writes the original .jpg names back into the content, but this tool deleted
+  // those originals the first time round - looking at the source first would
+  // leave every one of those references pointing at a file that is not there.
   if (existsSync(targetFile)) return { target, bytes: statSync(targetFile).size, skipped: true };
+  if (!existsSync(source)) return null;
 
   const image = sharp(source, { animated: assetPath.endsWith('.gif') });
   const meta = await image.metadata();

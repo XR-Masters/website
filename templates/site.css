@@ -155,6 +155,9 @@ img, svg { max-width: 100%; height: auto; }
   gap: var(--s-5);
   min-height: var(--nav-h);
 }
+/* space-between pins the menu to the right edge, where XR Masters.TV sat hard
+   against the rail. It comes back in by one step. */
+.header-inner > nav { margin-right: var(--s-6); }
 /* The logo gets room: it is the one mark the whole site is signed with. The real
    brand SVG replaces .logo-mark and inherits this size. */
 .logo {
@@ -389,9 +392,26 @@ img, svg { max-width: 100%; height: auto; }
 .article-breadcrumb .breadcrumb { margin: 0; }
 
 .article-meta { font-size: var(--fs-s); }
-.article-cover { margin: 0 0 var(--s-8); max-width: none; }
-.article-cover img { max-height: 62vh; }
-.article-cover img { width: 100%; border-radius: var(--radius); aspect-ratio: 16 / 9; object-fit: cover; }
+/* A cover here is a designed title card, not a photograph: the MyGeoVerse logo
+   sits in its top-left corner and the XR Masters mark in the bottom-left. A
+   16/9 box capped at 62vh is really 2.5:1, and object-fit: cover ate 29% of the
+   height - both logos with it. The card is sized by its height, shown whole,
+   and the band behind it keeps the full-width opening. */
+.article-cover {
+  grid-column: full;
+  margin: 0 0 var(--s-8);
+  max-width: none; width: auto;
+  padding: var(--s-7) var(--s-5);
+  background: var(--c-navy);
+  display: grid; place-items: center;
+}
+.article-cover img {
+  width: auto; height: auto;
+  max-width: min(100%, 960px);
+  max-height: 52vh;
+  object-fit: contain;
+  border-radius: var(--radius);
+}
 .prose {
   max-width: var(--reading); margin: 0 auto;
   font-size: var(--fs-m); line-height: 1.75;
@@ -532,15 +552,31 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
 .site-footer { background: var(--c-navy); color: #fff; padding: var(--s-8) 0 var(--s-5); margin-top: var(--s-8); }
 .site-footer a { color: #fff; }
 /* The mark stands on its own, as it does on the official site — no plate behind
-   it. On navy the orange band and the white "MASTERS" carry it. */
-.site-footer .logo img { height: 48px; }
+   it. On navy, though, the navy half of the mark is navy on navy: the "R" was
+   invisible. On this one dark background the mark is drawn in white. */
+.site-footer .logo img { height: 48px; filter: brightness(0) invert(1); }
 
-.footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: var(--s-6); }
+.footer-grid { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); gap: var(--s-6); }
 .footer-head { color: #fff; font-size: var(--fs-base); text-transform: uppercase; letter-spacing: 0.06em; }
 .footer-list, .footer-social { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+/* A press headline is a sentence, not a menu label: two lines in a footer column
+   is as much of it as belongs there. */
+.footer-list a { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .footer-social { margin-top: var(--s-5); }
 .footer-claim { max-width: 32ch; }
-.footer-bottom { border-top: 1px solid rgba(255, 255, 255, 0.2); margin-top: var(--s-7); padding-top: var(--s-4); font-size: var(--fs-s); }
+/* The rule under the columns was white, and it stopped 120px short of each side
+   while the footer itself runs edge to edge — a bright line floating in the
+   middle of the navy. It is drawn in the brand's own sky now, and it crosses the
+   whole footer. */
+.footer-bottom {
+  position: relative;
+  margin-top: var(--s-7); padding-top: var(--s-5);
+  font-size: var(--fs-s);
+}
+.footer-bottom::before {
+  content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 100vw; height: 1px; background: rgba(110, 193, 228, 0.3);
+}
 
 /* ---------- 404 ---------- */
 .error-page { padding: var(--s-9) 0; text-align: center; }
@@ -557,6 +593,7 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
   .hero h1 { font-size: var(--fs-3xl); }
   .grid { grid-template-columns: repeat(2, 1fr); }
   .footer-grid { grid-template-columns: 1fr 1fr; }
+  .footer-brand { grid-column: 1 / -1; }
 
   .nav-burger {
     display: inline-flex;
