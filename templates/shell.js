@@ -94,13 +94,25 @@ export function header({ site, nav, index, currentUrl }) {
 export function footer({ site, index }) {
   const solutions = solutionsInOrder(index).map((s) =>
     `<li><a href="${escapeHtml(s.url)}">${plaintext(s.title)}</a></li>`).join('');
-  // The press coverage the old site carried on its homepage: the posts tagged
-  // `media`, by their own titles, never a hand-written list.
-  const media = bySection(index, 'media', { limit: 2 }).map((i) =>
-    `<li><a href="${escapeHtml(i.url)}">${plaintext(i.title)}</a></li>`).join('');
+  // The old site carried its press coverage above the footer menus on every page,
+  // not on the homepage alone: two posts, each with its own magazine cover. The
+  // covers are portrait, so nothing here crops them to a card shape.
+  const press = bySection(index, 'media', { limit: 2 });
+  const mediaBand = press.length ? `<div class="wrap footer-media">
+    <h2 class="footer-media-head">${plaintext(site.sections?.media || 'Media coverage')}</h2>
+    <ul class="footer-media-list">${press.map((i) => `
+      <li>
+        <a class="footer-media-item" href="${escapeHtml(i.url)}">
+          ${i.cover ? image(i.cover, '', { width: 240, height: 338, className: 'footer-media-cover' }) : ''}
+          <span class="footer-media-title">${plaintext(i.title)}</span>
+        </a>
+      </li>`).join('')}</ul>
+    <p class="footer-media-more"><a href="/news/">${plaintext(site.sections?.mediaLink || 'More media stories')}</a></p>
+  </div>` : '';
   const col = (links) => links.map((l) =>
     `<li>${/^https?:/.test(l.href) ? link(l.href, l.label) : `<a href="${escapeHtml(l.href)}">${plaintext(l.label)}</a>`}</li>`).join('');
   return `<footer class="site-footer">
+  ${mediaBand}
   <div class="wrap footer-grid">
     <div class="footer-col footer-brand">
       ${logo(site)}
@@ -114,10 +126,6 @@ export function footer({ site, index }) {
     <div class="footer-col">
       <h2 class="footer-head">Company</h2>
       <ul class="footer-list">${col(site.footer.company)}</ul>
-    </div>
-    <div class="footer-col">
-      <h2 class="footer-head">Media</h2>
-      <ul class="footer-list">${media || '<li class="muted">Coming soon</li>'}</ul>
     </div>
     <div class="footer-col">
       <h2 class="footer-head">Legal</h2>

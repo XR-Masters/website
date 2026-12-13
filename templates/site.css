@@ -568,7 +568,7 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
    invisible. On this one dark background the mark is drawn in white. */
 .site-footer .logo img { height: 48px; filter: brightness(0) invert(1); }
 
-.footer-grid { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); gap: var(--s-6); }
+.footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: var(--s-6); }
 .footer-head { color: #fff; font-size: var(--fs-base); text-transform: uppercase; letter-spacing: 0.06em; }
 .footer-list, .footer-social { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 /* A press headline is a sentence, not a menu label: two lines in a footer column
@@ -580,6 +580,17 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
    while the footer itself runs edge to edge — a bright line floating in the
    middle of the navy. It is drawn in the brand's own sky now, and it crosses the
    whole footer. */
+/* Press coverage, where the old site kept it: above the footer menus, on every
+   page. These covers are magazines - portrait, and never cropped. */
+.footer-media { padding-bottom: var(--s-7); margin-bottom: var(--s-7); border-bottom: 1px solid rgba(110, 193, 228, 0.3); }
+.footer-media-head { margin: 0 0 var(--s-5); color: #fff; font-size: var(--fs-xl); }
+.footer-media-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-6); }
+.footer-media-item { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: var(--s-4); align-items: center; text-decoration: none; }
+.footer-media-cover { width: 110px; height: auto; border-radius: var(--radius-s); background: var(--c-paper); }
+.footer-media-title { font: 600 var(--fs-m)/1.3 var(--font-display); color: #fff; }
+.footer-media-item:hover .footer-media-title { color: var(--c-sky); }
+.footer-media-more { margin: var(--s-5) 0 0; }
+
 .footer-bottom {
   position: relative;
   margin-top: var(--s-7); padding-top: var(--s-5);
