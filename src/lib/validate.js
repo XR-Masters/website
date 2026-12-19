@@ -10,7 +10,9 @@ export const COVER_MAX_BYTES = 300 * 1024;
 const SERVICES_PLACEHOLDER = []; // 6.3: controlled list, pending Ege (Part 23 Q10)
 
 const COMMON = ['title', 'slug', 'type', 'date', 'updated', 'published', 'teaser',
-  'description', 'cover', 'coverAlt', 'draft', 'noindex', 'legacyUrl', 'author'];
+  'description', 'cover', 'coverAlt', 'draft', 'noindex', 'legacyUrl', 'author', 'lang'];
+// The site is English; an item written in Turkish says so (the accessibility list in the master prompt).
+const LANGS = ['en', 'tr'];
 const PER_TYPE = {
   news: ['tags', 'sections', 'source', 'sourceUrl'],
   projects: ['client', 'clientLogo', 'year', 'services', 'relatedSolutions', 'results', 'tags'],
@@ -61,6 +63,7 @@ export function validateItem(file, opts = {}) {
     warnings.push(`${where} [date]: ${data.date} is in the future — scheduled, not published`);
   }
   if (data.updated !== undefined && !isDateString(data.updated)) err('updated', 'must be YYYY-MM-DD');
+  if (data.lang !== undefined && !LANGS.includes(data.lang)) err('lang', `must be one of ${LANGS.join(', ')}`);
   if (data.published !== undefined && typeof data.published !== 'string') err('published', 'must be a datetime string');
 
   // A draft is work in progress: what it still lacks is reported, not fatal. It

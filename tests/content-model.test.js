@@ -208,3 +208,9 @@ test('an over-long WordPress slug is cut to a whole word, not thrown away', () =
   assert.equal(shortenSlug(short), short, 'a slug that already fits is left alone');
   assert.equal(shortenSlug(long), short, 'the cut must be deterministic');
 });
+
+test('an item may say it is Turkish, and only a language the site knows', () => {
+  assert.deepEqual(validate({ lang: 'tr' }).errors, []);
+  assert.deepEqual(validate({ lang: 'tr' }).warnings.filter((w) => /\[lang\]/.test(w)), []);
+  assert.match(validate({ lang: 'de' }).errors.join(), /\[lang\]: must be one of en, tr/);
+});

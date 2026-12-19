@@ -137,7 +137,7 @@ ${item.cover ? `<div class="wrap article-cover">${image(item.cover, item.coverAl
     }
   }
 
-  const main = `<article class="article">
+  const main = `<article class="article"${langAttr(item)}>
 ${head}
 <div class="prose">
 ${body}
@@ -168,13 +168,17 @@ ${ctaBand(ctx.site)}`;
   return { html, warnings: warnings.map((w) => `${item.file}: ${w}`) };
 }
 
+/** The menus and footer stay English; only the item's own words are Turkish, so
+ *  the language goes on the article, not on <html> (WCAG 3.1.2). */
+const langAttr = (item) => (item.lang && item.lang !== 'en' ? ` lang="${escapeHtml(item.lang)}"` : '');
+
 /** Static editable pages (9.6, 9.8). */
 export function renderStatic(item, ctx) {
   const trail = [{ label: 'Home', href: '/' }, { label: item.title, href: item.url }];
   // The table of contents assigns the heading ids it links to, so it runs first.
   const toc = item.layout === 'legal' ? tableOfContents(item.blocks) : '';
   const { html: body, warnings } = renderBlocks(item.blocks, { clients: ctx.clientsBySlug });
-  const main = `<article class="article layout-${escapeHtml(item.layout || 'default')}">
+  const main = `<article class="article layout-${escapeHtml(item.layout || 'default')}"${langAttr(item)}>
   <div class="wrap article-breadcrumb">${breadcrumb(trail)}</div>
   <div class="wrap article-head">
     <h1>${plaintext(item.title)}</h1>

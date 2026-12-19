@@ -270,3 +270,12 @@ coverAlt: A cover borrowed by this test
     build({ baseUrl: BASE, today: '2026-12-12' });
   }
 });
+
+test('a Turkish item marks its own words as Turkish, and the menus stay English (WCAG 3.1.2)', () => {
+  build();
+  const html = readFileSync(path.join(DIST, 'news/hololens-2-de-ne-yenilik-var/index.html'), 'utf8');
+  assert.match(html, /<html lang="en">/);
+  assert.match(html, /<article class="article" lang="tr">/);
+  const english = readFileSync(path.join(DIST, 'news/hololens2-demo/index.html'), 'utf8');
+  assert.doesNotMatch(english, /lang="tr"/);
+});
