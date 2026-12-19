@@ -10,6 +10,9 @@ export const BLOCK_TYPES = [
 ];
 
 export const EMBED_HOSTS = ['www.youtube-nocookie.com', 'player.vimeo.com'];
+
+/** The grey default from the brand, for anything that has no picture of its own. */
+export const DEFAULT_COVER = '/brand/default-cover.webp';
 const BUTTON_VARIANTS = ['primary', 'secondary', 'ghost'];
 const CALLOUT_TONES = ['info', 'success', 'warning'];
 
@@ -218,9 +221,11 @@ function renderBlock(block, ctx, warnings, depth = 0) {
       const watch = p.provider === 'vimeo'
         ? `https://vimeo.com/${encodeURIComponent(p.id)}`
         : `https://www.youtube.com/watch?v=${encodeURIComponent(p.id)}`;
-      const poster = p.poster
-        ? image(p.poster, p.posterAlt || `Video: ${p.title}`, { width: 1600, height: 900 })
-        : '';
+      // The poster is decorative: the link already says "Watch: <title>", and a
+      // screen reader reading the same sentence twice is noise. A video whose
+      // still cannot be fetched falls back to the brand default rather than
+      // leaving a play button floating on nothing.
+      const poster = image(p.poster || DEFAULT_COVER, p.posterAlt ?? '', { width: 1600, height: 900 });
       return `<figure class="video">` +
         `<a class="video-link" href="${escapeHtml(watch)}" target="_blank" rel="noopener">` +
         `${poster}<span class="video-play" aria-hidden="true"></span>` +

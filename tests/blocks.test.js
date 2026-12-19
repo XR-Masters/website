@@ -90,6 +90,17 @@ test('a video renders as a poster link, with no iframe and no script', () => {
   assert.match(html, /youtube\.com\/watch\?v=abcd1234/);
 });
 
+test('a video always shows a still, so the play button is never on nothing', () => {
+  const own = render([{ type: 'video', props: { provider: 'youtube', id: 'abcd1234', title: 'V', poster: '/assets/video-posters/abcd1234.webp' } }]);
+  assert.match(own, /<img src="\/assets\/video-posters\/abcd1234\.webp"/);
+  // No still fetched: the brand default stands in rather than a bare triangle.
+  const none = render([{ type: 'video', props: { provider: 'youtube', id: 'abcd1234', title: 'V' } }]);
+  assert.match(none, /<img src="\/brand\/default-cover\.webp"/);
+  // Decorative: the link beside it already says "Watch: V".
+  assert.match(none, /alt="" width="1600" height="900"/);
+  assert.match(none, /Watch: V/);
+});
+
 test('the FAQ is details and summary, so it works without JavaScript', () => {
   const html = render([{ type: 'faq', props: { items: [{ q: 'Q', a: 'A' }] } }]);
   assert.match(html, /<details/);

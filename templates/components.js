@@ -2,12 +2,11 @@
 import { escapeHtml } from '../src/lib/sanitize.js';
 import { plaintext } from '../src/lib/richtext.js';
 import { getType } from '../src/lib/types.js';
-import { image, button } from '../src/lib/blocks.js';
+import { image, button, DEFAULT_COVER } from '../src/lib/blocks.js';
+
+export { DEFAULT_COVER };
 
 /** Card (8.4.2): the title is the link, so the text stays selectable. */
-/** The grey default from the brand, for an item that has no cover of its own. */
-export const DEFAULT_COVER = '/brand/default-cover.webp';
-
 export function card(item, { large = false, showClient = false, level = 3, priority = false, variants } = {}) {
   const cover = item.cover || DEFAULT_COVER;
   const t = getType(item.type);

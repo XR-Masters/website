@@ -17,7 +17,8 @@
     "fonts": "node tools/fetch-fonts.js",
     "migrate": "node src/migrate/run.js",
     "lighthouse": "node tools/lighthouse.js",
-    "images:responsive": "node tools/responsive-images.js"
+    "images:responsive": "node tools/responsive-images.js",
+    "video-posters": "node tools/fetch-video-posters.js"
   },
   "devDependencies": {
     "lighthouse": "^13.8.0",
