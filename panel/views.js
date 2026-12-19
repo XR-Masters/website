@@ -36,7 +36,7 @@ async function showList(type) {
     }
     tbody.replaceChildren(...items.map((item) => el('tr', {},
       el('td', {}, el('img', {
-        src: item.cover || DEFAULT_COVER, alt: '', width: 116, height: 65,
+        src: item.thumb || DEFAULT_COVER, alt: '', width: 116, height: 65,
         loading: 'lazy', decoding: 'async'
       })),
       el('td', {},

@@ -30,7 +30,7 @@ function findFile(type, slug) {
 }
 
 export function listItems({ type, q = '', status = '' } = {}) {
-  const { index, drafts, scheduled = [] } = collect();
+  const { index, drafts, scheduled = [], variants = {} } = collect();
   let items = [...index, ...drafts, ...scheduled];
   if (type) {
     if (!isType(type)) throw new ApiError(400, `unknown type "${type}"`);
@@ -51,6 +51,9 @@ export function listItems({ type, q = '', status = '' } = {}) {
     updated: i.updated || null,
     teaser: i.teaser || '',
     cover: i.cover || null,
+    // The 400 px variant tools/responsive-images.js wrote, when it exists: a list
+    // row needs a thumbnail, not the 1600 px cover (8.6). Same naming as image().
+    thumb: variants[i.cover]?.includes(400) ? i.cover.replace(/\.webp$/, '-400.webp') : i.cover || null,
     draft: Boolean(i.draft),
     state: stateOf(i),
     order: i.order ?? null,

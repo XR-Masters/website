@@ -199,3 +199,14 @@ test('EXIF is stripped from a JPEG, and the image still starts and ends as a JPE
   assert.equal(clean[1], 0xd8);
   assert.ok(clean.includes(Buffer.from([0xff, 0xda])), 'the image data must survive');
 });
+
+test('the list hands the panel a 400 px thumbnail when one exists, never a file that does not', () => {
+  const items = listItems({ type: 'news' });
+  const small = items.filter((i) => i.thumb?.endsWith('-400.webp'));
+  assert.ok(small.length > 0, 'no item got its 400 px variant');
+  for (const i of items.filter((x) => x.thumb)) {
+    assert.ok(existsSync(repoPath(i.thumb.slice(1))) || existsSync(repoPath(`public${i.thumb}`)), `${i.slug}: ${i.thumb} does not exist`);
+  }
+  // No cover, no thumbnail: the panel draws the default, the API does not pretend.
+  for (const i of items.filter((x) => !x.cover)) assert.equal(i.thumb, null);
+});
