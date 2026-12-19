@@ -19,9 +19,14 @@ a { color: var(--c-blue); }
 .shell { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 54px); }
 .side { background: var(--c-paper); border-right: 1px solid var(--c-line); padding: 16px 0; }
 .side ul { list-style: none; margin: 0; padding: 0; }
-.side a { display: block; padding: 10px 20px; color: var(--c-navy); text-decoration: none; font-family: var(--font-display); font-weight: 600; }
+.side a { display: flex; align-items: center; gap: 11px; padding: 10px 20px; color: var(--c-navy); text-decoration: none; font-family: var(--font-display); font-weight: 600; }
 .side a:hover { background: var(--c-mist); }
 .side a[aria-current="page"] { border-left: 3px solid var(--c-orange); background: var(--c-mist); }
+/* One stroke style for all eight, drawn in the link's own colour so the icon
+   follows the state instead of needing a second rule per state. */
+.side svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.75; }
+.side a[aria-current="page"] svg { stroke: var(--c-orange); opacity: 1; }
+.side a[aria-current="page"] { padding-left: 17px; }
 .side-note { padding: 12px 20px; font-size: 13px; color: var(--c-ink); }
 
 .work { padding: 24px; min-width: 0; }
@@ -51,7 +56,9 @@ label { display: block; font: 600 13px/1.4 var(--font-display); color: var(--c-n
 table { width: 100%; border-collapse: collapse; background: var(--c-paper); border-radius: var(--radius); overflow: hidden; }
 th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--c-line); vertical-align: middle; }
 th { font: 600 13px/1.4 var(--font-display); color: var(--c-navy); background: var(--c-mist); }
-td img { width: 64px; height: 36px; object-fit: cover; border-radius: 4px; display: block; background: var(--c-mist); }
+/* Big enough to recognise the picture, which is the whole reason it is here.
+   A list of 206 covers only loads the ones on screen. */
+td img { width: 116px; height: 65px; object-fit: cover; border-radius: 6px; display: block; background: var(--c-mist); border: 1px solid var(--c-line); }
 td details summary { cursor: pointer; font-size: 13px; }
 td details ul { margin: 6px 0 0 16px; padding: 0; font-size: 12px; color: var(--c-ink); }
 .seo { border-top: 1px solid var(--c-line); margin-top: 16px; padding-top: 14px; }

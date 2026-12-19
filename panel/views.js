@@ -5,6 +5,10 @@ import {
 } from '/admin/panel.js';
 
 const TYPE_LABEL = { news: 'Blog', projects: 'Projects', solutions: 'Solutions', page: 'Pages' };
+// Mirrors DEFAULT_COVER in src/lib/blocks.js. The API reports cover: null
+// honestly when there is none; standing a picture in its place is this screen's
+// business, not the API's.
+const DEFAULT_COVER = '/brand/default-cover.webp';
 const work = () => $('#work');
 const draftKey = (type, slug) => `xrm:draft:${type}:${slug}`;
 
@@ -31,7 +35,10 @@ async function showList(type) {
       return;
     }
     tbody.replaceChildren(...items.map((item) => el('tr', {},
-      el('td', {}, item.cover ? el('img', { src: item.cover, alt: '' }) : ''),
+      el('td', {}, el('img', {
+        src: item.cover || DEFAULT_COVER, alt: '', width: 116, height: 65,
+        loading: 'lazy', decoding: 'async'
+      })),
       el('td', {},
         el('a', { href: `#/${type}/edit/${item.slug}` }, item.title),
         el('p', { class: 'help' }, item.teaser?.slice(0, 90) || '')),
