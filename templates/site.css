@@ -608,10 +608,11 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
 /* ---------- Footer ---------- */
 .site-footer { background: var(--c-navy); color: #fff; padding: var(--s-8) 0 var(--s-5); margin-top: var(--s-8); }
 .site-footer a { color: #fff; }
-/* The mark stands on its own, as it does on the official site — no plate behind
-   it. On navy, though, the navy half of the mark is navy on navy: the "R" was
-   invisible. On this one dark background the mark is drawn in white. */
-.site-footer .logo img { height: 48px; filter: brightness(0) invert(1); }
+/* The mark keeps its own colours: blue X, navy R, orange band. On the navy
+   footer the navy R would vanish, and painting the whole mark white lost the
+   brand, so it stands on a small white plate instead. */
+.site-footer .logo { display: inline-block; background: var(--c-paper); padding: var(--s-2); border-radius: var(--radius); line-height: 0; margin-bottom: var(--s-3); }
+.site-footer .logo img { height: 48px; }
 
 .footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: var(--s-6); }
 .footer-head { color: #fff; font-size: var(--fs-base); text-transform: uppercase; letter-spacing: 0.06em; }
