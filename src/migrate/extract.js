@@ -132,8 +132,17 @@ function fromNode(node, warn, out) {
         descend(node, warn, out);
         return;
       case 'counter': {
-        const label = plaintext(textOf(find([node], (n) => hasClass(n, 'elementor-counter-title')) || { children: [] }).trim());
-        warn(`counter widget: the number is rendered by JavaScript and cannot be read from the page — value needed from Ege${label ? ` ("${label}")` : ''} (2.4.6)`);
+        // The page shows 0 until a script counts up, but the end value is in the
+        // markup as data-to-value. Read it, and write it as static text (2.4.6).
+        const part = (cls) => plaintext(textOf(find([node], (n) => hasClass(n, cls)) || { children: [] }).trim());
+        const label = part('elementor-counter-title');
+        const to = find([node], (n) => hasClass(n, 'elementor-counter-number'))?.attrs?.['data-to-value']?.trim();
+        if (!to) {
+          warn(`counter widget without a data-to-value — value needed from Ege${label ? ` ("${label}")` : ''} (2.4.6)`);
+          return;
+        }
+        const suffix = part('elementor-counter-number-suffix');
+        push(block('stat', { value: `${part('elementor-counter-number-prefix')}${to}`, ...(suffix && { suffix: ` ${suffix}` }), label }));
         return;
       }
       case 'icon-list': {
