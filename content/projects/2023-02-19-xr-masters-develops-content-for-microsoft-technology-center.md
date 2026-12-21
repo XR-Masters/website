@@ -4,7 +4,7 @@ slug: xr-masters-develops-content-for-microsoft-technology-center
 type: projects
 date: 2023-02-19
 teaser: Microsoft and XR Masters teams worked together to create hybrid experiences converging Microsoft’s cloud cognitive solutions with mixed reality visualization…
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/04/xr-masters-develops-content-for-microsoft-technology-center-0-95a03995.webp
 coverAlt: ""
 legacyUrl: /xperiences/xr-masters-develops-content-for-microsoft-technology-center/
 client: ""

@@ -4,7 +4,7 @@ slug: gyiad-blink-of-an-eye-vr-project
 type: projects
 date: 2023-11-10
 teaser: XR Masters has successfully brought to life the “Blink of an Eye” VR project initiated by GYİAD (Young Executives and Business People Association) to raise…
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/11/gyiad-blink-of-an-eye-vr-project-0-95aa2072.webp
 coverAlt: ""
 legacyUrl: /xperiences/gyiad-blink-of-an-eye-vr-project/
 client: ""

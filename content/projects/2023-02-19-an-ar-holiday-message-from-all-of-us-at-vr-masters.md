@@ -4,7 +4,7 @@ slug: an-ar-holiday-message-from-all-of-us-at-vr-masters
 type: projects
 date: 2023-02-19
 teaser: "As the VR Masters family, we wish you Happy Holidays with Augmented Reality technology and a wonderful New Year full of joy, health, abundance…"
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/04/an-ar-holiday-message-from-all-of-us-at-vr-masters-0-b090d081.webp
 coverAlt: ""
 legacyUrl: /xperiences/an-ar-holiday-message-from-all-of-us-at-vr-masters/
 client: ""

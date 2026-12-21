@@ -4,7 +4,7 @@ slug: transforming-5g-techritory-2024-with-ar-cloud
 type: projects
 date: 2024-11-18
 teaser: We are excited to share the incredible journey of transforming the ATTA Centre at 5G Techritory 2024 into a cutting-edge AR Cloud-enabled space using MyGeoVerse.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2024/11/transforming-5g-techritory-2024-with-ar-cloud-0-305c7472.webp
 coverAlt: ""
 legacyUrl: /xperiences/transforming-5g-techritory-2024-with-ar-cloud/
 client: ""

@@ -83,8 +83,34 @@ async function restItems(rest, type, log) {
   return out;
 }
 
+/**
+ * The archive card's own picture, per item path. The item page's og:image is no
+ * use for this: for 38 of 52 projects WordPress filled it with the site's default
+ * picture, so every one of those cards came out as the same dark XR logo. The
+ * card loads lazily, so the real addresses are in data-lazy-srcset, not src.
+ * @returns {Map<string, string>} item path (e.g. /xperiences/x/) -> largest image URL
+ */
+export function cardCovers(html, base) {
+  const out = new Map();
+  const origin = ORIGIN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const card = new RegExp(`<a href="${origin}(${base}[a-z0-9-]+/)">\\s*<picture>([\\s\\S]*?)</picture>`, 'gi');
+  for (const [, item, picture] of html.matchAll(card)) {
+    if (out.has(item)) continue;
+    const img = picture.slice(picture.indexOf('<img'));
+    const set = img.match(/\s(?:data-lazy-srcset|srcset)="([^"]+)"/)?.[1] || '';
+    const best = set.split(',').map((c) => c.trim().split(/\s+/))
+      .map(([url, w]) => ({ url, w: parseInt(w, 10) || 0 }))
+      .filter((c) => c.url && !c.url.startsWith('data:'))
+      .sort((a, b) => b.w - a.w)[0]?.url ||
+      img.match(/\s(?:data-lazy-src|src)="((?!data:)[^"]+)"/)?.[1];
+    if (best) out.set(item, best);
+  }
+  return out;
+}
+
 async function archiveItems(base, type, log) {
   const urls = new Set();
+  const covers = new Map();
   for (let page = 1; page <= 20; page += 1) {
     const url = page === 1 ? `${ORIGIN}${base}` : `${ORIGIN}${base}page/${page}/`;
     const html = await getHtml(url);
@@ -92,6 +118,7 @@ async function archiveItems(base, type, log) {
     const before = urls.size;
     const re = new RegExp(`href="${ORIGIN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(${base}[a-z0-9-]+/)"`, 'gi');
     for (const m of html.matchAll(re)) urls.add(m[1]);
+    for (const [item, url] of cardCovers(html, base)) if (!covers.has(item)) covers.set(item, url);
     if (urls.size === before) break;
   }
   const items = [];
@@ -106,7 +133,7 @@ async function archiveItems(base, type, log) {
       legacyUrl,
       contentHtml: html,
       fromHtml: true,
-      cover: ogImage(html),
+      cover: covers.get(legacyUrl) || ogImage(html),
       coverAlt: '',
       excerpt: metaDescription(html)
     });

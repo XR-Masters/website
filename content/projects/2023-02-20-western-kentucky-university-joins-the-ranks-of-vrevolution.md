@@ -4,7 +4,7 @@ slug: western-kentucky-university-joins-the-ranks-of-vrevolution
 type: projects
 date: 2023-02-20
 teaser: Western Kentucky University is the latest to VRevolutionize their reach with XR-Masters and MezunVR partnership.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/02/western-kentucky-university-joins-the-ranks-of-vrevolution-0-e275f82e.webp
 coverAlt: ""
 legacyUrl: /xperiences/western-kentucky-university-joins-the-ranks-of-vrevolution/
 client: ""

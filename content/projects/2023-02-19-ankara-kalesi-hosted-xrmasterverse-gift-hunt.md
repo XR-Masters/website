@@ -4,7 +4,7 @@ slug: ankara-kalesi-hosted-xrmasterverse-gift-hunt
 type: projects
 date: 2023-02-19
 teaser: XRMasterVerse Gift Hunt was launched in Istanbul and in Ankara on new year’s day and lasted for 2 days.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/04/ankara-kalesi-hosted-xrmasterverse-gift-hunt-0-45258406.webp
 coverAlt: ""
 legacyUrl: /xperiences/ankara-kalesi-hosted-xrmasterverse-gift-hunt/
 client: ""

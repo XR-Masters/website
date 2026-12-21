@@ -4,7 +4,7 @@ slug: ar-portal-opening-to-space-inside-a-hotel-lobby
 type: projects
 date: 2023-02-19
 teaser: Developed AR Portal into Space in a hotel Lobby by XR Masters.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/04/ar-portal-opening-to-space-inside-a-hotel-lobby-0-67089b55.webp
 coverAlt: ""
 legacyUrl: /xperiences/ar-portal-opening-to-space-inside-a-hotel-lobby/
 client: ""

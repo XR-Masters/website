@@ -4,7 +4,7 @@ slug: xr-master-verse-new-years-at-havensight-pier-at-us-virgin-islands
 type: projects
 date: 2023-02-19
 teaser: "2022 New Year’s at US Virgin Island’s Haven Sight Cruise Ship Pier, which also demonstrates AR Way Finding and Spatial Ads."
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/04/xr-master-verse-new-years-at-havensight-pier-at-us-virgin-islands-0-414af8d4.webp
 coverAlt: ""
 legacyUrl: /xperiences/xr-master-verse-new-years-at-havensight-pier-at-us-virgin-islands/
 client: ""

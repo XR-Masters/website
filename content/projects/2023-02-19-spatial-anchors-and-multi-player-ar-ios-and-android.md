@@ -4,7 +4,7 @@ slug: spatial-anchors-and-multi-player-ar-ios-and-android
 type: projects
 date: 2023-02-19
 teaser: VR Masters Team in Istanbul is testing SlingShot Multi Player AR Game !
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/04/spatial-anchors-and-multi-player-ar-ios-and-android-0-838f7958.webp
 coverAlt: ""
 legacyUrl: /xperiences/spatial-anchors-and-multi-player-ar-ios-and-android/
 client: ""

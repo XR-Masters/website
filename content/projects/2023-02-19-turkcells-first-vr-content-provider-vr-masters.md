@@ -4,7 +4,7 @@ slug: turkcells-first-vr-content-provider-vr-masters
 type: projects
 date: 2023-02-19
 teaser: VR Masters became Turkcell’s first VR Content Provider.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/04/turkcells-first-vr-content-provider-vr-masters-0-6fdc4cb4.webp
 coverAlt: ""
 legacyUrl: /xperiences/turkcells-first-vr-content-provider-vr-masters/
 client: ""

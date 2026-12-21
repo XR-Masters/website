@@ -4,7 +4,7 @@ slug: ankara-buyuksehir-dijital-hayvanat-bahcesinde-xr
 type: projects
 date: 2024-04-25
 teaser: "Visitors to the Digital Zoo, established by the Ankara Metropolitan Municipality, can now immerse themselves in thrilling experiences with dinosaurs using Meta…"
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2024/04/ankara-buyuksehir-dijital-hayvanat-bahcesinde-xr-0-dfbad66e.webp
 coverAlt: ""
 legacyUrl: /xperiences/ankara-buyuksehir-dijital-hayvanat-bahcesinde-xr/
 client: ""

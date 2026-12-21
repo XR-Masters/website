@@ -4,7 +4,7 @@ slug: ar-assisted-campus-tour
 type: projects
 date: 2023-02-20
 teaser: "St. Benoit Sanal Tur, a tablet/mobile AR solution available on both Google Play and Apple App Store."
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/02/ar-assisted-campus-tour-0-961fe199.webp
 coverAlt: ""
 legacyUrl: /xperiences/ar-assisted-campus-tour/
 client: ""

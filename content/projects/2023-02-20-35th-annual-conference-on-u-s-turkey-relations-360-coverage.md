@@ -4,7 +4,7 @@ slug: 35th-annual-conference-on-u-s-turkey-relations-360-coverage
 type: projects
 date: 2023-02-20
 teaser: "35th Annual Conference on US-Turkey Relations, with the attendance of high level officials from both sides, took place in DC between Oct 30th – Nov 1st, 2016."
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/02/35th-annual-conference-on-u-s-turkey-relations-360-coverage-0-92dc7990.webp
 coverAlt: ""
 legacyUrl: /xperiences/35th-annual-conference-on-u-s-turkey-relations-360-coverage/
 client: ""

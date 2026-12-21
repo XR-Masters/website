@@ -279,3 +279,11 @@ test('a Turkish item marks its own words as Turkish, and the menus stay English 
   const english = readFileSync(path.join(DIST, 'news/hololens2-demo/index.html'), 'utf8');
   assert.doesNotMatch(english, /lang="tr"/);
 });
+
+test('no two projects share one cover, which is what a fallback picture looks like', () => {
+  const seen = new Map();
+  for (const i of collect().index.filter((x) => x.type === 'projects' && x.cover && !x.cover.startsWith('/brand/'))) {
+    assert.ok(!seen.has(i.cover), `${i.slug} and ${seen.get(i.cover)} share ${i.cover}`);
+    seen.set(i.cover, i.slug);
+  }
+});

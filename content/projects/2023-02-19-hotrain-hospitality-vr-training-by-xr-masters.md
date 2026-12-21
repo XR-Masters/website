@@ -4,7 +4,7 @@ slug: hotrain-hospitality-vr-training-by-xr-masters
 type: projects
 date: 2023-02-19
 teaser: Hotrain Hospitality VR Training was given to Hotrain by XR Masters.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/04/hotrain-hospitality-vr-training-by-xr-masters-0-44280f11.webp
 coverAlt: ""
 legacyUrl: /xperiences/hotrain-hospitality-vr-training-by-xr-masters/
 client: ""

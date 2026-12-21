@@ -4,7 +4,7 @@ slug: giacomini-unival-exhibit-at-isk-sodex-2023
 type: projects
 date: 2023-11-25
 teaser: "XR Masters teamed up with United Gode, Epics Fx Studios and Augmented City to bring the visitors an unforgettable augmented reality experience at the Giacomini…"
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/11/giacomini-unival-exhibit-at-isk-sodex-2023-0-cf131a6f.webp
 coverAlt: ""
 legacyUrl: /xperiences/giacomini-unival-exhibit-at-isk-sodex-2023/
 client: ""

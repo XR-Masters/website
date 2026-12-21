@@ -4,7 +4,7 @@ slug: logo-yazilim-ar-portal-app
 type: projects
 date: 2023-02-20
 teaser: This Augmented Reality Portal application was developed by XR-Masters for Logo Yazilim.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/02/logo-yazilim-ar-portal-app-0-2842b278.webp
 coverAlt: ""
 legacyUrl: /xperiences/logo-yazilim-ar-portal-app/
 client: ""

@@ -4,7 +4,7 @@ slug: eurobasket-2017-join-sinan-guler-on-the-court-turkish-basketball-national-
 type: projects
 date: 2023-02-20
 teaser: "Turkish national team captain Sinan Güler played ball with Cammy, our 360 rig who is an achieving character ????"
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/02/eurobasket-2017-join-sinan-guler-on-the-court-turkish-basketball-national-team-captain-0-c1938c2d.webp
 coverAlt: ""
 legacyUrl: /xperiences/eurobasket-2017-join-sinan-guler-on-the-court-turkish-basketball-national-team-captain/
 client: ""

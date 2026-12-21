@@ -4,7 +4,7 @@ slug: ar-facility-visualization-digital-twin-by-xr-masters
 type: projects
 date: 2023-02-19
 teaser: This application demonstrates a use case where AR technology is utilized for facility visualization AR technology superimposes holograms or 3-dimensional text…
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/04/ar-facility-visualization-digital-twin-by-xr-masters-0-df255e02.webp
 coverAlt: ""
 legacyUrl: /xperiences/ar-facility-visualization-digital-twin-by-xr-masters/
 client: ""

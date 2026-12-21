@@ -4,7 +4,7 @@ slug: kws-collaborates-with-xr-masters-for-innovative-vr-application
 type: projects
 date: 2023-11-10
 teaser: "KWS, ranked as the fourth largest seed producer globally, has partnered with XR Masters to develop a cutting-edge Meta Quest 2 VR application for their corn and…"
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/11/kws-collaborates-with-xr-masters-for-innovative-vr-application-0-b19b561a.webp
 coverAlt: ""
 legacyUrl: /xperiences/kws-collaborates-with-xr-masters-for-innovative-vr-application/
 client: ""

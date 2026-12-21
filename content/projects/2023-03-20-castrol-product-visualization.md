@@ -4,7 +4,7 @@ slug: castrol-product-visualization
 type: projects
 date: 2023-03-20
 teaser: Castol Edge and Castrol Magnatec packs in Turkey are now AR enabled.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/03/castrol-product-visualization-0-895b46ca.webp
 coverAlt: ""
 legacyUrl: /xperiences/castrol-product-visualization/
 client: ""

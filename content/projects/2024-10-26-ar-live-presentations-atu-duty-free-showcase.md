@@ -4,7 +4,7 @@ slug: ar-live-presentations-atu-duty-free-showcase
 type: projects
 date: 2024-10-26
 teaser: "This project highlights the dynamic and vibrant duty-free area at Salalah International Airport, presented through a state-of-the-art AR Live Presentations…"
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2024/10/ar-live-presentations-atu-duty-free-showcase-0-98c4aed8.webp
 coverAlt: ""
 legacyUrl: /xperiences/ar-live-presentations-atu-duty-free-showcase/
 client: ""

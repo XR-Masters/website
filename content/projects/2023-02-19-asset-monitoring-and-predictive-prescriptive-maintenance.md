@@ -4,7 +4,7 @@ slug: asset-monitoring-and-predictive-prescriptive-maintenance
 type: projects
 date: 2023-02-19
 teaser: XR Masters Asset Monitoring &amp; Maintenance solutions enables the field team member to view on-asset real time data fed by the sensors directly to the MR headset.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/04/asset-monitoring-and-predictive-prescriptive-maintenance-0-9e5b6ba6.webp
 coverAlt: ""
 legacyUrl: /xperiences/asset-monitoring-and-predictive-prescriptive-maintenance/
 client: ""

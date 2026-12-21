@@ -4,7 +4,7 @@ slug: basak-tractor-manufacturing-plant-360-vr-tour
 type: projects
 date: 2023-02-21
 teaser: XR-Masters is proud to announce another 360 tour in partnership with another industry giant of Turkey.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/02/basak-tractor-manufacturing-plant-360-vr-tour-0-d8161725.webp
 coverAlt: ""
 legacyUrl: /xperiences/basak-tractor-manufacturing-plant-360-vr-tour/
 client: ""

@@ -4,7 +4,7 @@ slug: bogazici-university-it-club-presentation-on-open-ar-cloud
 type: projects
 date: 2023-02-19
 teaser: XR Masters CEO Ali C. Hantal talks about Open AR Cloud during his speech at the annual Compec (Bogazici University IT Club) Summit.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/04/bogazici-university-it-club-presentation-on-open-ar-cloud-0-935c7476.webp
 coverAlt: ""
 legacyUrl: /xperiences/bogazici-university-it-club-presentation-on-open-ar-cloud/
 client: ""

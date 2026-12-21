@@ -4,7 +4,7 @@ slug: opet-respect-for-history-project-360-coverage
 type: projects
 date: 2023-03-20
 teaser: "OPET, one of Turkey’s leading fuel-oil distributor companies has been running a very special project: Respect For History."
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/03/opet-respect-for-history-project-360-coverage-0-5aafa3b2.webp
 coverAlt: ""
 legacyUrl: /xperiences/opet-respect-for-history-project-360-coverage/
 client: ""

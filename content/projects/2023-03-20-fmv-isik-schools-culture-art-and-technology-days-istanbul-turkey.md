@@ -4,7 +4,7 @@ slug: fmv-isik-schools-culture-art-and-technology-days-istanbul-turkey
 type: projects
 date: 2023-03-20
 teaser: FMV Işık Schools became the first highschool testbed partner of Open AR Cloud.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/03/fmv-isik-schools-culture-art-and-technology-days-istanbul-turkey-0-d19e8cd9.webp
 coverAlt: ""
 legacyUrl: /xperiences/fmv-isik-schools-culture-art-and-technology-days-istanbul-turkey/
 client: ""

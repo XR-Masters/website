@@ -4,7 +4,7 @@ slug: ar-chitect-promotional-video-by-vr-masters
 type: projects
 date: 2023-02-19
 teaser: Our interoperability demo from the OGC’s 128th Member Meeting has been featured in the latest issue of GIM International! GIM
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/04/ar-chitect-promotional-video-by-vr-masters-0-e84c4391.webp
 coverAlt: ""
 legacyUrl: /xperiences/ar-chitect-promotional-video-by-vr-masters/
 client: ""

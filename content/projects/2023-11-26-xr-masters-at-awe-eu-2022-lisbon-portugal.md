@@ -4,7 +4,7 @@ slug: xr-masters-at-awe-eu-2022-lisbon-portugal
 type: projects
 date: 2023-11-26
 teaser: "Visitors at the AWE EU 2022 event in Lisbon, which took place on October 20-21, 2022, were given the opportunity to immerse themselves in the captivating Magic…"
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/04/xr-masters-at-awe-eu-2022-lisbon-portugal-0-40f81d35.webp
 coverAlt: ""
 legacyUrl: /xperiences/xr-masters-at-awe-eu-2022-lisbon-portugal/
 client: ""

@@ -4,7 +4,7 @@ slug: enerjisa-business-intelligence-analytics-hololens-dashroom
 type: projects
 date: 2023-03-20
 teaser: This HoloLens2 application is developed by XR Masters for Enerjisa.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/03/enerjisa-business-intelligence-analytics-hololens-dashroom-0-a1c2c7f7.webp
 coverAlt: ""
 legacyUrl: /xperiences/enerjisa-business-intelligence-analytics-hololens-dashroom/
 client: ""

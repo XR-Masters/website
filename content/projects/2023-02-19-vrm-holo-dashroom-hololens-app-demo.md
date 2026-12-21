@@ -4,7 +4,7 @@ slug: vrm-holo-dashroom-hololens-app-demo
 type: projects
 date: 2023-02-19
 teaser: "We specialize in Intelligent Augmented Data Visualization solutions and our Hololens DashRoom application is one of our holographic BI tools, where we work with…"
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/04/vrm-holo-dashroom-hololens-app-demo-0-75d2b0af.webp
 coverAlt: ""
 legacyUrl: /xperiences/vrm-holo-dashroom-hololens-app-demo/
 client: ""

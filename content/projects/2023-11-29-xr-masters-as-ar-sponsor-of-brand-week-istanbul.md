@@ -4,7 +4,7 @@ slug: xr-masters-as-ar-sponsor-of-brand-week-istanbul
 type: projects
 date: 2023-11-29
 teaser: "XR Masters proudly sponsored and showcased at Brand Week Istanbul 2023. Through our MyGeoVerse© platform, we developed a custom AR game for Brand Week Istanbul…"
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/11/xr-masters-as-ar-sponsor-of-brand-week-istanbul-0-81f2926b.webp
 coverAlt: ""
 legacyUrl: /xperiences/xr-masters-as-ar-sponsor-of-brand-week-istanbul/
 client: ""

@@ -4,7 +4,7 @@ slug: is-bankasi-360-vr-data-center-tour
 type: projects
 date: 2023-03-20
 teaser: XR-Masters’ 360 VR Video Production team covered the İş Bankası Data Center facilities and created a 360 VR facility tour video.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/03/is-bankasi-360-vr-data-center-tour-0-41fe9617.webp
 coverAlt: ""
 legacyUrl: /xperiences/is-bankasi-360-vr-data-center-tour/
 client: ""

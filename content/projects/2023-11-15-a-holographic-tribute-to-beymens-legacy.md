@@ -4,7 +4,7 @@ slug: a-holographic-tribute-to-beymens-legacy
 type: projects
 date: 2023-11-15
 teaser: "In a groundbreaking innovation, we brought this one-of-a-kind collection—featuring only one piece per design—to life across multiple store windows through…"
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2025/02/a-holographic-tribute-to-beymens-legacy-0-00aaf1c6.webp
 coverAlt: ""
 legacyUrl: /xperiences/a-holographic-tribute-to-beymens-legacy/
 client: ""

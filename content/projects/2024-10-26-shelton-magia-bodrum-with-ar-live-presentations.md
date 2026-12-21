@@ -4,7 +4,7 @@ slug: shelton-magia-bodrum-with-ar-live-presentations
 type: projects
 date: 2024-10-26
 teaser: "To bring the essence of Magia Bodrum to life, the project employs XR Masters’ cutting-edge AR Live Presentations solution, powered by the MyGeoVerse Platform."
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2024/10/shelton-magia-bodrum-with-ar-live-presentations-0-4ad91212.webp
 coverAlt: ""
 legacyUrl: /xperiences/shelton-magia-bodrum-with-ar-live-presentations/
 client: ""

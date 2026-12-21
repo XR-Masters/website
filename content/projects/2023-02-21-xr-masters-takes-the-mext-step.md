@@ -4,7 +4,7 @@ slug: xr-masters-takes-the-mext-step
 type: projects
 date: 2023-02-21
 teaser: "As a Microsoft business partner, XR Masters took part in the opening of the Microsoft Manufacturing Core."
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/02/xr-masters-takes-the-mext-step-0-83f343a5.webp
 coverAlt: ""
 legacyUrl: /xperiences/xr-masters-takes-the-mext-step/
 client: ""

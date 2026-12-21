@@ -4,7 +4,7 @@ slug: xr-masters-at-snowbreak-2024
 type: projects
 date: 2024-02-20
 teaser: "XR Masters was the XR Sponsor of the 2024 edition of SnowBreak, organized by Bogazici University’s Sports Committee, held in Uludag between February 4-8."
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2024/02/xr-masters-at-snowbreak-2024-0-cc8c8619.webp
 coverAlt: ""
 legacyUrl: /xperiences/xr-masters-at-snowbreak-2024/
 client: ""

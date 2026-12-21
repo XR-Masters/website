@@ -4,7 +4,7 @@ slug: ny-bagel-fest-installation-by-steve-black
 type: projects
 date: 2023-03-20
 teaser: A Flock of Bagels was a spontaneous work of AR art co-created by Steven Pagnotta of Moe’s Broadway Bagels (Denver/Boulder) and Stephen Black.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/02/ny-bagel-fest-installation-by-steve-black-0-542bc8ee.webp
 coverAlt: ""
 legacyUrl: /xperiences/ny-bagel-fest-installation-by-steve-black/
 client: ""

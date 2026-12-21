@@ -4,7 +4,7 @@ slug: vrm-ar-brochures
 type: projects
 date: 2023-02-19
 teaser: Mezun AR Reader is developed for Mezun Group.
-cover: /assets/2020/12/home-page-0-7112e40d.webp
+cover: /assets/2023/04/vrm-ar-brochures-0-6806d300.webp
 coverAlt: ""
 legacyUrl: /xperiences/vrm-ar-brochures/
 client: ""
