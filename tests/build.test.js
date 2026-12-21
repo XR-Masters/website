@@ -92,18 +92,20 @@ test('the navigation opens without JavaScript and marks the current page', () =>
   assert.match(css, /\.has-panel:focus-within > \.nav-panel/, 'the panel must open on focus, not only hover');
 });
 
-test('a long listing is paginated with plain links, and carries no hidden toggle (L4)', () => {
-  // The CSS-only load-more was removed: clicking its label moved focus to the
-  // hidden checkbox and Chrome scrolled the page, which is the jump L4 forbids.
-  // tests/browser.test.js proves the pager does not do that.
+test('Load more is a plain link to the next page, with no hidden toggle (L4)', () => {
+  // Never the CSS checkbox again: clicking its label moved focus to it and Chrome
+  // scrolled the page. A link works with no script; reveal.js enhances it.
   const listing = read('news/index.html');
-  assert.doesNotMatch(listing, /batch-toggle|load-more/, 'the hidden toggle is back');
+  assert.doesNotMatch(listing, /batch-toggle|<label class="load-more/, 'the hidden toggle is back');
+  assert.doesNotMatch(listing, /class="pager"|>Older<|>Newer</, 'Older/Newer is back');
   const pages = result.files.filter((f) => /^news\/page\/\d+\/index\.html$/.test(f));
   assert.ok(pages.length > 0, 'a 200-post listing must be paginated');
-  assert.match(listing, /<nav class="pager"/);
-  assert.match(listing, /rel="next" href="\/news\/page\/2\/"/);
-  const second = read('news/page/2/index.html');
-  assert.match(second, /rel="prev" href="\/news\/"/);
+  assert.match(listing, /<a class="btn btn-secondary load-more-btn" rel="next" href="\/news\/page\/2\/" data-load-more/);
+  // The count is what is really left after this page.
+  const news = result.index.filter((i) => i.type === 'news').length;
+  assert.match(listing, new RegExp(`aria-label="Load more, ${news - 12} more news"`));
+  // The last page has nothing more to load, so it offers nothing.
+  assert.doesNotMatch(read(pages.sort((a, b) => parseInt(a.split('/')[2]) - parseInt(b.split('/')[2])).at(-1)), /data-load-more/);
 });
 
 test('a draft never reaches dist', () => {

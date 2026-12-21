@@ -107,6 +107,29 @@ img, svg { max-width: 100%; height: auto; }
 .btn-ghost { background: var(--c-mist); color: var(--c-navy); }
 .btn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
 
+/* Load more (9.2): one wide control under the grid. The orange count says how
+   much is still to come; while the next set is on its way the pill dims and a
+   bar runs along its bottom edge, so a slow line does not look like a dead click. */
+.load-more { display: flex; justify-content: center; margin-top: var(--s-8); }
+.load-more-btn {
+  position: relative; overflow: hidden;
+  gap: var(--s-3); min-width: 280px; border-radius: 999px;
+  padding: var(--s-4) var(--s-4) var(--s-4) var(--s-7);
+}
+.load-more-btn:hover, .load-more-btn:focus-visible { background: var(--c-navy); color: #fff; }
+.load-more-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 2.25em; height: 2.25em; padding: 0 var(--s-2); border-radius: 999px;
+  background: var(--c-orange); color: #fff; font: 700 var(--fs-s)/1 var(--font-body);
+}
+.load-more-btn[aria-busy="true"] { cursor: progress; opacity: 0.75; }
+.load-more-btn[aria-busy="true"]::after {
+  content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 40%;
+  background: var(--c-orange); animation: load-more-run 900ms var(--ease) infinite;
+}
+@keyframes load-more-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .load-more-btn[aria-busy="true"]::after { animation: none; width: 100%; } }
+
 .more-link { font-family: var(--font-display); font-weight: 600; }
 .more-link::after { content: " \2192"; }
 
@@ -761,7 +784,7 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
 }
 
 @media print {
-  .site-header, .site-footer, .share, .cta-band, .pager { display: none; }
+  .site-header, .site-footer, .share, .cta-band, .load-more { display: none; }
   body { color: #000; }
   /* A printed page is never scrolled, so nothing may wait to be revealed. */
   .js .reveal { opacity: 1; transform: none; }

@@ -10,8 +10,8 @@ import { cardGrid, breadcrumb, breadcrumbLd, itemListLd, ctaBand, card } from '.
 /**
  * Items per listing page. Every card ships a cover, so the number is what the
  * largest contentful paint costs: 36 covers put /news/ at 83 on Lighthouse against
- * a target of 95, and 12 puts it back with the rest. Older items are one plain
- * link away (9.2).
+ * a target of 95, and 12 puts it back with the rest. The rest arrive by Load
+ * more, twelve at a time (9.2).
  */
 export const PER_PAGE = 12;
 
@@ -43,12 +43,16 @@ export function renderListing(type, ctx, { page = 1, pages = 1, items: pageItems
 
   const empty = `<p class="lede">Nothing here yet. The first ${plaintext(t.singular.toLowerCase())} will appear on this page the moment it is published.</p>`;
 
-  // Plain links, so page two is a real address a search engine and a reader can
-  // both reach (R1).
-  const pager = pages > 1 ? `<nav class="pager" aria-label="${escapeHtml(t.plural)} pages">
-  ${page > 1 ? `<a class="btn btn-secondary" rel="prev" href="${escapeHtml(listingPageUrl(type, page - 1))}">Newer</a>` : ''}
-  <p class="pager-count">Page ${page} of ${pages}</p>
-  ${page < pages ? `<a class="btn btn-secondary" rel="next" href="${escapeHtml(listingPageUrl(type, page + 1))}">Older</a>` : ''}
+  // Load more (9.2). Without a script it is a plain link to the next page, a real
+  // address a reader and a search engine can both follow (R1). templates/reveal.js
+  // turns the click into an in-place append, without changing the address, so a
+  // reload starts again at the first set. No hidden checkbox, so no jump (L4).
+  const total = type === 'solutions' ? items.length : ofType(ctx.index, type).length;
+  const left = Math.max(0, total - page * PER_PAGE);
+  const noun = plaintext((left === 1 ? t.singular : t.plural).toLowerCase());
+  const pager = page < pages ? `<nav class="load-more" aria-label="More ${escapeHtml(t.plural.toLowerCase())}">
+  <a class="btn btn-secondary load-more-btn" rel="next" href="${escapeHtml(listingPageUrl(type, page + 1))}" data-load-more aria-label="Load more, ${left} more ${noun}">Load more <span class="load-more-count" aria-hidden="true">${left}</span></a>
+  <p class="sr-only" aria-live="polite" data-load-more-status></p>
 </nav>` : '';
 
   const main = `<div class="wrap article-breadcrumb">${breadcrumb(trail)}</div>

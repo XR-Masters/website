@@ -75,10 +75,9 @@ export function breadcrumbLd(trail, baseUrl) {
 }
 
 /**
- * A grid of cards. There is no in-page "load more": a label click moves focus to
- * the hidden checkbox and Chrome scrolls the page, which is exactly the jump L4
- * forbids — proven in tests/browser.test.js, and not fixable in CSS. Older items
- * live on /news/page/2/ and so on: real addresses, plain links, no JavaScript.
+ * A grid of cards. Older items live on /news/page/2/ and so on: real addresses.
+ * Load more links there, and templates/reveal.js appends the next page's cards in
+ * place. Never a CSS checkbox: its label click scrolls the page (L4).
  */
 export function cardGrid(items, { showClient = false, level = 3, variants } = {}) {
   if (!items.length) return '';

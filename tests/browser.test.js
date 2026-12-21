@@ -109,23 +109,29 @@ test('the whole site works with JavaScript disabled (R1)', async () => {
   await context.close();
 });
 
-test('paging to older items keeps the reader where they are and needs no script (L4)', async () => {
+test('Load more appends in place, keeps the reader where they are, and a reload starts over (L4)', async () => {
   const { context, page } = await open('/news/');
-  assert.equal(await page.locator('label.load-more').count(), 0, 'the hidden toggle is back');
+  const cards = page.locator('.listing .grid > article.card');
+  assert.equal(await cards.count(), 12);
+  const more = page.locator('[data-load-more]');
+  await more.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  await more.click();
+  await page.waitForFunction(() => document.querySelectorAll('.listing .grid > article.card').length === 24);
+  assert.equal(new URL(page.url()).pathname, '/news/', 'the address must not change');
+  assert.equal(await page.evaluate(() => window.scrollY), before, 'the page jumped (L4)');
+  assert.equal(await page.evaluate(() => document.activeElement?.closest('article.card') !== null), true,
+    'focus must land on the first new card');
+  await page.reload();
+  assert.equal(await cards.count(), 12, 'a reload starts again at the first set');
 
-  const next = page.locator('.pager a[rel="next"]');
-  assert.equal(await next.count(), 1, 'a long listing must offer the next page');
-  await next.click();
-  await page.waitForURL('**/news/page/2/');
-  assert.equal(await page.evaluate(() => window.scrollY), 0, 'a new page starts at the top');
-  assert.ok(await page.locator('article.card').count() > 0);
-
-  // And back again, without JavaScript at all.
+  // Without JavaScript it is a link to the next page, and it still works.
   const plain = await browser.newContext({ javaScriptEnabled: false });
   const plainPage = await plain.newPage();
-  await plainPage.goto(`${base}/news/page/2/`);
-  await plainPage.locator('.pager a[rel="prev"]').click();
-  await plainPage.waitForURL(`${base}/news/`);
+  await plainPage.goto(`${base}/news/`);
+  await plainPage.locator('[data-load-more]').click();
+  await plainPage.waitForURL(`${base}/news/page/2/`);
+  assert.ok(await plainPage.locator('article.card').count() > 0);
   await plain.close();
   await context.close();
 });
