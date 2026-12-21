@@ -439,6 +439,31 @@ img, svg { max-width: 100%; height: auto; }
 .prose-list li { margin-bottom: var(--s-2); }
 .prose img, .gallery img, .figure img { border-radius: var(--radius); }
 .figure { margin: var(--s-6) 0; }
+
+/* Columns (6.5): side by side from tablet width up, stacked below it, so a
+   phone reads them top to bottom in the order they were written. */
+.columns { display: grid; gap: var(--s-5) var(--s-8); align-items: start; margin: var(--s-8) 0; }
+@media (min-width: 900px) {
+  .columns { grid-template-columns: 1fr 1fr; }
+  .columns[data-ratio="3-2"] { grid-template-columns: 3fr 2fr; }
+  .columns[data-ratio="2-3"] { grid-template-columns: 2fr 3fr; }
+  /* A column holding only a video stays in view while the long text beside it
+     scrolls past: the picture keeps its place in the story. */
+  .col:has(> .video:only-child) { position: sticky; top: var(--s-9); }
+}
+/* Stacked on a phone, a picture follows the text it belongs to, whichever side
+   it stood on: otherwise a mirrored section puts its video above its own heading. */
+@media (max-width: 899px) { .col:has(> .video:only-child, > img:only-child) { order: 1; } }
+.col > :first-child { margin-top: 0; }
+.col > p { margin: 0 0 var(--s-5); }
+.col > h3 { font-size: var(--fs-xl); margin: var(--s-6) 0 var(--s-3); }
+.col .video, .col figure { margin-inline: 0; }
+
+/* Wide pages (layout: wide): the page uses the full width for columns and
+   pictures, while plain running text keeps the reading measure. */
+.article.layout-wide > .prose { grid-column: full; width: min(var(--wrap), 100% - var(--s-6)); max-width: none; margin-inline: auto; }
+.layout-wide .prose > :not(.columns, .figure, .video, .logo-strip, img) { max-width: var(--reading); margin-inline: auto; }
+.layout-wide .prose > .figure, .layout-wide .prose > .video { margin-inline: 0; }
 .figure figcaption, .video figcaption { font-size: var(--fs-s); color: var(--c-ink); margin-top: var(--s-2); }
 blockquote {
   margin: var(--s-6) 0;
