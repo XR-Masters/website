@@ -38,7 +38,7 @@ export function renderListing(type, ctx, { page = 1, pages = 1, items: pageItems
   // On a listing the cards sit directly under the h1, so their titles are h2 —
   // heading levels never skip (Part 14).
   const body = type === 'solutions'
-    ? solutionList(items)
+    ? solutionList(items, ctx.variants)
     : cardGrid(items, { showClient: type === 'projects', level: 2, variants: ctx.variants });
 
   const empty = `<p class="lede">Nothing here yet. The first ${plaintext(t.singular.toLowerCase())} will appear on this page the moment it is published.</p>`;
@@ -84,10 +84,12 @@ ${ctaBand(ctx.site)}`;
   };
 }
 
-function solutionList(items) {
+/** The solutions page: each solution with its own cover photo, in `order`. */
+function solutionList(items, variants = {}) {
   if (!items.length) return '';
-  return `<ul class="solution-boxes">${items.map((s) => `
+  return `<ul class="solution-boxes solution-list">${items.map((s) => `
   <li class="solution-box">
+    ${s.cover ? `<a class="solution-cover" href="${escapeHtml(s.url)}" tabindex="-1" aria-hidden="true">${image(s.cover, '', { width: 800, height: 450, widths: variants?.[s.cover], sizes: '(max-width: 700px) 92vw, 400px' })}</a>` : ''}
     ${s.icon ? image(s.icon, '', { width: 32, height: 32, className: 'solution-icon' }) : ''}
     <h2><a href="${escapeHtml(s.url)}">${plaintext(s.title)}</a></h2>
     <p>${plaintext(s.summary || s.teaser)}</p>

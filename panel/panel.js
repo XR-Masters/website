@@ -339,45 +339,25 @@ export function watchSelection(node, sync) {
   node.addEventListener('blur', () => setTimeout(() => { if (!toolbar?.contains(document.activeElement)) closeToolbar(); }, 150));
 }
 
-/* ---------- the slash menu ---------- */
+/* ---------- the block picker ---------- */
 
+// No floating drop-down: the choices open in the page itself, as a grid of
+// buttons right where the block will go, and one click adds it. Escape or
+// "Cancel" closes it. "/" in an empty block opens the same grid.
 function openSlashMenu(anchor, onPick) {
-  const box = el('div', { class: 'slash', role: 'listbox', 'aria-label': 'Insert a block' });
-  let query = '';
-  let selected = 0;
-  const draw = () => {
-    const matches = BLOCK_MENU.filter((b) => b.label.toLowerCase().includes(query.toLowerCase()));
-    selected = Math.min(selected, Math.max(0, matches.length - 1));
-    box.replaceChildren(...matches.map((item, i) => el('button', {
-      type: 'button', role: 'option', 'aria-selected': i === selected ? 'true' : 'false',
+  document.querySelector('.slash')?.remove();
+  const close = () => { box.remove(); document.removeEventListener('keydown', onKey, true); };
+  const box = el('div', { class: 'slash', role: 'group', 'aria-label': 'Add a block' },
+    ...BLOCK_MENU.map((item) => el('button', {
+      type: 'button', title: item.hint,
       onclick: () => { close(); onPick(item); }
-    }, el('span', {}, item.label), el('small', {}, item.hint))));
-    if (!matches.length) box.replaceChildren(el('p', {}, 'Nothing matches'));
-    box.dataset.count = matches.length;
-  };
-  const close = () => {
-    box.remove();
-    document.removeEventListener('keydown', onKey, true);
-    document.removeEventListener('click', onClickAway, true);
-  };
-  function onKey(event) {
-    const matches = BLOCK_MENU.filter((b) => b.label.toLowerCase().includes(query.toLowerCase()));
-    if (event.key === 'Escape') { event.preventDefault(); close(); return; }
-    if (event.key === 'ArrowDown') { event.preventDefault(); selected = (selected + 1) % matches.length; draw(); return; }
-    if (event.key === 'ArrowUp') { event.preventDefault(); selected = (selected - 1 + matches.length) % matches.length; draw(); return; }
-    if (event.key === 'Enter') { event.preventDefault(); close(); if (matches[selected]) onPick(matches[selected]); return; }
-    if (event.key === 'Backspace' && query === '') { close(); return; }
-    if (event.key === 'Backspace') { query = query.slice(0, -1); draw(); return; }
-    if (event.key.length === 1) { query += event.key; draw(); }
-  }
-  function onClickAway(event) { if (!box.contains(event.target)) close(); }
-  const rect = anchor.getBoundingClientRect();
-  box.style.left = `${Math.round(rect.left + window.scrollX)}px`;
-  box.style.top = `${Math.round(rect.bottom + window.scrollY + 4)}px`;
-  document.body.append(box);
-  draw();
+    }, el('span', {}, item.label), el('small', {}, item.hint))),
+    el('button', { type: 'button', class: 'slash-cancel', onclick: () => close() }, el('span', {}, 'Cancel')));
+  function onKey(event) { if (event.key === 'Escape') { event.preventDefault(); close(); anchor.focus?.(); } }
+  const spot = anchor.closest('.block') || anchor.closest('p') || anchor;
+  spot.after(box);
+  box.querySelector('button').focus();
   document.addEventListener('keydown', onKey, true);
-  document.addEventListener('click', onClickAway, true);
 }
 
 /* ---------- media ---------- */

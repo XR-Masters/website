@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { collect, repoPath, ROOT } from './collect.js';
 import { LISTED_TYPES } from '../lib/types.js';
+import { solutionsInOrder } from '../lib/index-query.js';
 import { outputPath } from '../lib/urls.js';
 import { renderItem, renderStatic } from './render-item.js';
 import { renderListing, render404, paginate, listingPageUrl } from './render-listing.js';
@@ -86,7 +87,8 @@ export function build(options = {}) {
     // A listing longer than one page becomes /news/, /news/page/2/, and so on: real
     // addresses, plain links, no JavaScript (R1).
     const all = ctx.index.filter((i) => i.type === type);
-    const batches = paginate(type === 'solutions' ? all : [...all].sort((a, b) => (a.date < b.date ? 1 : -1)));
+    // Solutions follow their `order` field, everything else is newest first.
+    const batches = paginate(type === 'solutions' ? solutionsInOrder(ctx.index) : [...all].sort((a, b) => (a.date < b.date ? 1 : -1)));
     batches.forEach((items, i) => {
       const page = i + 1;
       emit(listingPageUrl(type, page), take(renderListing(type, ctx, { page, pages: batches.length, items })));

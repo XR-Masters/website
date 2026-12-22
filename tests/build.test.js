@@ -289,3 +289,14 @@ test('no two projects share one cover, which is what a fallback picture looks li
     seen.set(i.cover, i.slug);
   }
 });
+
+test('the solutions page follows each solution\'s order, and shows its own photo', () => {
+  const html = read('solutions/index.html');
+  const shown = [...html.matchAll(/<h2><a href="\/solutions\/([^/]+)\//g)].map((m) => m[1]);
+  const expected = result.index.filter((i) => i.type === 'solutions')
+    .sort((a, b) => (a.order ?? 999) - (b.order ?? 999)).map((i) => i.slug);
+  assert.deepEqual(shown, expected);
+  for (const s of result.index.filter((i) => i.type === 'solutions' && i.cover)) {
+    assert.ok(html.includes(`src="${s.cover}"`), `${s.slug} shows no photo on the solutions page`);
+  }
+});

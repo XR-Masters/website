@@ -386,6 +386,12 @@ img, svg { max-width: 100%; height: auto; }
 .solution-box h3 a { color: var(--c-navy); text-decoration: none; }
 .solution-box p { margin: 0; font-size: var(--fs-s); }
 .solution-icon { width: 32px; height: 32px; margin-bottom: var(--s-3); }
+/* The solutions page: the box opens with the solution's own photo, edge to edge. */
+.solution-list .solution-box { display: flex; flex-direction: column; gap: var(--s-2); }
+.solution-cover { display: block; margin: calc(var(--s-5) * -1) calc(var(--s-5) * -1) var(--s-3); aspect-ratio: 16 / 9; overflow: hidden; background: var(--c-mist); }
+.solution-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 300ms var(--ease); }
+.solution-box:hover .solution-cover img { transform: scale(1.03); }
+.solution-list .more-link { margin-top: auto; }
 
 /* ---------- Article / prose (8.4.10) ---------- */
 /* Every article and page opens on a mist band, the way the homepage does, so a
@@ -777,7 +783,7 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .btn:hover, .card:hover, .solution-box:hover { transform: none; }
+  .btn:hover, .card:hover, .solution-box:hover, .solution-box:hover .solution-cover img { transform: none; }
   body::before { animation: none; }
   body::after { animation: none; transform: scaleX(-1); }
   .js .reveal { opacity: 1; transform: none; }
