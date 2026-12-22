@@ -61,3 +61,12 @@
   --c-soon-line: #9cc0e4;
   --c-serp-link: #1a0dab; /* the blue Google prints a result title in */
 }
+
+/* The panel's two themes (panel/panel.css). The site never sets data-theme. */
+:root { --c-p-bar: #0b3550; --c-p-chip: #2a3138; --p-head: var(--c-navy); }
+:root[data-theme="light"] { --c-paper: #f1f3f6; --c-mist: #e4e8ed; --c-faint: #eaedf1; --c-line: #d3dae1; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --p-head: #e6edf3; --c-ink: #c3ccd5; --c-paper: #1e2731; --c-mist: #151c24; --c-faint: #242e39;
+  --c-line: #34414e; --c-hint: #8492a0; --c-blue: #7cc4ef; --c-serp-link: #8ab4f8;
+}

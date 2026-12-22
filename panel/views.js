@@ -402,6 +402,19 @@ async function showDashboard() {
 
 /* ---------- the editor ---------- */
 
+/* Ready-made blocks per type. A picture or video left empty is dropped on save,
+   so a starter never blocks publishing. */
+const STARTERS = {
+  news: [['text'], ['image'], ['text'], ['video'], ['text']],
+  solutions: [['text'], ['gallery'], ['text'], ['video'],
+    ['cta', { title: "Let's Discover Your Business' Potential Together", button: { label: 'Contact Us', href: '/contact-us/', variant: 'primary' } }]],
+  projects: [['text'], ['heading', { level: 2, html: 'The challenge' }], ['text'],
+    ['heading', { level: 2, html: 'What we built' }], ['text'], ['gallery'], ['video'],
+    ['heading', { level: 2, html: 'The result' }], ['text']]
+};
+const starterBlocks = (type) => (STARTERS[type] || []).map(([t, props]) => newBlock(t, defaultProps(t, props || {})));
+const filled = (b) => !((b.type === 'gallery' && !b.props?.items?.length) || (b.type === 'video' && !b.props?.id) || (b.type === 'image' && !b.props?.src));
+
 async function showEditor(type, slug) {
   setCurrent(type);
   const isNew = !slug;
@@ -419,7 +432,8 @@ async function showEditor(type, slug) {
     type,
     slug: loaded.item.slug || '',
     data: { ...loaded.item },
-    blocks: JSON.parse(loaded.body || '{"blocks":[]}').blocks || [],
+    // A new item opens with its type's ready-made blocks, as the old editor did.
+    blocks: isNew ? starterBlocks(type) : JSON.parse(loaded.body || '{"blocks":[]}').blocks || [],
     rev: loaded.rev,
     originalSlug: isNew ? null : loaded.item.slug,
     dirty: false
@@ -655,7 +669,7 @@ async function showEditor(type, slug) {
           type,
           slug: doc.slug,
           data: { ...doc.data, title: doc.data.title || '' },
-          body: JSON.stringify({ blocks: doc.blocks }),
+          body: JSON.stringify({ blocks: doc.blocks.filter(filled) }),
           originalType: doc.originalSlug ? type : undefined,
           originalSlug: doc.originalSlug || undefined,
           baseRev: doc.rev || undefined

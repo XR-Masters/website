@@ -70,9 +70,8 @@ test('writing a post: title, a block, the right rail, and save', async () => {
   // The slug follows the title until someone types their own.
   assert.equal(await page.locator('.rail input[type="text"]').first().inputValue(), SLUG);
 
-  await page.locator('.blocks button', { hasText: 'Add the first block' }).click();
-  await page.waitForSelector('.slash', { timeout: 30000 });
-  await page.locator('.slash button', { hasText: 'Text' }).first().click();
+  // A new post opens with its type's ready-made blocks, the first one a paragraph.
+  assert.ok(await page.locator('.blocks .block').count() > 1, 'the new post has no ready-made blocks');
   const block = page.locator('.blocks [contenteditable]').first();
   await block.click();
   await block.type('This paragraph was typed into the panel.');
@@ -203,10 +202,6 @@ test('the media library lists files, shows what uses them, and refuses a used on
 test('the selection toolbar formats text without a browser popup (12.3, R15)', async () => {
   await page.goto(`${base}/admin/#/news/new`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.doc-title', { timeout: 30000 });
-  await page.locator('.blocks button', { hasText: 'Add the first block' }).click();
-  await page.waitForSelector('.slash', { timeout: 30000 });
-  await page.locator('.slash button', { hasText: 'Text' }).first().click();
-
   const block = page.locator('.blocks [contenteditable]').first();
   await block.click();
   await block.type('Make this bold please');

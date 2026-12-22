@@ -2,8 +2,17 @@
 @import url('/admin/tokens.css');
 
 *, *::before, *::after { box-sizing: border-box; }
+
+/* Two themes, set in tokens.css: light is a softened white, dark flips every
+   surface and every text colour together, so headings, labels
+   and block outlines stay readable in both. Navy bars and buttons keep
+   their colour. Toggle: the Dark mode button in the top bar. */
+:root[data-theme="dark"] .btn, :root[data-theme="dark"] .bar, :root[data-theme="dark"] .toolbar, :root[data-theme="dark"] .toast { background-color: var(--c-p-bar); }
+:root[data-theme="dark"] .btn.primary { background-color: var(--c-orange); }
+:root[data-theme="dark"] .btn.danger { background-color: var(--c-bad); }
+:root[data-theme="dark"] .btn.quiet, :root[data-theme="dark"] .btn.ghost { background-color: transparent; }
 body { margin: 0; background: var(--c-mist); color: var(--c-ink); font: 400 16px/1.6 var(--font-body); }
-h1, h2, h3 { font-family: var(--font-display); color: var(--c-navy); line-height: 1.2; }
+h1, h2, h3 { font-family: var(--font-display); color: var(--p-head); line-height: 1.2; }
 a { color: var(--c-blue); }
 :focus-visible { outline: 3px solid var(--c-sky); outline-offset: 2px; }
 
@@ -19,7 +28,7 @@ a { color: var(--c-blue); }
 .shell { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 54px); }
 .side { background: var(--c-paper); border-right: 1px solid var(--c-line); padding: 16px 0; }
 .side ul { list-style: none; margin: 0; padding: 0; }
-.side a { display: flex; align-items: center; gap: 11px; padding: 10px 20px; color: var(--c-navy); text-decoration: none; font-family: var(--font-display); font-weight: 600; }
+.side a { display: flex; align-items: center; gap: 11px; padding: 10px 20px; color: var(--p-head); text-decoration: none; font-family: var(--font-display); font-weight: 600; }
 .side a:hover { background: var(--c-mist); }
 .side a[aria-current="page"] { border-left: 3px solid var(--c-orange); background: var(--c-mist); }
 /* One stroke style for all eight, drawn in the link's own colour so the icon
@@ -35,7 +44,7 @@ a { color: var(--c-blue); }
 .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 16px; border: 2px solid transparent; border-radius: var(--radius); font: 600 15px/1 var(--font-display); text-decoration: none; cursor: pointer; background: var(--c-navy); color: #fff; }
 .btn.ghost { background: transparent; color: inherit; border-color: currentColor; }
 .btn.primary { background: var(--c-orange); }
-.btn.quiet { background: transparent; color: var(--c-navy); border-color: var(--c-line); }
+.btn.quiet { background: transparent; color: var(--p-head); border-color: var(--c-line); }
 .btn.danger { background: var(--c-bad); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -48,14 +57,14 @@ input[type="text"], input[type="date"], input[type="search"], select, textarea {
   border-radius: var(--radius); background: var(--c-paper); color: var(--c-ink); min-height: 40px; width: 100%;
 }
 textarea { min-height: 80px; }
-label { display: block; font: 600 13px/1.4 var(--font-display); color: var(--c-navy); margin-bottom: 4px; }
+label { display: block; font: 600 13px/1.4 var(--font-display); color: var(--p-head); margin-bottom: 4px; }
 .field { margin-bottom: 14px; }
 .field .help { font-size: 12px; margin: 4px 0 0; }
 .field.bad input, .field.bad textarea { border: 2px solid var(--c-bad); }
 
 table { width: 100%; border-collapse: collapse; background: var(--c-paper); border-radius: var(--radius); overflow: hidden; }
 th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--c-line); vertical-align: middle; }
-th { font: 600 13px/1.4 var(--font-display); color: var(--c-navy); background: var(--c-mist); }
+th { font: 600 13px/1.4 var(--font-display); color: var(--p-head); background: var(--c-mist); }
 /* Big enough to recognise the picture, which is the whole reason it is here.
    A list of 206 covers only loads the ones on screen. */
 td img { width: 116px; height: 65px; object-fit: cover; border-radius: 6px; display: block; background: var(--c-mist); border: 1px solid var(--c-line); }
@@ -69,7 +78,7 @@ td details ul { margin: 6px 0 0 16px; padding: 0; font-size: 12px; color: var(--
 .seo-desc { margin: 0; font-size: 13px; line-height: 1.45; color: var(--c-ink); }
 .seo-card { border: 1px solid var(--c-line); border-radius: var(--radius); overflow: hidden; }
 .seo-card img { width: 100%; aspect-ratio: 1.91 / 1; object-fit: cover; display: block; }
-.seo-card-title { margin: 0; padding: 8px 10px 0; font: 600 14px/1.3 var(--font-display); color: var(--c-navy); }
+.seo-card-title { margin: 0; padding: 8px 10px 0; font: 600 14px/1.3 var(--font-display); color: var(--p-head); }
 .seo-card .help { padding: 0 10px 10px; margin: 2px 0 0; }
 
 .health { background: var(--c-paper); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 20px; }
@@ -78,7 +87,7 @@ td details ul { margin: 6px 0 0 16px; padding: 0; font-size: 12px; color: var(--
 .panel-head .consent { margin: 0; font-size: 13px; align-items: center; }
 .panel-head .consent input { width: 18px; height: 18px; min-height: 18px; margin: 0; }
 .row-actions { display: flex; gap: 6px; }
-.chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--c-line); }
+.chip { color: var(--c-p-chip); display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--c-line); }
 .chip.draft { background: var(--c-draft-bg); border-color: var(--c-draft-line); }
 .chip.published { background: var(--c-ok-bg); border-color: var(--c-ok-line); }
 .chip.unsynced { background: var(--c-bad-bg); border-color: var(--c-bad-line); }
@@ -86,7 +95,7 @@ td details ul { margin: 6px 0 0 16px; padding: 0; font-size: 12px; color: var(--
 
 .editor { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
 .doc { background: var(--c-paper); border-radius: var(--radius); padding: 40px 48px; min-height: 60vh; }
-.doc-title { font: 700 clamp(2rem, 4vw, 3rem)/1.1 var(--font-display); letter-spacing: -0.03em; color: var(--c-navy); border: 0; padding: 0; width: 100%; min-height: auto; }
+.doc-title { font: 700 clamp(2rem, 4vw, 3rem)/1.1 var(--font-display); letter-spacing: -0.03em; color: var(--p-head); border: 0; padding: 0; width: 100%; min-height: auto; }
 .doc-title:focus-visible { outline-offset: 6px; }
 .rail { background: var(--c-paper); border-radius: var(--radius); padding: 16px; position: sticky; top: 16px; }
 .rail h2 { font-size: 16px; margin: 0 0 12px; }
@@ -105,10 +114,10 @@ td details ul { margin: 6px 0 0 16px; padding: 0; font-size: 12px; color: var(--
 [contenteditable] { outline: none; }
 [contenteditable][data-empty="true"]::before { content: attr(data-placeholder); color: var(--c-hint); }
 .b-text { font-size: var(--fs-m); line-height: 1.75; margin: 0 0 var(--s-5); }
-.b-heading2 { font: 700 var(--fs-2xl)/1.1 var(--font-display); letter-spacing: -0.02em; color: var(--c-navy); margin: var(--s-7) 0 var(--s-3); }
-.b-heading3 { font: 700 var(--fs-xl)/1.15 var(--font-display); letter-spacing: -0.02em; color: var(--c-navy); margin: var(--s-6) 0 var(--s-3); }
-.b-heading4 { font: 700 var(--fs-l)/1.2 var(--font-display); color: var(--c-navy); margin: var(--s-5) 0 var(--s-2); }
-.b-quote { border-left: 3px solid var(--c-orange); padding-left: var(--s-5); font-size: var(--fs-l); line-height: 1.45; color: var(--c-navy); margin: var(--s-6) 0; }
+.b-heading2 { font: 700 var(--fs-2xl)/1.1 var(--font-display); letter-spacing: -0.02em; color: var(--p-head); margin: var(--s-7) 0 var(--s-3); }
+.b-heading3 { font: 700 var(--fs-xl)/1.15 var(--font-display); letter-spacing: -0.02em; color: var(--p-head); margin: var(--s-6) 0 var(--s-3); }
+.b-heading4 { font: 700 var(--fs-l)/1.2 var(--font-display); color: var(--p-head); margin: var(--s-5) 0 var(--s-2); }
+.b-quote { border-left: 3px solid var(--c-orange); padding-left: var(--s-5); font-size: var(--fs-l); line-height: 1.45; color: var(--p-head); margin: var(--s-6) 0; }
 .b-list { padding-left: 22px; margin: 0 0 var(--s-5); font-size: var(--fs-m); line-height: 1.75; }
 .b-media { margin: 14px 0; }
 .b-media img { max-width: 100%; border-radius: var(--radius); display: block; }

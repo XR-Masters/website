@@ -389,5 +389,15 @@ function pickImage(onPicked) {
 
 export { api, el, dialog, confirmDialog, toast, status, BLOCK_MENU, newBlock, defaultProps, renderBlockEditor, openSlashMenu, pickImage, $, state, editableHtml, promptDialog };
 
+/* Light or dark, remembered on this device. */
+function setTheme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  localStorage.setItem('panel-theme', dark ? 'dark' : 'light');
+  const b = document.getElementById('theme-toggle');
+  if (b) { b.textContent = dark ? 'Light mode' : 'Dark mode'; b.setAttribute('aria-pressed', String(dark)); }
+}
+setTheme(localStorage.getItem('panel-theme') === 'dark');
+document.getElementById('theme-toggle')?.addEventListener('click', () => setTheme(document.documentElement.dataset.theme !== 'dark'));
+
 import { mountRoutes } from '/admin/views.js';
 mountRoutes();
