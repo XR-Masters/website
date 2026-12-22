@@ -407,6 +407,7 @@ img, svg { max-width: 100%; height: auto; }
 }
 .article > * { grid-column: text; }
 .article-cover { grid-column: full; }
+.article > .hero { grid-column: full; }
 /* The opening of an article gets the page's full column, not the reading column:
    a title set at 48 px inside 820 px wraps into three cramped lines while 600 px of
    paper sits either side of it. The body below still reads at 820. */
@@ -493,6 +494,11 @@ img, svg { max-width: 100%; height: auto; }
 .article.layout-wide > .prose { grid-column: full; width: min(var(--wrap), 100% - var(--s-6)); max-width: none; margin-inline: auto; }
 .layout-wide .prose > :not(.columns, .figure, .video, .logo-strip, img) { max-width: var(--reading); margin-inline: auto; }
 .layout-wide .prose > .figure, .layout-wide .prose > .video { margin-inline: 0; }
+/* A solution page uses the whole width: its photos sit side by side across it
+   instead of in a carousel, and its text runs wider than an article's. */
+.layout-wide .prose > .gallery { margin-inline: 0; max-width: none; grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); overflow: visible; }
+.layout-wide .prose > .gallery img { aspect-ratio: 16 / 9; object-fit: cover; height: auto; }
+.layout-wide .prose > :not(.columns, .figure, .video, .logo-strip, .gallery, img) { max-width: 960px; }
 .figure figcaption, .video figcaption { font-size: var(--fs-s); color: var(--c-ink); margin-top: var(--s-2); }
 blockquote {
   margin: var(--s-6) 0;

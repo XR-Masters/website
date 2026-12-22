@@ -74,7 +74,10 @@ export function renderItem(item, ctx) {
   let head;
   if (item.type === 'solutions') {
     head = `<section class="hero">
-  <div class="wrap hero-grid">
+  ${item.heroImage || item.cover
+    ? `<div class="hero-image">${image(item.heroImage || item.cover, item.coverAlt || '', { width: 1600, height: 900, lazy: false })}</div>`
+    : ''}
+  <div class="wrap hero-inner">
     <div>
       ${breadcrumb(trail)}
       <p class="eyebrow">${plaintext(t.singular)}</p>
@@ -86,9 +89,6 @@ export function renderItem(item, ctx) {
         variant: 'primary'
       })}</p>
     </div>
-    ${item.heroImage || item.cover
-      ? `<div class="hero-visual">${image(item.heroImage || item.cover, item.coverAlt || '', { width: 1200, height: 900, lazy: false })}</div>`
-      : ''}
   </div>
 </section>`;
   } else {
@@ -137,7 +137,7 @@ ${item.cover ? `<div class="wrap article-cover">${image(item.cover, item.coverAl
     }
   }
 
-  const main = `<article class="article"${langAttr(item)}>
+  const main = `<article class="article${item.type === 'solutions' ? ' layout-wide' : ''}"${langAttr(item)}>
 ${head}
 <div class="prose">
 ${body}
