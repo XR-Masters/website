@@ -44,7 +44,10 @@ function serveFile(res, file, pathname, status = 200) {
     'content-length': statSync(file).size,
     'cache-control': cacheHeader(ext, pathname),
     'x-content-type-options': 'nosniff',
-    'referrer-policy': 'strict-origin-when-cross-origin'
+    'referrer-policy': 'strict-origin-when-cross-origin',
+    // No other site may frame these pages; browsers ignore HSTS over plain http.
+    'x-frame-options': 'SAMEORIGIN',
+    'strict-transport-security': 'max-age=31536000'
   });
   createReadStream(file).pipe(res);
 }

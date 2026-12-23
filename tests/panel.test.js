@@ -45,6 +45,15 @@ test('/admin shows the sign-in page to a stranger and never the editor', async (
   assert.match(html, /Sign in with GitHub/);
   assert.ok(!html.includes('panel.js'), 'the editor must not be served to someone signed out');
   assert.match(res.headers.get('content-security-policy'), /default-src 'self'/);
+  // Framed by another site, the panel could be clicked through (clickjacking).
+  assert.match(res.headers.get('content-security-policy'), /frame-ancestors 'self'/);
+  assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN');
+});
+
+test('a public page cannot be framed by another site and asks for https', async () => {
+  const res = await fetch(`${base}/`);
+  assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN');
+  assert.match(res.headers.get('strict-transport-security'), /max-age=\d+/);
 });
 
 test('the sign-in page can load its own stylesheet', async () => {
