@@ -422,6 +422,12 @@ const SOLUTION_TEMPLATES = {
 const toBlocks = (list) => list.map(([t, props]) => newBlock(t, defaultProps(t, structuredClone(props || {}))));
 const starterBlocks = (type) => toBlocks(STARTERS[type] || []);
 const filled = (b) => !((b.type === 'gallery' && !b.props?.items?.length) || (b.type === 'video' && !b.props?.id && !b.props?.src) || (b.type === 'image' && !b.props?.src));
+/* What a writer reads instead of the validator's "[cover]: is required". */
+const NEEDS = {
+  teaser: 'Teaser: write 40–200 characters in the Teaser box, or start the page with a longer paragraph',
+  cover: 'Cover: upload a cover, or put a picture on the page'
+};
+const plain = (msg) => { const f = /\[(\w+)\]: is required/.exec(msg)?.[1]; return NEEDS[f] || msg; };
 const textOf = (html) => new DOMParser().parseFromString(html || '', 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
 
 async function showEditor(type, slug) {
@@ -645,8 +651,18 @@ async function showEditor(type, slug) {
       seoCard),
     el('div', { class: 'dialog-actions' },
       el('button', { type: 'button', class: 'btn quiet', onclick: showPreview }, 'Preview'),
-      el('button', { type: 'button', class: 'btn primary', onclick: save }, 'Save'))
+      el('button', { type: 'button', class: doc.data.draft === false ? 'btn primary' : 'btn', onclick: save }, doc.data.draft === false ? 'Save' : 'Save draft'),
+      doc.data.draft === false ? null : el('button', { type: 'button', class: 'btn primary', onclick: publish }, 'Publish'))
   );
+
+  // Publishing is saving with the draft flag off; when the page is not ready yet
+  // it stays a draft and the list says what is missing.
+  async function publish() {
+    doc.data.draft = false;
+    if (await save()) return showEditor(type, doc.slug);
+    doc.data.draft = true;
+    $('#draft-toggle').value = 'draft';
+  }
 
   const errorHost = el('div');
   const title = el('input', {
@@ -719,17 +735,21 @@ async function showEditor(type, slug) {
       localStorage.removeItem(draftKey(type, 'new'));
       status(result.synced ? 'Saved and synced to GitHub' : 'Saved here only');
       toast(result.synced ? 'Saved and synced' : `Saved, but not on GitHub: ${result.syncReason}`, result.synced ? 'good' : 'bad');
-      for (const warning of result.warnings || []) toast(warning);
+      const missing = (result.warnings || []).map((w) => /\[(\w+)\]: is required/.exec(w)?.[1]).filter(Boolean);
+      if (missing.length) toast(`Saved as a draft. To publish, it still needs: ${missing.join(', ')}`, 'bad');
+      for (const warning of (result.warnings || []).filter((w) => !/\]: is required/.test(w))) toast(warning);
       if (result.built === false) toast(`Saved, but the site did not rebuild: ${result.buildErrors[0]}`, 'bad');
       location.hash = `#/${type}/edit/${doc.slug}`;
+      return true;
     } catch (err) {
-      if (err.status === 409) return resolveConflict(err.payload);
+      if (err.status === 409) { resolveConflict(err.payload); return false; }
       status('Not saved');
-      const list = err.payload?.errors || [err.message];
+      const list = (err.payload?.errors || [err.message]).map(plain);
       errorHost.replaceChildren(el('div', { class: 'inline-error', role: 'alert' },
         el('strong', {}, 'This could not be saved'),
         el('ul', {}, ...list.map((e) => el('li', {}, e)))));
       errorHost.scrollIntoView({ block: 'nearest' });
+      return false;
     }
   }
 
