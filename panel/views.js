@@ -412,8 +412,17 @@ const STARTERS = {
     ['heading', { level: 2, html: 'What we built' }], ['text'], ['gallery'], ['video'],
     ['heading', { level: 2, html: 'The result' }], ['text']]
 };
-const starterBlocks = (type) => (STARTERS[type] || []).map(([t, props]) => newBlock(t, defaultProps(t, props || {})));
-const filled = (b) => !((b.type === 'gallery' && !b.props?.items?.length) || (b.type === 'video' && !b.props?.id) || (b.type === 'image' && !b.props?.src));
+/* The three solution templates of the old panel: the same blocks, in their order. */
+const SOLUTION_CTA = STARTERS.solutions.at(-1);
+const SOLUTION_TEMPLATES = {
+  Standard: [['heading'], ['text'], ['text'], SOLUTION_CTA],
+  Showcase: [['heading'], ['text'], ['image'], ['text'], ['gallery'], SOLUTION_CTA],
+  Demo: [['heading'], ['text'], ['video'], ['quote'], ['text'], SOLUTION_CTA]
+};
+const toBlocks = (list) => list.map(([t, props]) => newBlock(t, defaultProps(t, structuredClone(props || {}))));
+const starterBlocks = (type) => toBlocks(STARTERS[type] || []);
+const filled = (b) => !((b.type === 'gallery' && !b.props?.items?.length) || (b.type === 'video' && !b.props?.id && !b.props?.src) || (b.type === 'image' && !b.props?.src));
+const textOf = (html) => new DOMParser().parseFromString(html || '', 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
 
 async function showEditor(type, slug) {
   setCurrent(type);
@@ -491,6 +500,17 @@ async function showEditor(type, slug) {
     } else {
       blocksHost.append(el('p', {}, el('button', { type: 'button', class: 'btn quiet', onclick: (e) => insertAt(doc.blocks.length, e.currentTarget) }, 'Add a block')));
     }
+  }
+
+  function templatePicker() {
+    const pick = el('select', { 'aria-label': 'Solution template' },
+      ...Object.keys(SOLUTION_TEMPLATES).map((name) => el('option', { value: name }, name)));
+    return el('p', { class: 'template-picker' }, el('label', {}, 'Template ', pick),
+      el('button', { type: 'button', class: 'btn quiet', onclick: async () => {
+        if (doc.blocks.some(filled) && !(await confirmDialog(`Use the ${pick.value} template?`, 'The blocks on this page are replaced.', 'Replace'))) return;
+        doc.blocks = toBlocks(SOLUTION_TEMPLATES[pick.value]);
+        touch(); drawBlocks();
+      } }, 'Apply template'));
   }
 
   function move(index, by) {
@@ -663,6 +683,22 @@ async function showEditor(type, slug) {
     clearTimeout(touch._t);
     status('Saving…');
     try {
+      // A teaser or cover left empty is taken from the page itself, so a post
+      // with text and a picture can be published without filling them twice.
+      if (!doc.data.teaser?.trim()) {
+        const words = textOf(doc.blocks.find((b) => b.type === 'text' && textOf(b.props.html).length >= 40)?.props.html);
+        if (words) doc.data.teaser = teaser.value = words.length <= 200 ? words : `${words.slice(0, 197).replace(/\s+\S*$/, '')}…`;
+      }
+      if (!doc.data.cover) {
+        const pic = doc.blocks.find((b) => b.type === 'image' && b.props.src)?.props
+          || doc.blocks.find((b) => b.type === 'gallery' && b.props.items?.[0]?.src)?.props.items[0];
+        if (pic?.src.startsWith('/')) {
+          doc.data.cover = coverPreview.textContent = pic.src;
+          doc.data.coverAlt ??= pic.alt;
+        }
+      }
+      // An alt field left untouched is empty, not missing: the help text says so.
+      if (doc.data.cover) doc.data.coverAlt ??= '';
       const result = await api('/items', {
         method: 'POST',
         body: {
@@ -728,7 +764,7 @@ async function showEditor(type, slug) {
       el('span', { class: `chip ${doc.data.draft === false ? 'published' : 'draft'}` }, doc.data.draft === false ? 'Published' : 'Draft')),
     errorHost,
     el('div', { class: 'editor' },
-      el('div', { class: 'doc' }, title, blocksHost),
+      el('div', { class: 'doc' }, title, type === 'solutions' ? templatePicker() : null, blocksHost),
       rail)
   );
   drawBlocks();

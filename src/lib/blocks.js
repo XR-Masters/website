@@ -14,6 +14,7 @@ export const EMBED_HOSTS = ['www.youtube-nocookie.com', 'player.vimeo.com'];
 /** The grey default from the brand, for anything that has no picture of its own. */
 export const DEFAULT_COVER = '/brand/default-cover.webp';
 const BUTTON_VARIANTS = ['primary', 'secondary', 'ghost'];
+const VIDEO_FILE = /^(https:\/\/[^\s"<>]+|\/assets\/[^\s"<>]+)\.(mp4|webm)$/i;
 const CALLOUT_TONES = ['info', 'success', 'warning'];
 
 /** Parse a block document body. Throws with a readable message. */
@@ -67,8 +68,11 @@ export function validateBlocks(blocks, where = 'body', depth = 0) {
         else if (it.alt === undefined || it.alt === null) errors.push(`${at}.items[${j}]: needs alt text`);
       });
     }
-    if (block.type === 'video') {
-      if (!['youtube', 'vimeo'].includes(p.provider)) errors.push(`${at}: video provider must be youtube or vimeo`);
+    if (block.type === 'video' && p.provider === 'file') {
+      if (!VIDEO_FILE.test(String(p.src || ''))) errors.push(`${at}: a video file needs an https or /assets/ src ending in .mp4 or .webm`);
+      if (!p.title) errors.push(`${at}: video needs a title for its accessible name`);
+    } else if (block.type === 'video') {
+      if (!['youtube', 'vimeo', 'file'].includes(p.provider)) errors.push(`${at}: video provider must be youtube, vimeo or file`);
       if (!p.id || !/^[a-zA-Z0-9_-]{4,20}$/.test(String(p.id))) errors.push(`${at}: video id is missing or malformed`);
       if (!p.title) errors.push(`${at}: video needs a title for its accessible name`);
     }
@@ -217,21 +221,32 @@ function renderBlock(block, ctx, warnings, depth = 0) {
       return items ? `<ul class="gallery" data-columns="${cols}">${items}</ul>` : '';
     }
     case 'video': {
-      // No JS: a poster image wrapped in a link to the privacy-mode player.
-      const watch = p.provider === 'vimeo'
-        ? `https://vimeo.com/${encodeURIComponent(p.id)}`
-        : `https://www.youtube.com/watch?v=${encodeURIComponent(p.id)}`;
-      // The poster is decorative: the link already says "Watch: <title>", and a
-      // screen reader reading the same sentence twice is noise. A video whose
-      // still cannot be fetched falls back to the brand default rather than
-      // leaving a play button floating on nothing.
-      const poster = image(p.poster || DEFAULT_COVER, p.posterAlt ?? '', { width: 1600, height: 900 });
-      return `<figure class="video">` +
-        `<a class="video-link" href="${escapeHtml(watch)}" target="_blank" rel="noopener">` +
-        `${poster}<span class="video-play" aria-hidden="true"></span>` +
-        `<span class="video-label">Watch: ${plaintext(p.title)} (opens the player in a new tab)</span></a>` +
-        `<figcaption>${plaintext(p.caption || p.title)}</figcaption>` +
-        `</figure>`;
+      // "Video" is the placeholder title the migration gave every clip: it names
+      // the iframe for a screen reader but says nothing worth a caption.
+      const caption = p.caption || (p.title && p.title !== 'Video' ? p.title : '');
+      const figcaption = caption ? `<figcaption>${plaintext(caption)}</figcaption>` : '';
+      if (p.provider === 'file') {
+        if (!VIDEO_FILE.test(String(p.src || ''))) return '';
+        const poster = p.poster ? ` poster="${escapeHtml(p.poster)}"` : '';
+        return `<figure class="video"><video controls playsinline preload="metadata"${poster} src="${escapeHtml(p.src)}" title="${escapeHtml(p.title || 'Video')}"></video>${figcaption}</figure>`;
+      }
+      // Plays on the page. Until the click, the frame holds only our own poster
+      // (srcdoc), so nothing is fetched from YouTube or Vimeo; the click loads the
+      // privacy-mode player into the same frame. No script.
+      const id = encodeURIComponent(p.id || '');
+      const player = p.provider === 'vimeo'
+        ? `https://player.vimeo.com/video/${id}?autoplay=1&dnt=1`
+        : `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+      const facade = '<style>*{margin:0}html,body,a{height:100%}a{display:block;position:relative}' +
+        'img{width:100%;height:100%;object-fit:cover;display:block}' +
+        'b{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;background:orangered}' +
+        'b::after{content:"";position:absolute;left:27px;top:22px;border-left:20px solid white;border-top:12px solid transparent;border-bottom:12px solid transparent}</style>' +
+        `<a href="${escapeHtml(player)}" aria-label="Play: ${escapeHtml(plaintext(p.title || 'Video'))}">` +
+        `<img src="${escapeHtml(p.poster || DEFAULT_COVER)}" alt=""><b></b></a>`;
+      return `<figure class="video"><div class="embed">` +
+        `<iframe src="${escapeHtml(player)}" srcdoc="${escapeHtml(facade)}" title="${escapeHtml(plaintext(p.title || 'Video'))}" ` +
+        `loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>` +
+        `</div>${figcaption}</figure>`;
     }
     case 'quote':
       // <cite>, not <footer>: a quote's attribution is a citation, and a second

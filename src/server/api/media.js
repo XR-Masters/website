@@ -2,11 +2,12 @@
 // capped, EXIF stripped, and the file name generated here — never taken from the
 // client (Part 16).
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { dimensions } from '../../migrate/media.js';
 import { writeLocalBinary, pushFile, removeLocal, deleteFile } from '../persist.js';
 import { repoPath } from '../../build/collect.js';
+import { DIST } from '../../build/index.js';
 import { ApiError } from './items.js';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -86,6 +87,10 @@ export async function uploadMedia(payload, { env = process.env, now = new Date()
   const rel = `assets/${monthFolder(now)}/${base}-${hash}${kind.ext}`;
 
   writeLocalBinary(rel, clean);
+  // The site is served from dist/: without this copy the picture is a 404 in the
+  // panel until the next build.
+  mkdirSync(path.dirname(path.join(DIST, rel)), { recursive: true });
+  writeFileSync(path.join(DIST, rel), clean);
   const sync = await pushFile(rel, clean, `panel: upload ${rel}`, env);
   return {
     path: `/${rel}`,

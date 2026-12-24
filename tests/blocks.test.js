@@ -83,22 +83,29 @@ test('a stat is static text, never a counter that can render zero', () => {
   assert.doesNotMatch(html, /data-counter|elementor/);
 });
 
-test('a video renders as a poster link, with no iframe and no script', () => {
+test('a video plays on the page, with no script and nothing fetched from YouTube before the click', () => {
   const html = render([{ type: 'video', props: { provider: 'youtube', id: 'abcd1234', title: 'V', poster: '/p.png' } }]);
-  assert.doesNotMatch(html, /<iframe/);
   assert.doesNotMatch(html, /<script/);
-  assert.match(html, /youtube\.com\/watch\?v=abcd1234/);
+  assert.match(html, /<iframe src="https:\/\/www\.youtube-nocookie\.com\/embed\/abcd1234\?autoplay=1/);
+  // Until the click the frame shows our own poster (srcdoc), linking to the player.
+  assert.match(html, /srcdoc="[^"]*&lt;img src=&quot;\/p\.png&quot;/);
+  assert.match(html, /title="V" loading="lazy"/);
 });
 
 test('a video always shows a still, so the play button is never on nothing', () => {
-  const own = render([{ type: 'video', props: { provider: 'youtube', id: 'abcd1234', title: 'V', poster: '/assets/video-posters/abcd1234.webp' } }]);
-  assert.match(own, /<img src="\/assets\/video-posters\/abcd1234\.webp"/);
-  // No still fetched: the brand default stands in rather than a bare triangle.
-  const none = render([{ type: 'video', props: { provider: 'youtube', id: 'abcd1234', title: 'V' } }]);
-  assert.match(none, /<img src="\/brand\/default-cover\.webp"/);
-  // Decorative: the link beside it already says "Watch: V".
-  assert.match(none, /alt="" width="1600" height="900"/);
-  assert.match(none, /Watch: V/);
+  const none = render([{ type: 'video', props: { provider: 'youtube', id: 'abcd1234', title: 'Video' } }]);
+  assert.match(none, /&lt;img src=&quot;\/brand\/default-cover\.webp&quot;/);
+  // The placeholder title names the frame, but is not worth a caption.
+  assert.doesNotMatch(none, /<figcaption>/);
+});
+
+test('a video file plays in a native player; a bad src renders nothing and fails validation', () => {
+  const ok = { type: 'video', props: { provider: 'file', src: '/assets/2022/04/clip.mp4', title: 'Demo' } };
+  assert.match(render([ok]), /<video controls playsinline preload="metadata" src="\/assets\/2022\/04\/clip\.mp4"/);
+  assert.deepEqual(validateBlocks([ok]).errors, []);
+  const bad = { type: 'video', props: { provider: 'file', src: 'javascript:alert(1)//.mp4', title: 'X' } };
+  assert.equal(render([bad]), '');
+  assert.match(validateBlocks([bad]).errors.join(), /video file/);
 });
 
 test('the FAQ is details and summary, so it works without JavaScript', () => {

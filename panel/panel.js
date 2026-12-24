@@ -104,7 +104,7 @@ const BLOCK_MENU = [
   { type: 'list', props: { style: 'number' }, label: 'Numbered list', hint: '1. ' },
   { type: 'image', label: 'Image', hint: 'Upload or paste a path' },
   { type: 'gallery', label: 'Gallery', hint: 'Several images' },
-  { type: 'video', props: { provider: 'youtube' }, label: 'Video', hint: 'YouTube or Vimeo' },
+  { type: 'video', props: { provider: 'youtube' }, label: 'Video', hint: 'YouTube, Vimeo or an mp4' },
   { type: 'quote', label: 'Quote', hint: '> ' },
   { type: 'button', props: { variant: 'secondary' }, label: 'Button', hint: 'A link that looks like a button' },
   { type: 'callout', props: { tone: 'info' }, label: 'Callout', hint: 'A box that stands out' },
@@ -228,9 +228,11 @@ function renderBlockEditor(block, ctx) {
         }) }, 'Add image'));
     case 'video':
       return el('div', { class: 'b-meta b-media' },
-        el('select', { onchange: (e) => set('provider', e.target.value) },
-          ...['youtube', 'vimeo'].map((v) => el('option', { value: v, selected: p.provider === v }, v))),
-        el('input', { type: 'text', value: p.id || '', placeholder: 'Video id, or paste the link', oninput: (e) => {
+        el('select', { onchange: (e) => { set('provider', e.target.value); ctx.redraw(); } },
+          ...['youtube', 'vimeo', 'file'].map((v) => el('option', { value: v, selected: p.provider === v }, v === 'file' ? 'mp4 file' : v))),
+        p.provider === 'file'
+          ? el('input', { type: 'text', value: p.src || '', placeholder: '/assets/…/clip.mp4 or an https link to an .mp4', oninput: (e) => set('src', e.target.value.trim()) })
+          : el('input', { type: 'text', value: p.id || '', placeholder: 'Video id, or paste the link', oninput: (e) => {
           const value = e.target.value;
           const match = /(?:v=|youtu\.be\/|vimeo\.com\/(?:video\/)?)([A-Za-z0-9_-]{6,20})/.exec(value);
           set('id', match ? match[1] : value.trim());

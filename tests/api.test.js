@@ -184,6 +184,15 @@ test('an upload is judged by its bytes, not by what the client calls it', async 
     () => uploadMedia({ name: 'big.png', data: Buffer.alloc(MAX_UPLOAD_BYTES + 1024).toString('base64') }),
     (err) => err.status === 413 || err.status === 415
   );
+
+  // An upload is served at once: the site is served from dist/, not the repo.
+  const up = await uploadMedia({ name: 'served-now.png', data: png.toString('base64') }, { env: {} });
+  try {
+    assert.ok(existsSync(path.join(DIST, up.path.slice(1))), `${up.path} is not in dist`);
+  } finally {
+    removeLocal(up.path.slice(1));
+    removeLocal(path.relative(repoPath(''), path.join(DIST, up.path.slice(1))));
+  }
 });
 
 test('EXIF is stripped from a JPEG, and the image still starts and ends as a JPEG', () => {
