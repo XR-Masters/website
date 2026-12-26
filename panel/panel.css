@@ -173,6 +173,4 @@ td details ul { margin: 6px 0 0 16px; padding: 0; font-size: 12px; color: var(--
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
-/* Solution templates: one line above the blocks. */
-.template-picker { display: flex; gap: .5rem; align-items: center; }
-.template-picker select { width: auto; }
+.template-picker .btn { margin-top: .4rem; }

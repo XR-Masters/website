@@ -518,7 +518,7 @@ async function showEditor(type, slug) {
   function templatePicker() {
     const pick = el('select', { 'aria-label': 'Template' },
       ...Object.keys(TEMPLATES[type]).map((name) => el('option', { value: name }, name)));
-    return el('p', { class: 'template-picker' }, el('label', {}, 'Template ', pick),
+    return el('div', { class: 'field template-picker' }, el('label', {}, 'Template'), pick,
       el('button', { type: 'button', class: 'btn quiet', onclick: async () => {
         if (doc.blocks.some(filled) && !(await confirmDialog(`Use the ${pick.value} template?`, 'The blocks on this page are replaced.', 'Replace'))) return;
         doc.blocks = toBlocks(TEMPLATES[type][pick.value]);
@@ -629,6 +629,7 @@ async function showEditor(type, slug) {
 
   const rail = el('aside', { class: 'rail' },
     el('h2', {}, 'Document'),
+    TEMPLATES[type] ? templatePicker() : null,
     field('Slug', slugInput, doc.originalSlug ? 'Changing this after publishing creates a redirect from the old address.' : 'Lowercase words joined by hyphens.'),
     field('Date', el('input', { type: 'date', value: doc.data.date || '', oninput: (e) => { doc.data.date = e.target.value; touch(); } })),
     field('Teaser', teaser), teaserCount,
@@ -794,7 +795,7 @@ async function showEditor(type, slug) {
       el('span', { class: `chip ${doc.data.draft === false ? 'published' : 'draft'}` }, doc.data.draft === false ? 'Published' : 'Draft')),
     errorHost,
     el('div', { class: 'editor' },
-      el('div', { class: 'doc' }, title, TEMPLATES[type] ? templatePicker() : null, blocksHost),
+      el('div', { class: 'doc' }, title, blocksHost),
       rail)
   );
   drawBlocks();
