@@ -650,7 +650,6 @@ async function showEditor(type, slug) {
       'Every news post is in News and in Most recent 9 anyway.') : null,
     type === 'projects' ? field('Client', el('input', { type: 'text', value: doc.data.client || '', oninput: (e) => { doc.data.client = e.target.value; touch(); } })) : null,
     type === 'solutions' ? field('Summary', el('input', { type: 'text', value: doc.data.summary || '', oninput: (e) => { doc.data.summary = e.target.value; touch(); } })) : null,
-    type === 'solutions' ? field('Order', el('input', { type: 'text', value: doc.data.order ?? '', oninput: (e) => { doc.data.order = Number(e.target.value); touch(); } })) : null,
     el('div', { class: 'field' },
       el('label', { for: 'draft-toggle' }, 'Status'),
       el('select', { id: 'draft-toggle', onchange: (e) => { doc.data.draft = e.target.value === 'draft'; touch(); } },

@@ -143,7 +143,7 @@ export function validateItem(file, opts = {}) {
 
   if (type.key === 'solutions') {
     if (!data.summary) err('summary', 'is required for a solution');
-    if (!Number.isInteger(Number(data.order))) err('order', 'is required and must be a whole number');
+    if (data.order == null || data.order === '' || !Number.isInteger(Number(data.order))) err('order', 'is required and must be a whole number');
     for (const field of ['icon', 'heroImage']) {
       if (data[field] && !exists(data[field])) err(field, `file not found: ${data[field]}`);
     }

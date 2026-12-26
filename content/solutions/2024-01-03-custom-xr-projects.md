@@ -7,7 +7,7 @@ teaser: "Have an idea that does not fit into a box? We design and develop custom
 cover: /assets/2024/01/custom-xr-projects-1-4956d2a6.webp
 coverAlt: ""
 summary: "Have an idea that does not fit into a box? We design and develop custom AR, VR, Spatial AI, and spatial computing experiences built around your business, environment, and audience."
-order: 3
+order: 4
 ctaLabel: Contact Us
 ctaHref: /contact-us/
 ---

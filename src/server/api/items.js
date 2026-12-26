@@ -6,7 +6,7 @@ import { parseFrontmatter, stringifyFrontmatter } from '../../lib/frontmatter.js
 import { validateItem } from '../../lib/validate.js';
 import { isType, TYPE_KEYS } from '../../lib/types.js';
 import { isValidSlug, itemUrl } from '../../lib/urls.js';
-import { contentPath, readLocal, writeLocal, removeLocal, revisionOf, pushFile, deleteFile } from '../persist.js';
+import { contentPath, readLocal, writeLocal, removeLocal, revisionOf, pushFile, deleteFile, serial } from '../persist.js';
 
 export class ApiError extends Error {
   constructor(status, message, extra = {}) {
@@ -82,7 +82,10 @@ export function getItem(type, slug) {
  * Create or update. The body carries type, slug, originalType, originalSlug and
  * baseRev; a stale baseRev returns 409 with the current content (L12).
  */
-export async function saveItem(payload, { env = process.env, rebuild = true } = {}) {
+// One save or delete at a time: "is this new?" and the renumbering must not interleave.
+const writes = { tail: Promise.resolve() };
+
+export const saveItem = serial(async (payload, { env = process.env, rebuild = true } = {}) => {
   const { type, slug, data = {}, body = '{"blocks":[]}', originalType, originalSlug, baseRev } = payload || {};
   requireIdentity(type, slug);
 
@@ -105,6 +108,8 @@ export async function saveItem(payload, { env = process.env, rebuild = true } = 
   // A new solution goes to the top; every other one slides down one place.
   const isNewSolution = type === 'solutions' && !existing;
   if (isNewSolution) front.order = 1;
+  // The order is set by the list's arrows, so an edit keeps the one it has.
+  else if (type === 'solutions' && (front.order == null || front.order === '')) front.order = existing.order;
 
   const validation = validateItem({ data: front, body }, {
     where: `${type}/${slug}`,
@@ -142,7 +147,7 @@ export async function saveItem(payload, { env = process.env, rebuild = true } = 
     result.buildErrors = built.errors;
   }
   return result;
-}
+}, writes);
 
 /** Renumbers the solutions 1..n in their current order, from `first`; returns what changed, to push. */
 function renumberSolutions(first = 1) {
@@ -158,7 +163,7 @@ function renumberSolutions(first = 1) {
   }).filter(Boolean);
 }
 
-export async function deleteItem(type, slug, { env = process.env, rebuild = true } = {}) {
+export const deleteItem = serial(async (type, slug, { env = process.env, rebuild = true } = {}) => {
   const found = findFile(type, slug);
   if (!found) throw new ApiError(404, `no ${type} with slug "${slug}"`);
   removeLocal(found.file);
@@ -172,7 +177,7 @@ export async function deleteItem(type, slug, { env = process.env, rebuild = true
     result.buildErrors = built.errors;
   }
   return result;
-}
+}, writes);
 
 /** What the editor needs to know about this installation (12.9). */
 export function config() {

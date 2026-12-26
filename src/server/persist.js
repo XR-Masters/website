@@ -84,7 +84,16 @@ export async function remoteSha(rel, env = process.env) {
 /**
  * @param {string|Buffer} contents text, or the bytes of a binary file
  */
-export async function pushFile(rel, contents, message, env = process.env) {
+/** Runs calls one after another, per queue: two writes at once race (GitHub answers 409). */
+export function serial(fn, queue = { tail: Promise.resolve() }) {
+  return (...args) => {
+    const run = queue.tail.then(() => fn(...args));
+    queue.tail = run.catch(() => {});
+    return run;
+  };
+}
+
+export const pushFile = serial(async (rel, contents, message, env = process.env) => {
   const cfg = config(env);
   if (!cfg.enabled) return { synced: false, reason: 'GitHub is not configured in this environment' };
   try {
@@ -103,9 +112,9 @@ export async function pushFile(rel, contents, message, env = process.env) {
   } catch (err) {
     return { synced: false, reason: err.message };
   }
-}
+});
 
-export async function deleteFile(rel, message, env = process.env) {
+export const deleteFile = serial(async (rel, message, env = process.env) => {
   const cfg = config(env);
   if (!cfg.enabled) return { synced: false, reason: 'GitHub is not configured in this environment' };
   try {
@@ -120,7 +129,7 @@ export async function deleteFile(rel, message, env = process.env) {
   } catch (err) {
     return { synced: false, reason: err.message };
   }
-}
+});
 
 /** Items on disk that GitHub has never seen (L6). Reported at startup. */
 export async function unsyncedItems(paths, env = process.env) {

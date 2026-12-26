@@ -364,6 +364,25 @@ function openSlashMenu(anchor, onPick) {
 
 /* ---------- media ---------- */
 
+/* A photo straight off a phone is megabytes; the site's budget is 300 KB a cover.
+   The browser makes it a WebP at most 1600 px wide (the server has no image library, R5).
+   A GIF is left alone: it may move. */
+async function shrink(file) {
+  const BUDGET = 300 * 1024;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return file;
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / img.width);
+  if (scale === 1 && file.size <= BUDGET) return file;
+  const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * scale), height: Math.round(img.height * scale) });
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  let blob;
+  for (const quality of [0.82, 0.7, 0.55]) {
+    blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
+    if (blob.size <= BUDGET) break;
+  }
+  return new File([blob], file.name.replace(/\.\w+$/, '') + '.webp', { type: 'image/webp' });
+}
+
 function pickImage(onPicked) {
   const input = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif' });
   input.addEventListener('change', async () => {
@@ -371,13 +390,14 @@ function pickImage(onPicked) {
     if (!file) return;
     status(`Uploading ${file.name}…`);
     try {
+      const small = await shrink(file);
       const data = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result).split(',')[1]);
         reader.onerror = () => reject(new Error('could not read that file'));
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(small);
       });
-      const media = await api('/media', { method: 'POST', body: { name: file.name, data } });
+      const media = await api('/media', { method: 'POST', body: { name: small.name, data } });
       status(media.synced ? 'Uploaded and synced' : 'Uploaded to this container only');
       if (!media.synced) toast(`Uploaded, but not on GitHub: ${media.syncReason}`, 'bad');
       onPicked(media);

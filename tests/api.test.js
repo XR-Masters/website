@@ -226,7 +226,12 @@ test('a new solution goes to the top, the others slide down, and slide back up w
   const originals = Object.values(files).map((f) => [f.file, readLocal(f.file)]);
   const slug = 'api-new-solution-on-top';
   try {
-    await saveItem({ type: 'solutions', slug, data: { title: 'A new solution', summary: 'A summary.', date: '2026-12-05', draft: true, order: 99 }, body: '{"blocks":[]}' }, { env, rebuild: false });
+    // As it happened live: Save and an edit a moment later, the edit with no order.
+    const data = { title: 'A new solution', summary: 'A summary.', date: '2026-12-05', draft: true };
+    await Promise.all([
+      saveItem({ type: 'solutions', slug, data: { ...data, order: 99 }, body: '{"blocks":[]}' }, { env, rebuild: false }),
+      saveItem({ type: 'solutions', slug, data: { ...data, order: null }, body: '{"blocks":[]}', originalSlug: slug }, { env, rebuild: false })
+    ]);
     const after = Object.fromEntries(listItems({ type: 'solutions' }).map((i) => [i.slug, i.order]));
     assert.equal(after[slug], 1);
     for (const i of before) assert.equal(after[i.slug], i.order + 1, i.slug);
