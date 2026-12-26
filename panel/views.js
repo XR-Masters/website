@@ -508,16 +508,12 @@ async function showEditor(type, slug) {
 
   function drawBlocks() {
     if (type === 'page') {
-      // The code, and under it the page as the site shows it, following what is typed.
+      // The page's own source: what is typed here is what the page file holds.
       const code = doc.blocks[0].props;
-      const frame = el('iframe', { class: 'preview-frame', title: 'This page as the site shows it' });
-      const refresh = async () => { const html = await renderPreview(); if (html !== null) frame.srcdoc = html; };
-      const edited = (area) => { code.html = area.value; touch(); clearTimeout(refresh._t); refresh._t = setTimeout(refresh, 600); };
+      const edited = (area) => { code.html = area.value; touch(); };
       blocksHost.replaceChildren(el('textarea', { class: 'code-editor', spellcheck: 'false', 'aria-label': 'HTML of this page',
         oninput: (e) => edited(e.target),
-        onkeydown: (e) => { if (e.key !== 'Tab') return; e.preventDefault(); e.target.setRangeText('  ', e.target.selectionStart, e.target.selectionEnd, 'end'); edited(e.target); } }, code.html),
-        el('h2', {}, 'On the site'), frame);
-      refresh();
+        onkeydown: (e) => { if (e.key !== 'Tab') return; e.preventDefault(); e.target.setRangeText('  ', e.target.selectionStart, e.target.selectionEnd, 'end'); edited(e.target); } }, code.html));
       return;
     }
     blocksHost.replaceChildren(...doc.blocks.map((block, index) => {
