@@ -7,7 +7,7 @@ teaser: "Go beyond the blue dot. AR Wayfinding provides intuitive, real-world na
 cover: /assets/2024/01/ar-way-finding-1-53959839.webp
 coverAlt: ""
 summary: "Go beyond the blue dot. AR Wayfinding provides intuitive, real-world navigation using visual or audio guidance, helping people find exactly where they need to go across complex indoor and outdoor…"
-order: 2
+order: 3
 ctaLabel: Contact Us
 ctaHref: /contact-us/
 ---
