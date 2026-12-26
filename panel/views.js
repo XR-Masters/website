@@ -420,7 +420,14 @@ const SOLUTION_TEMPLATES = {
   Demo: [['heading'], ['text'], ['video'], ['quote'], ['text'], SOLUTION_CTA]
 };
 const toBlocks = (list) => list.map(([t, props]) => newBlock(t, defaultProps(t, structuredClone(props || {}))));
-const starterBlocks = (type) => toBlocks(STARTERS[type] || []);
+/* The old panel's "New Blog Post" template (title and teaser are fields here). */
+const OLD_POST = [['text'], ['video'], ['text']];
+const TEMPLATES = {
+  solutions: SOLUTION_TEMPLATES,
+  projects: { Standard: OLD_POST, 'Case study': STARTERS.projects },
+  news: { Standard: OLD_POST, Long: STARTERS.news }
+};
+const starterBlocks = (type) => toBlocks(Object.values(TEMPLATES[type] || {})[0] || STARTERS[type] || []);
 const filled = (b) => !((b.type === 'gallery' && !b.props?.items?.length) || (b.type === 'video' && !b.props?.id && !b.props?.src) || (b.type === 'image' && !b.props?.src));
 /* What a writer reads instead of the validator's "[cover]: is required". */
 const NEEDS = {
@@ -509,12 +516,12 @@ async function showEditor(type, slug) {
   }
 
   function templatePicker() {
-    const pick = el('select', { 'aria-label': 'Solution template' },
-      ...Object.keys(SOLUTION_TEMPLATES).map((name) => el('option', { value: name }, name)));
+    const pick = el('select', { 'aria-label': 'Template' },
+      ...Object.keys(TEMPLATES[type]).map((name) => el('option', { value: name }, name)));
     return el('p', { class: 'template-picker' }, el('label', {}, 'Template ', pick),
       el('button', { type: 'button', class: 'btn quiet', onclick: async () => {
         if (doc.blocks.some(filled) && !(await confirmDialog(`Use the ${pick.value} template?`, 'The blocks on this page are replaced.', 'Replace'))) return;
-        doc.blocks = toBlocks(SOLUTION_TEMPLATES[pick.value]);
+        doc.blocks = toBlocks(TEMPLATES[type][pick.value]);
         touch(); drawBlocks();
       } }, 'Apply template'));
   }
@@ -636,7 +643,10 @@ async function showEditor(type, slug) {
       el('input', { type: 'text', value: doc.data.coverAlt || '', placeholder: 'Cover alt text', oninput: (e) => { doc.data.coverAlt = e.target.value; touch(); } }),
       el('p', { class: 'help' }, 'Leave the alt text empty only when the cover is decoration.')),
     field('Tags', el('input', { type: 'text', value: (doc.data.tags || []).join(', '), placeholder: 'ar-wayfinding, heritage', oninput: (e) => { doc.data.tags = e.target.value.split(',').map((t) => t.trim()).filter(Boolean); touch(); } })),
-    field('Sections', el('input', { type: 'text', value: (doc.data.sections || []).join(', '), placeholder: 'featured, media', oninput: (e) => { doc.data.sections = e.target.value.split(',').map((t) => t.trim()).filter(Boolean); touch(); } })),
+    type === 'news' ? field('Section', el('select', { onchange: (e) => { doc.data.sections = e.target.value ? [e.target.value] : []; touch(); } },
+      ...[['', 'Post only (News)'], ['featured', 'Featured'], ['most-recent', 'Most recent 9'], ['media', 'Media'], ['customer-success', 'Customer success']]
+        .map(([v, label]) => el('option', { value: v, selected: (doc.data.sections?.[0] || '') === v }, label))),
+      'Every news post is in News and in Most recent 9 anyway.') : null,
     type === 'projects' ? field('Client', el('input', { type: 'text', value: doc.data.client || '', oninput: (e) => { doc.data.client = e.target.value; touch(); } })) : null,
     type === 'solutions' ? field('Summary', el('input', { type: 'text', value: doc.data.summary || '', oninput: (e) => { doc.data.summary = e.target.value; touch(); } })) : null,
     type === 'solutions' ? field('Order', el('input', { type: 'text', value: doc.data.order ?? '', oninput: (e) => { doc.data.order = Number(e.target.value); touch(); } })) : null,
@@ -784,7 +794,7 @@ async function showEditor(type, slug) {
       el('span', { class: `chip ${doc.data.draft === false ? 'published' : 'draft'}` }, doc.data.draft === false ? 'Published' : 'Draft')),
     errorHost,
     el('div', { class: 'editor' },
-      el('div', { class: 'doc' }, title, type === 'solutions' ? templatePicker() : null, blocksHost),
+      el('div', { class: 'doc' }, title, TEMPLATES[type] ? templatePicker() : null, blocksHost),
       rail)
   );
   drawBlocks();

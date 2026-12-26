@@ -102,6 +102,10 @@ export async function saveItem(payload, { env = process.env, rebuild = true } = 
     throw new ApiError(409, `a ${type} with slug "${slug}" already exists`);
   }
 
+  // A new solution goes to the top; every other one slides down one place.
+  const isNewSolution = type === 'solutions' && !existing;
+  if (isNewSolution) front.order = 1;
+
   const validation = validateItem({ data: front, body }, {
     where: `${type}/${slug}`,
     exists: () => true,
@@ -109,6 +113,7 @@ export async function saveItem(payload, { env = process.env, rebuild = true } = 
   });
   if (validation.errors.length) throw new ApiError(422, 'the item is not valid', { errors: validation.errors });
 
+  const shifted = isNewSolution ? renumberSolutions(2) : null;
   const rel = contentPath(type, slug, front.date);
   const text = stringifyFrontmatter(front, body);
   writeLocal(rel, text);
@@ -118,6 +123,7 @@ export async function saveItem(payload, { env = process.env, rebuild = true } = 
   if (moved) removeLocal(existing.file);
 
   const sync = await pushFile(rel, text, `panel: save ${type}/${slug}`, env);
+  if (shifted) for (const s of shifted) await pushFile(s.rel, s.text, `panel: renumber ${s.slug}`, env);
   if (moved) await deleteFile(existing.file, `panel: move ${existing.file} -> ${rel}`, env);
 
   const result = {
@@ -138,11 +144,27 @@ export async function saveItem(payload, { env = process.env, rebuild = true } = 
   return result;
 }
 
+/** Renumbers the solutions 1..n in their current order, from `first`; returns what changed, to push. */
+function renumberSolutions(first = 1) {
+  const { index, drafts, scheduled = [] } = collect();
+  const all = [...index, ...drafts, ...scheduled].filter((i) => i.type === 'solutions')
+    .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  return all.map((i, n) => {
+    if (i.order === first + n) return null;
+    const { data, body } = parseFrontmatter(readLocal(i.file), i.file);
+    const text = stringifyFrontmatter({ ...data, order: first + n }, body);
+    writeLocal(i.file, text);
+    return { rel: i.file, text, slug: i.slug };
+  }).filter(Boolean);
+}
+
 export async function deleteItem(type, slug, { env = process.env, rebuild = true } = {}) {
   const found = findFile(type, slug);
   if (!found) throw new ApiError(404, `no ${type} with slug "${slug}"`);
   removeLocal(found.file);
   const sync = await deleteFile(found.file, `panel: delete ${type}/${slug}`, env);
+  // The solutions below a deleted one slide up, so the order has no gap.
+  if (type === 'solutions') for (const s of renumberSolutions()) await pushFile(s.rel, s.text, `panel: renumber ${s.slug}`, env);
   const result = { deleted: true, file: found.file, synced: sync.synced, syncReason: sync.reason || null };
   if (rebuild) {
     const built = build();

@@ -9,7 +9,7 @@ import { DIST } from '../src/build/index.js';
 import { listItems, getItem, saveItem, deleteItem, config, ApiError } from '../src/server/api/items.js';
 import { sniff, stripJpegMetadata, uploadMedia, MAX_UPLOAD_BYTES } from '../src/server/api/media.js';
 import { previewHtml } from '../src/server/api/preview.js';
-import { removeLocal } from '../src/server/persist.js';
+import { removeLocal, readLocal, writeLocal } from '../src/server/persist.js';
 
 const SLUG = 'api-journey-test-item';
 const OTHER = 'api-journey-renamed-item';
@@ -218,4 +218,28 @@ test('the list hands the panel a 400 px thumbnail when one exists, never a file 
   }
   // No cover, no thumbnail: the panel draws the default, the API does not pretend.
   for (const i of items.filter((x) => !x.cover)) assert.equal(i.thumb, null);
+});
+
+test('a new solution goes to the top, the others slide down, and slide back up when it is deleted', async () => {
+  const before = listItems({ type: 'solutions' });
+  const files = Object.fromEntries(before.map((i) => [i.slug, getItem('solutions', i.slug)]));
+  const originals = Object.values(files).map((f) => [f.file, readLocal(f.file)]);
+  const slug = 'api-new-solution-on-top';
+  try {
+    await saveItem({ type: 'solutions', slug, data: { title: 'A new solution', summary: 'A summary.', date: '2026-12-05', draft: true, order: 99 }, body: '{"blocks":[]}' }, { env, rebuild: false });
+    const after = Object.fromEntries(listItems({ type: 'solutions' }).map((i) => [i.slug, i.order]));
+    assert.equal(after[slug], 1);
+    for (const i of before) assert.equal(after[i.slug], i.order + 1, i.slug);
+    // Editing it again moves nothing.
+    const again = getItem('solutions', slug);
+    await saveItem({ type: 'solutions', slug, data: again.item, body: again.body, originalSlug: slug, baseRev: again.rev }, { env, rebuild: false });
+    assert.equal(getItem('solutions', before[0].slug).item.order, before[0].order + 1);
+    // Deleting it lets every other one slide back up.
+    await deleteItem('solutions', slug, { env, rebuild: false });
+    const back = Object.fromEntries(listItems({ type: 'solutions' }).map((i) => [i.slug, i.order]));
+    for (const i of before) assert.equal(back[i.slug], i.order, i.slug);
+  } finally {
+    removeLocal(`content/solutions/2026-12-05-${slug}.md`);
+    for (const [file, text] of originals) writeLocal(file, text);
+  }
 });
