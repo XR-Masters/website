@@ -174,6 +174,8 @@ const langAttr = (item) => (item.lang && item.lang !== 'en' ? ` lang="${escapeHt
 
 /** Static editable pages (9.6, 9.8). */
 export function renderStatic(item, ctx) {
+  const own = item.blocks?.length === 1 && item.blocks[0].type === 'html' && String(item.blocks[0].props.html);
+  if (own && /^\s*<!doctype/i.test(own)) return { html: ownDocument(own, ctx), warnings: [] };
   const trail = [{ label: 'Home', href: '/' }, { label: item.title, href: item.url }];
   // The table of contents assigns the heading ids it links to, so it runs first.
   const toc = item.layout === 'legal' ? tableOfContents(item.blocks) : '';
@@ -208,6 +210,15 @@ ${ctaBand(ctx.site)}`;
     jsonLd: [breadcrumbLd(trail, ctx.baseUrl), ...faqLd(item.blocks)]
   });
   return { html, warnings: warnings.map((w) => `${item.file}: ${w}`) };
+}
+
+/** A page kept as its whole HTML file is served as it is, except for what the build
+ *  owns: the hashed stylesheet and script names, and the site's address. */
+function ownDocument(html, ctx) {
+  const origin = html.match(/<link rel="canonical" href="(https?:\/\/[^/"]+)/)?.[1];
+  return (origin ? html.replaceAll(origin, ctx.baseUrl) : html).trimEnd()
+    .replace(/\/assets\/css\/site\.[0-9a-f]{8}\.css/g, ctx.shell.cssHref)
+    .replace(/\/assets\/js\/reveal\.[0-9a-f]{8}\.js/g, ctx.shell.jsHref);
 }
 
 function tableOfContents(blocks) {

@@ -1,5 +1,6 @@
 // The content API of 12.9, including the two failures that cost the old site real
 // data: a lookup without a type (L5) and a save over someone else's save (L12).
+import { renderStatic } from '../src/build/render-item.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -264,4 +265,13 @@ test('a page is saved as plain HTML and rendered as it is; other types may not h
     for (const f of [rel, `content/pages/2026-12-05-${slug}.md`]) removeLocal(f);
     cleanup();
   }
+});
+
+test('a page kept as its whole HTML file is served as it is, with the current stylesheet, script and address', () => {
+  const doc = '<!doctype html>\n<html><head><link rel="canonical" href="https://old.example/x/" /><link rel="stylesheet" href="/assets/css/site.00000000.css" /></head>'
+    + '<body><a href="https://old.example/about-us/">About</a><script src="/assets/js/reveal.11111111.js" defer></script></body></html>\n';
+  const shell = { cssHref: '/assets/css/site.abcdef12.css', jsHref: '/assets/js/reveal.12345678.js' };
+  const { html } = renderStatic({ type: 'page', slug: 'x', blocks: [{ id: 'html', type: 'html', props: { html: doc } }] }, { baseUrl: 'https://new.example', shell });
+  assert.equal(html, doc.trimEnd().replaceAll('https://old.example', 'https://new.example')
+    .replace('site.00000000.css', 'site.abcdef12.css').replace('reveal.11111111.js', 'reveal.12345678.js'));
 });
