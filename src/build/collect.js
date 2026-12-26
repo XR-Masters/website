@@ -190,7 +190,7 @@ function collectFresh({ today } = {}) {
 }
 
 /** redirects.json is generated from legacyUrl; 301 only, one hop, no chains (7.2). */
-export function buildRedirects(index, errors = []) {
+function buildRedirects(index, errors = []) {
   const redirects = [];
   const live = new Set(index.map((i) => i.url));
   for (const item of index) {

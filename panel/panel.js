@@ -327,7 +327,7 @@ function promptDialog(title, help) {
 }
 
 /** Wire a contenteditable up to the toolbar. */
-export function watchSelection(node, sync) {
+function watchSelection(node, sync) {
   const check = () => {
     const selection = window.getSelection();
     if (!selection || selection.isCollapsed || !node.contains(selection.anchorNode)) {
@@ -409,7 +409,7 @@ function pickImage(onPicked) {
   input.click();
 }
 
-export { api, el, dialog, confirmDialog, toast, status, BLOCK_MENU, newBlock, defaultProps, renderBlockEditor, openSlashMenu, pickImage, $, state, editableHtml, promptDialog };
+export { api, el, dialog, confirmDialog, toast, status, BLOCK_MENU, newBlock, defaultProps, renderBlockEditor, openSlashMenu, pickImage, $, state };
 
 /* Light or dark, remembered on this device. */
 function setTheme(dark) {

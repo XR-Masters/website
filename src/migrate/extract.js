@@ -7,7 +7,7 @@ import { decodeEntities } from './inventory.js';
 
 let seq = 0;
 const block = (type, props) => ({ id: `b${(seq += 1)}`, type, props });
-export const resetIds = () => { seq = 0; };
+const resetIds = () => { seq = 0; };
 
 // Dropped on purpose (17.3): navigation, chrome, decoration, and the plugin widgets
 // that render a list of other posts — every list on the new site is generated (R13).

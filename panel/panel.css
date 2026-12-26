@@ -175,4 +175,4 @@ td details ul { margin: 6px 0 0 16px; padding: 0; font-size: 12px; color: var(--
 
 .template-picker .btn { margin-top: .4rem; }
 /* Pages are edited as HTML. */
-.code-editor { width: 100%; min-height: 70vh; font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre; tab-size: 2; resize: vertical; }
+.code-editor { width: 100%; min-height: 50vh; font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre; tab-size: 2; resize: vertical; }

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { DIST } from '../src/build/index.js';
 import { htmlPages, distFiles, report, isMain } from './lib/dist-pages.js';
 
-export const BUDGETS = {
+const BUDGETS = {
   htmlBytes: 150 * 1024,
   cssBytes: 60 * 1024,
   jsBytes: 30 * 1024,

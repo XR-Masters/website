@@ -9,7 +9,7 @@ export const BLOCK_TYPES = [
   'cta', 'relatedManual', 'html'
 ];
 
-export const EMBED_HOSTS = ['www.youtube-nocookie.com', 'player.vimeo.com'];
+const EMBED_HOSTS = ['www.youtube-nocookie.com', 'player.vimeo.com'];
 
 /** The grey default from the brand, for anything that has no picture of its own. */
 export const DEFAULT_COVER = '/brand/default-cover.webp';

@@ -1,7 +1,7 @@
 // slug/type -> URL, and back. Internal references are always root-relative (R14).
 import { getType, TYPE_KEYS } from './types.js';
 
-export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export function isValidSlug(slug) {
   return typeof slug === 'string' && slug.length <= 96 && SLUG_RE.test(slug);

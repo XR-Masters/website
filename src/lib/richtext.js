@@ -1,17 +1,17 @@
 // The rich-text allowlist (6.6). The only way author text becomes HTML.
 import { sanitizeWithPolicy, safeHref, isExternalHref, escapeText } from './sanitize.js';
 
-export const RICH_TAGS = ['b', 'strong', 'i', 'em', 'u', 's', 'a', 'code', 'br', 'span'];
-export const RICH_VOID = ['br'];
+const RICH_TAGS = ['b', 'strong', 'i', 'em', 'u', 's', 'a', 'code', 'br', 'span'];
+const RICH_VOID = ['br'];
 
 /** The fixed class set authors may use. Anything else is dropped. */
-export const RICH_CLASSES = ['lead', 'small', 'muted', 'accent', 'nowrap'];
+const RICH_CLASSES = ['lead', 'small', 'muted', 'accent', 'nowrap'];
 
 /** Only token values, so a document can never invent a colour (R12 / 8.2). */
-export const STYLE_COLORS = [
+const STYLE_COLORS = [
   'var(--c-navy)', 'var(--c-blue)', 'var(--c-sky)', 'var(--c-orange)', 'var(--c-ink)'
 ];
-export const STYLE_SIZES = [
+const STYLE_SIZES = [
   'var(--fs-s)', 'var(--fs-base)', 'var(--fs-m)', 'var(--fs-l)', 'var(--fs-xl)'
 ];
 

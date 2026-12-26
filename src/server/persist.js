@@ -69,7 +69,7 @@ async function gh(url, options = {}, env = process.env) {
 }
 
 /** The file's GitHub sha, or null when it is not there yet. */
-export async function remoteSha(rel, env = process.env) {
+async function remoteSha(rel, env = process.env) {
   const { repo, branch } = config(env);
   const res = await gh(`/repos/${repo}/contents/${encodeURI(rel)}?ref=${encodeURIComponent(branch)}`, {}, env);
   if (res.status === 404) return null;

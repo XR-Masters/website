@@ -163,7 +163,7 @@ export const metaDescription = (html) => meta(html, 'description', 'name') || ''
 export const pageTitle = (html) =>
   decodeEntities((meta(html, 'og:title') || (/<title>([^<]*)<\/title>/i.exec(html) || [])[1] || '')
     .replace(/\s*[|·-]\s*XR Masters.*$/i, '').trim());
-export const pageDate = (html) =>
+const pageDate = (html) =>
   (meta(html, 'article:published_time') || (/"datePublished"\s*:\s*"([^"]+)"/.exec(html) || [])[1] || '').slice(0, 10) || null;
 
 /** @returns {Promise<{items: object[], counts: object}>} */

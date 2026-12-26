@@ -9,11 +9,11 @@ import { build } from '../src/build/index.js';
 import { createSiteServer } from '../src/server/server.js';
 import { repoPath } from '../src/build/collect.js';
 
-export const TARGET = 95;
+const TARGET = 95;
 const CATEGORIES = ['performance', 'accessibility', 'best-practices', 'seo'];
 
 /** One page of each kind the prompt names (15.1). */
-export function pagesToMeasure(index) {
+function pagesToMeasure(index) {
   const article = index.find((i) => i.type === 'news');
   const project = index.find((i) => i.type === 'projects');
   return [
@@ -25,7 +25,7 @@ export function pagesToMeasure(index) {
   ];
 }
 
-export async function runLighthouse({ log = () => {} } = {}) {
+async function runLighthouse({ log = () => {} } = {}) {
   const built = build();
   if (built.errors.length) throw new Error(`the build failed: ${built.errors[0]}`);
 

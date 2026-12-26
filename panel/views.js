@@ -402,32 +402,27 @@ async function showDashboard() {
 
 /* ---------- the editor ---------- */
 
-/* Ready-made blocks per type. A picture or video left empty is dropped on save,
-   so a starter never blocks publishing. */
-const STARTERS = {
-  news: [['text'], ['image'], ['text'], ['video'], ['text']],
-  solutions: [['text'], ['gallery'], ['text'], ['video'],
-    ['cta', { title: "Let's Discover Your Business' Potential Together", button: { label: 'Contact Us', href: '/contact-us/', variant: 'primary' } }]],
-  projects: [['text'], ['heading', { level: 2, html: 'The challenge' }], ['text'],
-    ['heading', { level: 2, html: 'What we built' }], ['text'], ['gallery'], ['video'],
-    ['heading', { level: 2, html: 'The result' }], ['text']]
-};
-/* The three solution templates of the old panel: the same blocks, in their order. */
-const SOLUTION_CTA = STARTERS.solutions.at(-1);
-const SOLUTION_TEMPLATES = {
-  Standard: [['heading'], ['text'], ['text'], SOLUTION_CTA],
-  Showcase: [['heading'], ['text'], ['image'], ['text'], ['gallery'], SOLUTION_CTA],
-  Demo: [['heading'], ['text'], ['video'], ['quote'], ['text'], SOLUTION_CTA]
+/* Templates per type; a new item opens with the first. A picture or video left
+   empty is dropped on save, so a template never blocks publishing. Solutions have
+   the old panel's three; projects and news its "New Blog Post" (text, video, text). */
+const CTA = ['cta', { title: "Let's Discover Your Business' Potential Together", button: { label: 'Contact Us', href: '/contact-us/', variant: 'primary' } }];
+const POST = [['text'], ['video'], ['text']];
+const TEMPLATES = {
+  solutions: {
+    Standard: [['heading'], ['text'], ['text'], CTA],
+    Showcase: [['heading'], ['text'], ['image'], ['text'], ['gallery'], CTA],
+    Demo: [['heading'], ['text'], ['video'], ['quote'], ['text'], CTA]
+  },
+  projects: {
+    Standard: POST,
+    'Case study': [['text'], ['heading', { level: 2, html: 'The challenge' }], ['text'],
+      ['heading', { level: 2, html: 'What we built' }], ['text'], ['gallery'], ['video'],
+      ['heading', { level: 2, html: 'The result' }], ['text']]
+  },
+  news: { Standard: POST, Long: [['text'], ['image'], ['text'], ['video'], ['text']] }
 };
 const toBlocks = (list) => list.map(([t, props]) => newBlock(t, defaultProps(t, structuredClone(props || {}))));
-/* The old panel's "New Blog Post" template (title and teaser are fields here). */
-const OLD_POST = [['text'], ['video'], ['text']];
-const TEMPLATES = {
-  solutions: SOLUTION_TEMPLATES,
-  projects: { Standard: OLD_POST, 'Case study': STARTERS.projects },
-  news: { Standard: OLD_POST, Long: STARTERS.news }
-};
-const starterBlocks = (type) => toBlocks(Object.values(TEMPLATES[type] || {})[0] || STARTERS[type] || []);
+const starterBlocks = (type) => toBlocks(Object.values(TEMPLATES[type] || {})[0] || []);
 const filled = (b) => !((b.type === 'gallery' && !b.props?.items?.length) || (b.type === 'video' && !b.props?.id && !b.props?.src) || (b.type === 'image' && !b.props?.src));
 /* What a writer reads instead of the validator's "[cover]: is required". */
 const NEEDS = {
@@ -500,14 +495,29 @@ async function showEditor(type, slug) {
   const blocksHost = el('div', { class: 'blocks' });
   const ctx = { touch, redraw: () => drawBlocks() };
   // A page is saved as its HTML, so the file on GitHub is that HTML.
+  /** The page as the site renders it, from what is in the editor now; null if it fails. */
+  async function renderPreview() {
+    const res = await fetch('/api/preview', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ type, slug: doc.slug || 'preview', data: doc.data, body: bodyText() })
+    });
+    return res.ok ? res.text() : null;
+  }
   const bodyText = () => (type === 'page' ? doc.blocks[0].props.html : JSON.stringify({ blocks: doc.blocks.filter(filled) }));
 
   function drawBlocks() {
     if (type === 'page') {
+      // The code, and under it the page as the site shows it, following what is typed.
       const code = doc.blocks[0].props;
+      const frame = el('iframe', { class: 'preview-frame', title: 'This page as the site shows it' });
+      const refresh = async () => { const html = await renderPreview(); if (html !== null) frame.srcdoc = html; };
+      const edited = (area) => { code.html = area.value; touch(); clearTimeout(refresh._t); refresh._t = setTimeout(refresh, 600); };
       blocksHost.replaceChildren(el('textarea', { class: 'code-editor', spellcheck: 'false', 'aria-label': 'HTML of this page',
-        oninput: (e) => { code.html = e.target.value; touch(); },
-        onkeydown: (e) => { if (e.key !== 'Tab') return; e.preventDefault(); e.target.setRangeText('  ', e.target.selectionStart, e.target.selectionEnd, 'end'); code.html = e.target.value; touch(); } }, code.html));
+        oninput: (e) => edited(e.target),
+        onkeydown: (e) => { if (e.key !== 'Tab') return; e.preventDefault(); e.target.setRangeText('  ', e.target.selectionStart, e.target.selectionEnd, 'end'); edited(e.target); } }, code.html),
+        el('h2', {}, 'On the site'), frame);
+      refresh();
       return;
     }
     blocksHost.replaceChildren(...doc.blocks.map((block, index) => {
@@ -700,13 +710,8 @@ async function showEditor(type, slug) {
   slugInput.addEventListener('input', () => { slugInput.dataset.touched = 'true'; });
 
   async function showPreview() {
-    const res = await fetch('/api/preview', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ type, slug: doc.slug || 'preview', data: doc.data, body: bodyText() })
-    });
-    const html = await res.text();
-    if (!res.ok) { toast('The preview could not be rendered', 'bad'); return; }
+    const html = await renderPreview();
+    if (html === null) { toast('The preview could not be rendered', 'bad'); return; }
     const frame = el('iframe', { class: 'preview-frame', title: 'Preview', srcdoc: html });
     const widths = el('div', { class: 'preview-widths' },
       ...[['Phone', '390px'], ['Tablet', '820px'], ['Desktop', '100%']].map(([label, width]) =>
@@ -869,4 +874,3 @@ function showShortcuts() {
   });
 }
 
-export { showList, showEditor, showDashboard, showMedia, showClients, showSettings };

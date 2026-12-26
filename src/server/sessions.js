@@ -84,4 +84,4 @@ export function newState() {
   return randomBytes(16).toString('base64url');
 }
 
-export const SESSION_COOKIE = COOKIE;
+const SESSION_COOKIE = COOKIE;

@@ -6,10 +6,10 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from '
 import sharp from 'sharp';
 import { repoPath } from '../src/build/collect.js';
 
-export const WIDTHS = [400, 800];
+const WIDTHS = [400, 800];
 
 /** The suffix rule the renderer relies on: cover.webp -> cover-800.webp */
-export function variantPath(src, width) {
+function variantPath(src, width) {
   return src.replace(/\.webp$/, `-${width}.webp`);
 }
 
@@ -29,7 +29,7 @@ function coversInContent() {
   return [...covers].filter((c) => c.endsWith('.webp'));
 }
 
-export async function buildVariants({ log = () => {} } = {}) {
+async function buildVariants({ log = () => {} } = {}) {
   let made = 0;
   let bytes = 0;
   const covers = coversInContent();

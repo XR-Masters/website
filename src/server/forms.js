@@ -103,6 +103,6 @@ export async function handleFormPost(pathname, rawBody, { env = process.env, ip 
   return { status: 303, headers: { location: thanksUrl(form) }, body: '' };
 }
 
-export function isFormPath(pathname, ctx) {
+function isFormPath(pathname, ctx) {
   return (ctx.forms?.forms || []).some((f) => `/${f.slug}/` === pathname);
 }

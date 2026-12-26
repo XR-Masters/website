@@ -6,7 +6,7 @@ import { isDateString } from './frontmatter.js';
 import { hasMarkup } from './richtext.js';
 import { parseBlockDocument, validateBlocks } from './blocks.js';
 
-export const COVER_MAX_BYTES = 300 * 1024;
+const COVER_MAX_BYTES = 300 * 1024;
 const SERVICES_PLACEHOLDER = []; // 6.3: controlled list, pending Ege (Part 23 Q10)
 
 const COMMON = ['title', 'slug', 'type', 'date', 'updated', 'published', 'teaser',
@@ -22,7 +22,7 @@ const PER_TYPE = {
 const LAYOUTS = ['default', 'wide', 'legal'];
 
 /** Addresses the build generates itself; no page may claim one. */
-export const RESERVED_PAGE_SLUGS = new Set([
+const RESERVED_PAGE_SLUGS = new Set([
   ...LISTED_TYPES, 'assets', 'admin', 'api', '404', 'sitemap', 'robots', 'feed',
   'contact-us', 'newsletter', 'become-a-tester'
 ]);

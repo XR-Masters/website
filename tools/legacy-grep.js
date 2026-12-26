@@ -2,7 +2,7 @@
 // one page at a time.
 import { distFiles, readDist, report, isMain } from './lib/dist-pages.js';
 
-export const FORBIDDEN = [
+const FORBIDDEN = [
   'elementor', 'wpbf-', 'eael-', 'wp-content/plugins', 'data-rocket', 'jquery',
   'admin-ajax', 'data-elementor-type', '[elementor-tag', 'wp-block-'
 ];

@@ -13,7 +13,7 @@ import { cardGrid, breadcrumb, breadcrumbLd, itemListLd, ctaBand, card } from '.
  * a target of 95, and 12 puts it back with the rest. The rest arrive by Load
  * more, twelve at a time (9.2).
  */
-export const PER_PAGE = 12;
+const PER_PAGE = 12;
 
 export function paginate(items) {
   if (items.length <= PER_PAGE) return [items];

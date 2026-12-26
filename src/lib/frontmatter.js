@@ -3,7 +3,7 @@
 
 export const BOM = String.fromCharCode(0xfeff);
 
-export function hasBom(text) {
+function hasBom(text) {
   return typeof text === 'string' && text.startsWith(BOM);
 }
 

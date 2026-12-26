@@ -10,7 +10,7 @@ import { fetchImage } from './media.js';
 const LOOP_RE = /e-loop-item-\d+([\s\S]{0,6000}?)(?=e-loop-item-\d+|$)/g;
 const ALL_IMG_RE = /(?:data-lazy-src|src|data-src)="(https:\/\/[^"]*\/wp-content\/uploads\/[^"]+)"/gi;
 
-export async function buildClients({ log = () => {} } = {}) {
+async function buildClients({ log = () => {} } = {}) {
   const { items } = await buildInventory();
   const brands = new Map(items.filter((i) => i.type === 'clientLogo').map((i) => [i.slug, i.title]));
 
