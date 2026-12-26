@@ -14,12 +14,14 @@ import { weightCheck } from '../tools/weight-check.js';
 import { seoCheck } from '../tools/seo-check.js';
 
 const BASE = 'https://www.xr-masters.com';
+// The real date: a pinned one turns every newer post into a scheduled one.
+const TODAY = new Date().toISOString().slice(0, 10);
 // The headings are the client's words, in data/site.json; the tests read them from
 // there so that rewriting copy never breaks a test (R12).
 const RAW_COPY = JSON.parse(readFileSync(repoPath('data/site.json'), 'utf8')).sections;
 // As the renderer writes it: "Updates & Recent" reaches the page as "&amp;".
 const COPY = Object.fromEntries(Object.entries(RAW_COPY).map(([k, v]) => [k, escapeHtml(v)]));
-const result = build({ baseUrl: BASE, today: '2026-12-12' });
+const result = build({ baseUrl: BASE, today: TODAY });
 const read = (rel) => readFileSync(path.join(DIST, rel), 'utf8');
 const pages = () => result.files.filter((f) => f.endsWith('.html'));
 
@@ -61,7 +63,7 @@ test('the Part 13 SEO tags are present and consistent on every page', () => {
 });
 
 test('the header comes from one partial, so every page carries the same one (L2)', () => {
-  const { index, site, nav } = collect({ today: '2026-12-12' });
+  const { index, site, nav } = collect({ today: TODAY });
   for (const rel of pages()) {
     const url = `/${rel.replace(/index\.html$/, '')}`;
     const expected = header({ site, nav, index, currentUrl: url });
@@ -125,14 +127,14 @@ draft: true
 {"blocks":[]}
 `, 'utf8');
   try {
-    const run = build({ baseUrl: BASE, today: '2026-12-12' });
+    const run = build({ baseUrl: BASE, today: TODAY });
     assert.deepEqual(run.errors, []);
     assert.ok(!run.files.includes('news/draft-only-for-this-test/index.html'));
     assert.ok(!read('news/index.html').includes('draft-only-for-this-test'));
     assert.ok(!read('sitemap.xml').includes('draft-only-for-this-test'));
   } finally {
     unlinkSync(file);
-    build({ baseUrl: BASE, today: '2026-12-12' });
+    build({ baseUrl: BASE, today: TODAY });
   }
 });
 
@@ -148,13 +150,13 @@ teaser: short
 {"blocks":[]}
 `, 'utf8');
   try {
-    const run = build({ baseUrl: BASE, today: '2026-12-12' });
+    const run = build({ baseUrl: BASE, today: TODAY });
     assert.ok(run.errors.length > 0);
     assert.match(run.errors.join('\n'), /content\/news\/2026-12-02-broken-for-this-test\.md \[teaser\]/);
     assert.deepEqual(run.files, [], 'a failing build writes nothing');
   } finally {
     unlinkSync(file);
-    build({ baseUrl: BASE, today: '2026-12-12' });
+    build({ baseUrl: BASE, today: TODAY });
   }
 });
 
@@ -172,11 +174,11 @@ coverAlt: A cover borrowed by this test
 {"blocks":[]}
 `, 'utf8');
   try {
-    const run = build({ baseUrl: BASE, today: '2026-12-12' });
+    const run = build({ baseUrl: BASE, today: TODAY });
     assert.match(run.errors.join('\n'), /should be named 2026-12-03-misnamed-for-this-test\.md/);
   } finally {
     unlinkSync(file);
-    build({ baseUrl: BASE, today: '2026-12-12' });
+    build({ baseUrl: BASE, today: TODAY });
   }
 });
 
@@ -258,7 +260,7 @@ coverAlt: A cover borrowed by this test
 {"blocks":[]}
 `, 'utf8');
   try {
-    const run = build({ baseUrl: BASE, today: '2026-12-12' });
+    const run = build({ baseUrl: BASE, today: TODAY });
     assert.deepEqual(run.errors, []);
     assert.ok(!run.files.includes('news/scheduled-for-this-test/index.html'), 'a scheduled item reached dist');
     assert.ok(!read('news/index.html').includes('scheduled-for-this-test'));
@@ -269,7 +271,7 @@ coverAlt: A cover borrowed by this test
     assert.ok(later.files.includes('news/scheduled-for-this-test/index.html'), 'it never became published');
   } finally {
     unlinkSync(file);
-    build({ baseUrl: BASE, today: '2026-12-12' });
+    build({ baseUrl: BASE, today: TODAY });
   }
 });
 
