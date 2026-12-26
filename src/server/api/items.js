@@ -4,6 +4,7 @@ import { collect } from '../../build/collect.js';
 import { build } from '../../build/index.js';
 import { parseFrontmatter, stringifyFrontmatter } from '../../lib/frontmatter.js';
 import { validateItem } from '../../lib/validate.js';
+import { parseBlockDocument, renderBlocks } from '../../lib/blocks.js';
 import { isType, TYPE_KEYS } from '../../lib/types.js';
 import { isValidSlug, itemUrl } from '../../lib/urls.js';
 import { contentPath, readLocal, writeLocal, removeLocal, revisionOf, pushFile, deleteFile, serial } from '../persist.js';
@@ -75,7 +76,10 @@ export function getItem(type, slug) {
   const text = readLocal(found.file);
   if (text === null) throw new ApiError(404, `${found.file} is gone from disk`);
   const { data, body } = parseFrontmatter(text, found.file);
-  return { item: { ...data, type, slug }, body, rev: revisionOf(text), file: found.file };
+  const result = { item: { ...data, type, slug }, body, rev: revisionOf(text), file: found.file };
+  // A page is edited as HTML: the code the site shows for it now.
+  if (type === 'page') result.html = renderBlocks(parseBlockDocument(body), { clients: collect().clientsBySlug }).html;
+  return result;
 }
 
 /**

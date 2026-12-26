@@ -20,6 +20,7 @@ test('every block type in the reference renders something, or is deliberately si
     spacer: { size: 'm' },
     embed: { html: '<iframe src="https://player.vimeo.com/video/1"></iframe>', title: 'E' },
     stat: { value: '12', label: 'things' },
+    html: { html: '<p>raw</p>' },
     logoRow: { clients: ['acme'] },
     faq: { items: [{ q: 'Q', a: 'A' }] },
     cta: { title: 'CTA', text: 'x', button: { label: 'Go', href: '/x/' } },

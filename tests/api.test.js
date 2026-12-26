@@ -248,3 +248,20 @@ test('a new solution goes to the top, the others slide down, and slide back up w
     for (const [file, text] of originals) writeLocal(file, text);
   }
 });
+
+test('a page is saved as plain HTML and rendered as it is; other types may not hold plain HTML', async () => {
+  const slug = 'api-html-page';
+  const rel = `content/pages/${slug}.md`;
+  const html = '<section class="intro">\n  <h2>Hello</h2>\n  <p>Edited as <strong>code</strong>.</p>\n</section>';
+  try {
+    const saved = await saveItem({ type: 'page', slug, data: { title: 'An HTML page', date: '2026-12-05', draft: true }, body: html }, { env, rebuild: false });
+    assert.ok(readLocal(saved.file).endsWith(html + '\n') || readLocal(saved.file).endsWith(html), 'the file holds the HTML itself');
+    assert.equal(getItem('page', slug).html, html);
+    await assert.rejects(saveItem(draft({}), { env, rebuild: false }).then(() => saveItem({ ...draft(), body: '<p>raw</p>', originalSlug: SLUG }, { env, rebuild: false })),
+      (err) => err instanceof ApiError && err.extra.errors.some((e) => /plain HTML is for pages only/.test(e)));
+  } finally {
+    removeLocal(rel);
+    for (const f of [rel, `content/pages/2026-12-05-${slug}.md`]) removeLocal(f);
+    cleanup();
+  }
+});

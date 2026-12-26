@@ -164,6 +164,7 @@ export function validateItem(file, opts = {}) {
   try {
     blocks = parseBlockDocument(body, `${where} body`);
     const res = validateBlocks(blocks, `${where} body`);
+    if (type.key !== 'page' && blocks.some((b) => b.type === 'html')) errors.push(`${where}: plain HTML is for pages only`);
     errors.push(...res.errors);
     warnings.push(...res.warnings);
   } catch (e) {

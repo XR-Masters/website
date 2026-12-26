@@ -6,7 +6,7 @@ import { richtext, plaintext } from './richtext.js';
 export const BLOCK_TYPES = [
   'heading', 'text', 'list', 'image', 'gallery', 'video', 'quote', 'button',
   'callout', 'columns', 'divider', 'spacer', 'embed', 'stat', 'logoRow', 'faq',
-  'cta', 'relatedManual'
+  'cta', 'relatedManual', 'html'
 ];
 
 export const EMBED_HOSTS = ['www.youtube-nocookie.com', 'player.vimeo.com'];
@@ -21,6 +21,8 @@ const CALLOUT_TONES = ['info', 'success', 'warning'];
 export function parseBlockDocument(body, where = 'body') {
   const text = String(body || '').trim();
   if (text === '') return [];
+  // A page's body may be plain HTML, edited as code in the panel; it is one html block.
+  if (text.startsWith('<')) return [{ id: 'html', type: 'html', props: { html: text } }];
   let doc;
   try {
     doc = JSON.parse(text);
@@ -188,6 +190,8 @@ function renderBlock(block, ctx, warnings, depth = 0) {
   }
   const p = block.props || {};
   switch (block.type) {
+    case 'html':
+      return String(p.html || '');
     case 'heading': {
       const level = [2, 3, 4].includes(Number(p.level)) ? Number(p.level) : 2;
       const id = p.id && /^[a-z0-9-]+$/.test(p.id) ? ` id="${escapeHtml(p.id)}"` : '';

@@ -455,7 +455,9 @@ async function showEditor(type, slug) {
     slug: loaded.item.slug || '',
     data: { ...loaded.item },
     // A new item opens with its type's ready-made blocks, as the old editor did.
-    blocks: isNew ? starterBlocks(type) : JSON.parse(loaded.body || '{"blocks":[]}').blocks || [],
+    // A page is one piece of HTML, edited as code.
+    blocks: type === 'page' ? [{ id: 'html', type: 'html', props: { html: isNew ? '' : loaded.html || '' } }]
+      : isNew ? starterBlocks(type) : JSON.parse(loaded.body || '{"blocks":[]}').blocks || [],
     rev: loaded.rev,
     originalSlug: isNew ? null : loaded.item.slug,
     dirty: false
@@ -497,8 +499,17 @@ async function showEditor(type, slug) {
 
   const blocksHost = el('div', { class: 'blocks' });
   const ctx = { touch, redraw: () => drawBlocks() };
+  // A page is saved as its HTML, so the file on GitHub is that HTML.
+  const bodyText = () => (type === 'page' ? doc.blocks[0].props.html : JSON.stringify({ blocks: doc.blocks.filter(filled) }));
 
   function drawBlocks() {
+    if (type === 'page') {
+      const code = doc.blocks[0].props;
+      blocksHost.replaceChildren(el('textarea', { class: 'code-editor', spellcheck: 'false', 'aria-label': 'HTML of this page',
+        oninput: (e) => { code.html = e.target.value; touch(); },
+        onkeydown: (e) => { if (e.key !== 'Tab') return; e.preventDefault(); e.target.setRangeText('  ', e.target.selectionStart, e.target.selectionEnd, 'end'); code.html = e.target.value; touch(); } }, code.html));
+      return;
+    }
     blocksHost.replaceChildren(...doc.blocks.map((block, index) => {
       const row = el('div', { class: 'block', 'data-type': block.type, draggable: 'false' },
         el('div', { class: 'block-handle' },
@@ -653,16 +664,16 @@ async function showEditor(type, slug) {
     el('div', { class: 'field' },
       el('label', { for: 'draft-toggle' }, 'Status'),
       el('select', { id: 'draft-toggle', onchange: (e) => { doc.data.draft = e.target.value === 'draft'; touch(); } },
-        el('option', { value: 'draft', selected: doc.data.draft !== false }, 'Draft'),
-        el('option', { value: 'published', selected: doc.data.draft === false }, 'Published'))),
+        el('option', { value: 'draft', selected: !!doc.data.draft }, 'Draft'),
+        el('option', { value: 'published', selected: !doc.data.draft }, 'Published'))),
     el('section', { class: 'seo' },
       el('h2', {}, 'How it will look'),
       el('div', { class: 'seo-google' }, seoUrl, seoTitle, seoDesc),
       seoCard),
     el('div', { class: 'dialog-actions' },
       el('button', { type: 'button', class: 'btn quiet', onclick: showPreview }, 'Preview'),
-      el('button', { type: 'button', class: doc.data.draft === false ? 'btn primary' : 'btn', onclick: save }, doc.data.draft === false ? 'Save' : 'Save draft'),
-      doc.data.draft === false ? null : el('button', { type: 'button', class: 'btn primary', onclick: publish }, 'Publish'))
+      el('button', { type: 'button', class: !doc.data.draft ? 'btn primary' : 'btn', onclick: save }, !doc.data.draft ? 'Save' : 'Save draft'),
+      !doc.data.draft ? null : el('button', { type: 'button', class: 'btn primary', onclick: publish }, 'Publish'))
   );
 
   // Publishing is saving with the draft flag off; when the page is not ready yet
@@ -692,7 +703,7 @@ async function showEditor(type, slug) {
     const res = await fetch('/api/preview', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ type, slug: doc.slug || 'preview', data: doc.data, body: JSON.stringify({ blocks: doc.blocks }) })
+      body: JSON.stringify({ type, slug: doc.slug || 'preview', data: doc.data, body: bodyText() })
     });
     const html = await res.text();
     if (!res.ok) { toast('The preview could not be rendered', 'bad'); return; }
@@ -705,6 +716,8 @@ async function showEditor(type, slug) {
 
   async function save() {
     errorHost.replaceChildren();
+    // An empty page wipes everything that was on it: ask first.
+    if (type === 'page' && !bodyText().trim() && !(await confirmDialog('Save an empty page?', 'Everything on this page will be gone.', 'Save empty'))) return false;
     // Stop the autosave that may be a few hundred milliseconds from firing.
     clearTimeout(touch._t);
     status('Saving…');
@@ -731,7 +744,7 @@ async function showEditor(type, slug) {
           type,
           slug: doc.slug,
           data: { ...doc.data, title: doc.data.title || '' },
-          body: JSON.stringify({ blocks: doc.blocks.filter(filled) }),
+          body: bodyText(),
           originalType: doc.originalSlug ? type : undefined,
           originalSlug: doc.originalSlug || undefined,
           baseRev: doc.rev || undefined
@@ -791,7 +804,7 @@ async function showEditor(type, slug) {
     el('div', { class: 'panel-head' },
       el('a', { class: 'btn quiet', href: `#/${type}` }, '← ' + TYPE_LABEL[type]),
       el('div', { class: 'grow' }),
-      el('span', { class: `chip ${doc.data.draft === false ? 'published' : 'draft'}` }, doc.data.draft === false ? 'Published' : 'Draft')),
+      el('span', { class: `chip ${!doc.data.draft ? 'published' : 'draft'}` }, !doc.data.draft ? 'Published' : 'Draft')),
     errorHost,
     el('div', { class: 'editor' },
       el('div', { class: 'doc' }, title, blocksHost),
