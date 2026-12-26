@@ -7,7 +7,7 @@ teaser: "We bring AI into the physical world with location-aware agents that und
 cover: /assets/2026/09/location-aware-ai-agents-1-c9e3f2ed.webp
 coverAlt: ""
 summary: "We bring AI into the physical world with location-aware agents that understand where users are and what is around them. They can guide, inform, recommend, and interact naturally with people across…"
-order: 1
+order: 2
 ctaLabel: Contact Us
 ctaHref: /contact-us/
 ---
