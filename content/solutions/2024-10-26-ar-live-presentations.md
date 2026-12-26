@@ -7,7 +7,7 @@ teaser: "One presenter. One shared immersive experience. Lead your audience thro
 cover: /assets/2026/09/ar-live-presentations-1-979c723d.webp
 coverAlt: ""
 summary: "One presenter. One shared immersive experience. Lead your audience through synchronized AR presentations, transition seamlessly into VR, and return to the real world without ever losing control of…"
-order: 4
+order: 5
 ctaLabel: Contact Us
 ctaHref: /contact-us/
 ---
