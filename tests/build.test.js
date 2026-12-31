@@ -225,8 +225,9 @@ test('every item shares its own cover, not the one it inherited (L8)', () => {
     assert.ok(og, `${rel} has no og:image`);
     const local = og[1].replace(BASE, '').replace(/^\//, '');
     assert.ok(existsSync(path.join(DIST, local)), `${rel}: og:image missing from dist`);
-    // The cover named in the page body is the cover shared, not a neighbour's.
-    assert.ok(html.includes(`src="/${local}"`), `${rel}: og:image is not this item's own cover`);
+    // The cover named in the page body is the cover shared, not a neighbour's: the
+    // shared picture is that cover, or the JPEG copy of it link previews can show.
+    assert.ok(html.includes(`src="/${local.replace(/-share\.jpg$/, '.webp')}"`), `${rel}: og:image is not this item's own cover`);
   }
 });
 

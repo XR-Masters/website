@@ -26,6 +26,7 @@ function coversInContent() {
   }
   const site = JSON.parse(readFileSync(repoPath('data/site.json'), 'utf8'));
   if (site.hero?.visual) covers.add(site.hero.visual);
+  if (site.defaultCover) covers.add(site.defaultCover);
   return [...covers].filter((c) => c.endsWith('.webp'));
 }
 
@@ -37,9 +38,19 @@ async function buildVariants({ log = () => {} } = {}) {
   // and the renderer must not promise one (the link check catches it if it does).
   const manifest = {};
   for (const cover of covers) {
-    const source = repoPath(cover.replace(/^\//, ''));
-    if (!existsSync(source)) continue;
+    const source = [repoPath(cover.slice(1)), repoPath('public' + cover)].find(existsSync);
+    if (!source) continue;
     const input = readFileSync(source);
+    // The JPEG a shared link shows: link previews show no WebP (templates/shell.js).
+    const share = source.replace(/\.webp$/, '-share.jpg');
+    if (!existsSync(share)) {
+      const out = await sharp(input).resize({ width: 1200, withoutEnlargement: true }).flatten({ background: 'white' }).jpeg({ quality: 80, mozjpeg: true }).toBuffer();
+      writeFileSync(share, out);
+      made += 1;
+      bytes += out.length;
+    }
+    // Width variants are for covers under assets/ only; the default cover stays as it is.
+    if (source !== repoPath(cover.slice(1))) continue;
     const meta = await sharp(input).metadata();
     for (const width of WIDTHS) {
       const target = repoPath(variantPath(cover, width).replace(/^\//, ''));

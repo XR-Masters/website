@@ -6,7 +6,7 @@ import { getType } from '../lib/types.js';
 import { absolute } from '../lib/urls.js';
 import { renderBlocks, collectFaq, manualRelated, image, button } from '../lib/blocks.js';
 import { related, projectsForSolution, isSame } from '../lib/index-query.js';
-import { page } from '../../templates/shell.js';
+import { page, shareable } from '../../templates/shell.js';
 import {
   card, cardGrid, breadcrumb, breadcrumbLd, section, formatDate, readingTime,
   shareRow, ctaBand, itemListLd
@@ -213,12 +213,14 @@ ${ctaBand(ctx.site)}`;
 }
 
 /** A page kept as its whole HTML file is served as it is, except for what the build
- *  owns: the hashed stylesheet and script names, and the site's address. */
+ *  owns: the hashed stylesheet and script names, the site's address, and the JPEG
+ *  copy of the cover a shared link shows. */
 function ownDocument(html, ctx) {
   const origin = html.match(/<link rel="canonical" href="(https?:\/\/[^/"]+)/)?.[1];
   return (origin ? html.replaceAll(origin, ctx.baseUrl) : html).trimEnd()
     .replace(/\/assets\/css\/site\.[0-9a-f]{8}\.css/g, ctx.shell.cssHref)
-    .replace(/\/assets\/js\/reveal\.[0-9a-f]{8}\.js/g, ctx.shell.jsHref);
+    .replace(/\/assets\/js\/reveal\.[0-9a-f]{8}\.js/g, ctx.shell.jsHref)
+    .replace(/(<meta (?:property="og:image"|name="twitter:image") content="[^"]*?)(\/(?:assets|brand)\/[^"]+)"/g, (m, head, src) => `${head}${shareable(src)}"`);
 }
 
 function tableOfContents(blocks) {

@@ -103,7 +103,7 @@ export async function uploadMedia(payload, { env = process.env, now = new Date()
 }
 
 
-const VARIANT = /-(?:400|800)\.webp$/;
+const VARIANT = /-(?:400|800)\.webp$|-share\.jpg$/;
 
 function everyAsset(dir = repoPath('assets'), prefix = '/assets') {
   const out = [];
@@ -183,9 +183,8 @@ export async function deleteMedia(assetPath, { env = process.env } = {}) {
   }
 
   const removed = [rel];
-  for (const width of [400, 800]) {
-    const variant = rel.replace(/\.webp$/, `-${width}.webp`);
-    if (existsSync(repoPath(variant))) removed.push(variant);
+  for (const variant of [400, 800].map((w) => rel.replace(/\.webp$/, `-${w}.webp`)).concat(rel.replace(/\.webp$/, '-share.jpg'))) {
+    if (variant !== rel && existsSync(repoPath(variant))) removed.push(variant);
   }
   const results = [];
   for (const file of removed) {

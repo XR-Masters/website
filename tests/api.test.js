@@ -275,3 +275,12 @@ test('a page kept as its whole HTML file is served as it is, with the current st
   assert.equal(html, doc.trimEnd().replaceAll('https://old.example', 'https://new.example')
     .replace('site.00000000.css', 'site.abcdef12.css').replace('reveal.11111111.js', 'reveal.12345678.js'));
 });
+
+test('a shared link shows the JPEG copy of a WebP cover, since link previews show no WebP', async () => {
+  const { shareable } = await import('../templates/shell.js');
+  const cover = '/assets/2022/06/nft-summit-istanbul-2022-0-03d138d7.webp';
+  assert.equal(shareable(cover), cover.replace('.webp', '-share.jpg'));
+  assert.equal(shareable('/brand/default-cover.webp'), '/brand/default-cover-share.jpg');
+  assert.equal(shareable('/assets/2026/12/alfred-hq-a-93acb984.png'), '/assets/2026/12/alfred-hq-a-93acb984.png');
+  assert.equal(shareable('/assets/none/missing.webp'), '/assets/none/missing.webp');
+});

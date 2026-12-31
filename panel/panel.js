@@ -366,31 +366,32 @@ function openSlashMenu(anchor, onPick) {
 
 /* A photo straight off a phone is megabytes; the site's budget is 300 KB a cover.
    The browser makes it a WebP at most 1600 px wide (the server has no image library, R5).
-   A GIF is left alone: it may move. */
-async function shrink(file) {
+   A GIF is left alone: it may move. A cover becomes a JPEG instead, because link
+   previews (LinkedIn, WhatsApp, Outlook) show no WebP. */
+async function shrink(file, type = 'image/webp') {
   const BUDGET = 300 * 1024;
   if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return file;
   const img = await createImageBitmap(file);
   const scale = Math.min(1, 1600 / img.width);
-  if (scale === 1 && file.size <= BUDGET) return file;
+  if (scale === 1 && file.size <= BUDGET && (type === 'image/webp' || file.type !== 'image/webp')) return file;
   const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * scale), height: Math.round(img.height * scale) });
   canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
   let blob;
   for (const quality of [0.82, 0.7, 0.55]) {
-    blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
+    blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
     if (blob.size <= BUDGET) break;
   }
-  return new File([blob], file.name.replace(/\.\w+$/, '') + '.webp', { type: 'image/webp' });
+  return new File([blob], file.name.replace(/\.\w+$/, '') + (type === 'image/jpeg' ? '.jpg' : '.webp'), { type });
 }
 
-function pickImage(onPicked) {
+function pickImage(onPicked, { cover = false } = {}) {
   const input = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif' });
   input.addEventListener('change', async () => {
     const file = input.files?.[0];
     if (!file) return;
     status(`Uploading ${file.name}…`);
     try {
-      const small = await shrink(file);
+      const small = await shrink(file, cover ? 'image/jpeg' : 'image/webp');
       const data = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result).split(',')[1]);

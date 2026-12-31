@@ -1,5 +1,6 @@
 // The shell: head, header, navigation, footer. One file, used by every page (L2).
 // Nothing else in the codebase is allowed to emit a header or a footer.
+import { existsSync } from 'node:fs';
 import { escapeHtml } from '../src/lib/sanitize.js';
 import { plaintext } from '../src/lib/richtext.js';
 import { getType } from '../src/lib/types.js';
@@ -188,6 +189,15 @@ function organizationLd(site, baseUrl) {
   ];
 }
 
+/** LinkedIn, WhatsApp and Outlook show no WebP in a link preview and pick another
+ *  picture from the page instead, so a shared link uses the JPEG copy beside the cover
+ *  (tools/responsive-images.js writes it) when there is one. */
+const ROOT = new URL('../', import.meta.url);
+export function shareable(src) {
+  const jpg = src.replace(/\.webp$/, '-share.jpg');
+  return jpg !== src && ['', 'public/'].some((dir) => existsSync(new URL(dir + jpg.slice(1), ROOT))) ? jpg : src;
+}
+
 /**
  * One page, whole and complete. There is no inject-into-existing-HTML path in
  * this codebase (L1).
@@ -200,7 +210,7 @@ export function page({
   const fullTitle = pageTitle(title, site.name);
   const canonical = absolute(baseUrl, url);
   // A link shared without a picture looks broken, so the grey default stands in.
-  const ogImage = absolute(baseUrl, cover || site.defaultCover || '/brand/default-cover.webp');
+  const ogImage = absolute(baseUrl, shareable(cover || site.defaultCover || '/brand/default-cover.webp'));
   const ld = [...organizationLd(site, baseUrl), ...jsonLd];
   return `<!doctype html>
 <html lang="${escapeHtml(lang)}">

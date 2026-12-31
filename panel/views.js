@@ -657,7 +657,7 @@ async function showEditor(type, slug) {
         doc.data.cover = media.path;
         coverPreview.textContent = media.path;
         touch();
-      })) }, 'Upload cover'),
+      }, { cover: true })) }, 'Upload cover'),
       el('input', { type: 'text', value: doc.data.coverAlt || '', placeholder: 'Cover alt text', oninput: (e) => { doc.data.coverAlt = e.target.value; touch(); } }),
       el('p', { class: 'help' }, 'Leave the alt text empty only when the cover is decoration.')),
     field('Tags', el('input', { type: 'text', value: (doc.data.tags || []).join(', '), placeholder: 'ar-wayfinding, heritage', oninput: (e) => { doc.data.tags = e.target.value.split(',').map((t) => t.trim()).filter(Boolean); touch(); } })),
