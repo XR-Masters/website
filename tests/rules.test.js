@@ -76,6 +76,7 @@ test('R12: colour and spacing values exist in one file only', () => {
   for (const rel of shippedFiles()) {
     if (rel === 'templates/tokens.css') continue; // the one place values live
     if (rel.startsWith('tools/make-placeholders')) continue; // generates images, not styles
+    if (rel === 'templates/scene.bundle.js') continue; // three.js itself; its source, templates/3d, is checked
     const found = (readFileSync(path.join(ROOT, rel), 'utf8').match(hex) || []);
     if (found.length) offenders.push(`${rel}: ${[...new Set(found)].join(', ')}`);
   }

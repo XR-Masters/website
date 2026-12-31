@@ -221,7 +221,7 @@ export function imageSize(src) {
  * this codebase (L1).
  */
 export function page({
-  site, nav, index, baseUrl, cssHref, jsHref,
+  site, nav, index, baseUrl, cssHref, jsHref, sceneHref,
   url, title, description, cover, coverAlt, ogType = 'website',
   noindex = false, bodyClass = '', main, jsonLd = [], lang = 'en'
 }) {
@@ -266,7 +266,7 @@ ${header({ site, nav, index, currentUrl: url })}
 ${main}
 </main>
 ${footer({ site, index })}
-<script src="${escapeHtml(jsHref)}" defer></script>
+<script src="${escapeHtml(jsHref)}"${sceneHref ? ` data-scene="${escapeHtml(sceneHref)}"` : ''} defer></script>
 </body>
 </html>
 `;

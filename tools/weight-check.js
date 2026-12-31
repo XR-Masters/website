@@ -9,6 +9,9 @@ const BUDGETS = {
   htmlBytes: 150 * 1024,
   cssBytes: 60 * 1024,
   jsBytes: 30 * 1024,
+  // The live 3D of the home banner, fetched after the page has finished and never
+  // by visitors who asked for less motion or less data: budgeted on its own.
+  sceneBytes: 640 * 1024,
   // What an English page actually downloads: the latin subset of the four faces.
   // The latin-ext files sit beside them and are fetched only when a Turkish
   // character appears, which is the point of subsetting (8.3).
@@ -26,12 +29,15 @@ export function weightCheck() {
   const files = distFiles();
 
   const css = files.filter((f) => f.endsWith('.css'));
-  const js = files.filter((f) => f.endsWith('.js'));
+  const isScene = (f) => /(^|\/)scene\.[0-9a-f]+\.js$/.test(f);
+  const js = files.filter((f) => f.endsWith('.js') && !isScene(f));
+  const sceneBytes = files.filter(isScene).reduce((n, f) => n + sizeOf(f), 0);
   if (css.length !== 1) problems.push(`${css.length} stylesheets in dist, the rule is one (15.2)`);
   const cssBytes = css.reduce((n, f) => n + sizeOf(f), 0);
   const jsBytes = js.reduce((n, f) => n + sizeOf(f), 0);
   if (cssBytes > BUDGETS.cssBytes) problems.push(`CSS is ${kb(cssBytes)}, budget ${kb(BUDGETS.cssBytes)}`);
   if (jsBytes > BUDGETS.jsBytes) problems.push(`JS is ${kb(jsBytes)}, budget ${kb(BUDGETS.jsBytes)}`);
+  if (sceneBytes > BUDGETS.sceneBytes) problems.push(`the live 3D is ${kb(sceneBytes)}, budget ${kb(BUDGETS.sceneBytes)}`);
 
   const latinFonts = files.filter((f) => /^fonts\/.*-latin\.woff2$/.test(f));
   const fontBytes = latinFonts.reduce((n, f) => n + sizeOf(f), 0);
@@ -64,7 +70,7 @@ export function weightCheck() {
 
   return {
     problems,
-    checked: `${pages.length} pages, CSS ${kb(cssBytes)}, JS ${kb(jsBytes)}, fonts ${kb(fontBytes)}`
+    checked: `${pages.length} pages, CSS ${kb(cssBytes)}, JS ${kb(jsBytes)}, 3D ${kb(sceneBytes)}, fonts ${kb(fontBytes)}`
   };
 }
 

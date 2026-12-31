@@ -1,5 +1,5 @@
-// The only JavaScript on the visitor-facing site (8.5): two enhancements, and the
-// page works without either. Without it, every section is visible (the `js` class
+// The JavaScript on the visitor-facing site (8.5): enhancements, and the page
+// works without any of them. Without it, every section is visible (the `js` class
 // is what hides them in the first place) and Load more is a plain link.
 (function () {
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -64,5 +64,19 @@
       var target = first && first.querySelector('a');
       if (target) target.focus({ preventScroll: true });
     }).catch(function () { window.location.href = link.href; });
+  });
+})();
+
+// The live 3D of the home banner (templates/3d/hero.js), fetched after the page has
+// finished, and only when the visitor has not asked for less motion or less data.
+// The photograph underneath is the banner until then, and without it.
+(function () {
+  var src = document.currentScript && document.currentScript.getAttribute('data-scene');
+  if (!src || !document.querySelector('[data-model]') || !window.WebGL2RenderingContext) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (navigator.connection && navigator.connection.saveData) return;
+  function get() { import(src).catch(function () {}); }
+  window.addEventListener('load', function () {
+    if (window.requestIdleCallback) requestIdleCallback(get, { timeout: 1500 }); else setTimeout(get, 300);
   });
 })();

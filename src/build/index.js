@@ -45,7 +45,12 @@ export function assets() {
     readFileSync(repoPath('templates/site.css'), 'utf8')
   ].join('\n');
   const js = readFileSync(repoPath('templates/reveal.js'), 'utf8');
-  return { css, js, cssHref: `/assets/css/site.${hash8(css)}.css`, jsHref: `/assets/js/reveal.${hash8(js)}.js` };
+  // The live 3D of the home banner: three.js and the scene, bundled by tools/build-3d.js.
+  const scene = readFileSync(repoPath('templates/scene.bundle.js'), 'utf8');
+  return {
+    css, js, scene,
+    cssHref: `/assets/css/site.${hash8(css)}.css`, jsHref: `/assets/js/reveal.${hash8(js)}.js`, sceneHref: `/assets/js/scene.${hash8(scene)}.js`
+  };
 }
 
 /**
@@ -64,12 +69,12 @@ export function build(options = {}) {
 
   // Hashed asset names: long cache, deterministic from the file contents (15.2).
   // One stylesheet on the wire (15.2), one place a value is defined (R12).
-  const { css, js, cssHref, jsHref } = assets();
+  const { css, js, scene, cssHref, jsHref, sceneHref } = assets();
 
   const ctx = {
     ...collected,
     baseUrl,
-    shell: { cssHref, jsHref }
+    shell: { cssHref, jsHref, sceneHref }
   };
 
   const files = [];
@@ -111,7 +116,8 @@ export function build(options = {}) {
 
   write(cssHref.replace(/^\//, ''), css);
   write(jsHref.replace(/^\//, ''), js);
-  files.push(cssHref.replace(/^\//, ''), jsHref.replace(/^\//, ''));
+  write(sceneHref.replace(/^\//, ''), scene);
+  files.push(...[cssHref, jsHref, sceneHref].map((h) => h.replace(/^\//, '')));
 
   // The redirect table is generated, committed for review, and read by the server.
   const redirectsJson = `${JSON.stringify({ redirects: ctx.redirects }, null, 2)}\n`;

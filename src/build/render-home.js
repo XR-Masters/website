@@ -19,6 +19,7 @@ export function renderHome(ctx) {
   ${hero.visual ? `<div class="hero-image">${image(hero.visual, hero.visualAlt || '', {
     width: 2000, height: 884, lazy: false, priority: true
   })}</div>` : ''}
+  <div class="hero-model" data-model="hero"></div>
   <div class="wrap hero-inner">
     ${hero.eyebrow ? `<p class="eyebrow">${plaintext(hero.eyebrow)}</p>` : ''}
     <h1>${plaintext(hero.headline)}</h1>

@@ -305,3 +305,12 @@ test('the solutions page follows each solution\'s order, and shows its own photo
     assert.ok(html.includes(`src="${s.cover}"`), `${s.slug} shows no photo on the solutions page`);
   }
 });
+
+test('the home banner carries the live 3D: a place for it, and the script that fetches it, with the photograph still under it', () => {
+  const html = read('index.html');
+  assert.match(html, /<div class="hero-model" data-model="hero"><\/div>/);
+  assert.match(html, /<div class="hero-image"><img /, 'the photograph stays: it is the banner without the 3D');
+  const scene = /data-scene="(\/assets\/js\/scene\.[0-9a-f]{8}\.js)"/.exec(html);
+  assert.ok(scene, 'the script tag names the 3D bundle');
+  assert.ok(existsSync(path.join(DIST, scene[1].slice(1))), 'the 3D bundle is in dist');
+});

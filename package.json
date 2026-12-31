@@ -19,11 +19,14 @@
     "lighthouse": "node tools/lighthouse.js",
     "images:responsive": "node tools/responsive-images.js",
     "video-posters": "node tools/fetch-video-posters.js",
-    "viewports": "node tools/viewport-check.js"
+    "viewports": "node tools/viewport-check.js",
+    "build:3d": "node tools/build-3d.js"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "lighthouse": "^13.8.0",
     "playwright": "^1.66.0",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "three": "^0.188.0"
   }
 }

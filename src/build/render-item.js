@@ -221,6 +221,7 @@ function ownDocument(html, item, ctx) {
   return (origin ? html.replaceAll(origin, ctx.baseUrl) : html).trimEnd()
     .replace(/\/assets\/css\/site\.[0-9a-f]{8}\.css/g, ctx.shell.cssHref)
     .replace(/\/assets\/js\/reveal\.[0-9a-f]{8}\.js/g, ctx.shell.jsHref)
+    .replace(/\/assets\/js\/scene\.[0-9a-f]{8}\.js/g, ctx.shell.sceneHref)
     .replace(/(<meta (?:property="og:image"|name="twitter:image") content="[^"]*?)(\/(?:assets|brand)\/[^"]+)"/g, (m, head, src) => `${head}${shareable(src)}"`)
     .replace(/<header class="site-header">[\s\S]*?<\/header>/, () => header({ site: ctx.site, nav: ctx.nav, index: ctx.index, currentUrl: item.url }))
     .replace(/<footer class="site-footer">[\s\S]*?<\/footer>/, () => footer({ site: ctx.site, index: ctx.index }));
