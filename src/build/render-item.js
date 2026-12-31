@@ -6,7 +6,7 @@ import { getType } from '../lib/types.js';
 import { absolute } from '../lib/urls.js';
 import { renderBlocks, collectFaq, manualRelated, image, button } from '../lib/blocks.js';
 import { related, projectsForSolution, isSame } from '../lib/index-query.js';
-import { page, shareable } from '../../templates/shell.js';
+import { page, shareable, header, footer } from '../../templates/shell.js';
 import {
   card, cardGrid, breadcrumb, breadcrumbLd, section, formatDate, readingTime,
   shareRow, ctaBand, itemListLd
@@ -175,7 +175,7 @@ const langAttr = (item) => (item.lang && item.lang !== 'en' ? ` lang="${escapeHt
 /** Static editable pages (9.6, 9.8). */
 export function renderStatic(item, ctx) {
   const own = item.blocks?.length === 1 && item.blocks[0].type === 'html' && String(item.blocks[0].props.html);
-  if (own && /^\s*<!doctype/i.test(own)) return { html: ownDocument(own, ctx), warnings: [] };
+  if (own && /^\s*<!doctype/i.test(own)) return { html: ownDocument(own, item, ctx), warnings: [] };
   const trail = [{ label: 'Home', href: '/' }, { label: item.title, href: item.url }];
   // The table of contents assigns the heading ids it links to, so it runs first.
   const toc = item.layout === 'legal' ? tableOfContents(item.blocks) : '';
@@ -213,14 +213,17 @@ ${ctaBand(ctx.site)}`;
 }
 
 /** A page kept as its whole HTML file is served as it is, except for what the build
- *  owns: the hashed stylesheet and script names, the site's address, and the JPEG
- *  copy of the cover a shared link shows. */
-function ownDocument(html, ctx) {
+ *  owns: the hashed stylesheet and script names, the site's address, the JPEG copy of
+ *  the cover a shared link shows, and the menu and footer, which list the newest posts
+ *  and so are the site's current ones, never a copy that has gone stale. */
+function ownDocument(html, item, ctx) {
   const origin = html.match(/<link rel="canonical" href="(https?:\/\/[^/"]+)/)?.[1];
   return (origin ? html.replaceAll(origin, ctx.baseUrl) : html).trimEnd()
     .replace(/\/assets\/css\/site\.[0-9a-f]{8}\.css/g, ctx.shell.cssHref)
     .replace(/\/assets\/js\/reveal\.[0-9a-f]{8}\.js/g, ctx.shell.jsHref)
-    .replace(/(<meta (?:property="og:image"|name="twitter:image") content="[^"]*?)(\/(?:assets|brand)\/[^"]+)"/g, (m, head, src) => `${head}${shareable(src)}"`);
+    .replace(/(<meta (?:property="og:image"|name="twitter:image") content="[^"]*?)(\/(?:assets|brand)\/[^"]+)"/g, (m, head, src) => `${head}${shareable(src)}"`)
+    .replace(/<header class="site-header">[\s\S]*?<\/header>/, () => header({ site: ctx.site, nav: ctx.nav, index: ctx.index, currentUrl: item.url }))
+    .replace(/<footer class="site-footer">[\s\S]*?<\/footer>/, () => footer({ site: ctx.site, index: ctx.index }));
 }
 
 function tableOfContents(blocks) {

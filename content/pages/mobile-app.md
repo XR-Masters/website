@@ -20,16 +20,16 @@ legacyUrl: /mobile-app/
 <meta property="og:title" content="Mobile App" />
 <meta property="og:description" content="Download and test ourSpatial Browser Mobile App MyGeoVerse (Beta Test Version)" />
 <meta property="og:url" content="https://website-production-7799.up.railway.app/mobile-app/" />
-<meta property="og:image" content="https://website-production-7799.up.railway.app/brand/default-cover.webp" />
+<meta property="og:image" content="https://website-production-7799.up.railway.app/brand/default-cover-share.jpg" />
 <meta property="og:image:alt" content="Mobile App" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:image" content="https://website-production-7799.up.railway.app/brand/default-cover.webp" />
+<meta name="twitter:image" content="https://website-production-7799.up.railway.app/brand/default-cover-share.jpg" />
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
 <link rel="icon" href="/favicon-512.png" sizes="512x512" type="image/png" />
 <link rel="apple-touch-icon" href="/favicon-180.png" />
 <link rel="preload" href="/fonts/montserrat-700-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/fonts/roboto-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="/assets/css/site.7a737255.css" />
+<link rel="stylesheet" href="/assets/css/site.f6591649.css" />
 <link rel="alternate" type="application/rss+xml" title="XR Masters news" href="/feed.xml" />
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"XR Masters","url":"https://website-production-7799.up.railway.app/","description":"XR Masters builds augmented and virtual reality people actually use: AR wayfinding, location-aware AI agents and bespoke XR projects.","sameAs":["https://www.linkedin.com/company/xr-masters/"]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"XR Masters","url":"https://website-production-7799.up.railway.app/"}</script>
@@ -53,13 +53,6 @@ legacyUrl: /mobile-app/
         <a class="nav-link" href="/solutions/" aria-describedby="nav-panel-1">Solutions</a>
         <div class="nav-panel" id="nav-panel-1">
           <ul class="np-list">
-          <li class="np-item np-solution">
-            <a href="/solutions/testing/">
-              
-              <span class="np-title">Testing</span>
-              <span class="np-summary">scripts\install.ps1</span>
-            </a>
-          </li>
           <li class="np-item np-solution">
             <a href="/solutions/location-aware-ai-agents/">
               
@@ -132,12 +125,6 @@ legacyUrl: /mobile-app/
         <div class="nav-panel" id="nav-panel-2">
           <ul class="np-list">
           <li class="np-item">
-            <a href="/projects/projects-good/">
-              <img src="/assets/2026/12/alfred-hq-compleet-164b1a8b.png" alt="" width="160" height="90" loading="lazy" decoding="async" role="presentation" />
-              <span class="np-title">Projects Good</span>
-            </a>
-          </li>
-          <li class="np-item">
             <a href="/projects/from-cruise-ship-to-jewelry-store-our-ai-powered-ar-navigation-demo-in-st-thomas-usvi-copy/">
               <img src="/assets/2025/07/from-cruise-ship-to-jewelry-store-our-ai-powered-ar-navigation-demo-in-st-thomas-usvi-0-f7e63139.webp" alt="" width="160" height="90" loading="lazy" decoding="async" role="presentation" />
               <span class="np-title">From Cruise Ship to Jewelry Store: Our AI-Powered AR Navigation Demo in St. Thomas, USVI - Copy</span>
@@ -149,6 +136,12 @@ legacyUrl: /mobile-app/
               <span class="np-title">Historical Interoperability Demo at Google Campuses during W3C Immersive Web Meeting</span>
             </a>
           </li>
+          <li class="np-item">
+            <a href="/projects/transforming-5g-techritory-2024-with-ar-cloud/">
+              <img src="/assets/2024/11/transforming-5g-techritory-2024-with-ar-cloud-0-305c7472.webp" alt="" width="160" height="90" loading="lazy" decoding="async" role="presentation" />
+              <span class="np-title">Transforming 5G Techritory 2024 with AR Cloud</span>
+            </a>
+          </li>
           <li class="np-all"><a href="/projects/">See all projects</a></li>
           </ul>
         </div>
@@ -157,12 +150,6 @@ legacyUrl: /mobile-app/
         <a class="nav-link" href="/news/" aria-describedby="nav-panel-3">News</a>
         <div class="nav-panel" id="nav-panel-3">
           <ul class="np-list">
-          <li class="np-item">
-            <a href="/news/hello-world/">
-              <img src="/assets/2026/12/alfred-hq-a-93acb984.png" alt="" width="160" height="90" loading="lazy" decoding="async" role="presentation" />
-              <span class="np-title">hello world</span>
-            </a>
-          </li>
           <li class="np-item">
             <a href="/news/ask-for-directions-and-follow-ar-arrows-at-the-ancient-city-of-teos/">
               <img src="/assets/2026/11/ask-for-directions-and-follow-ar-arrows-at-the-ancient-city-of-teos-0-cc4ce2fe.webp" alt="" width="160" height="90" loading="lazy" decoding="async" role="presentation" />
@@ -173,6 +160,12 @@ legacyUrl: /mobile-app/
             <a href="/news/you-can-now-localize-with-ai-voice-guidance-without-having-to-touch-your-screen/">
               <img src="/assets/2026/11/you-can-now-localize-with-ai-voice-guidance-without-having-to-touch-your-screen-0-3114588d.webp" alt="" width="160" height="90" loading="lazy" decoding="async" role="presentation" />
               <span class="np-title">You Can Now Localize with AI Voice Guidance, Without Having to Touch Your Screen!</span>
+            </a>
+          </li>
+          <li class="np-item">
+            <a href="/news/mygeoverse-powers-world-first-cross-vps-interoperability-demonstration-at-ismar-2026/">
+              <img src="/assets/2026/10/mygeoverse-powers-world-first-cross-vps-interoperability-demonstration-at-ismar-2026-0-a045495d.webp" alt="" width="160" height="90" loading="lazy" decoding="async" role="presentation" />
+              <span class="np-title">MyGeoVerse Powers World-First Cross-VPS Interoperability Demonstration at ISMAR 2026</span>
             </a>
           </li>
           <li class="np-all"><a href="/news/">See all news</a></li>
@@ -237,7 +230,7 @@ legacyUrl: /mobile-app/
     </div>
     <div class="footer-col">
       <h2 class="footer-head">Solutions</h2>
-      <ul class="footer-list"><li><a href="/solutions/testing/">Testing</a></li><li><a href="/solutions/location-aware-ai-agents/">Location-aware AI Agents</a></li><li><a href="/solutions/ar-way-finding/">AR Way Finding</a></li><li><a href="/solutions/custom-xr-projects/">Custom XR Projects</a></li><li><a href="/solutions/ar-live-presentations/">AR Live Presentations</a></li><li><a href="/solutions/events/">Events</a></li><li><a href="/solutions/mygeoverse-events/">MyGeoVerse Events</a></li><li><a href="/solutions/mygeoverse-brands/">MyGeoVerse Brands</a></li><li><a href="/solutions/mygeoverse-eng/">MyGeoVerse Advertising Platform</a></li><li><a href="/solutions/mygeoverse/">MyGeoVerse Reklam Platformu</a></li></ul>
+      <ul class="footer-list"><li><a href="/solutions/location-aware-ai-agents/">Location-aware AI Agents</a></li><li><a href="/solutions/ar-way-finding/">AR Way Finding</a></li><li><a href="/solutions/custom-xr-projects/">Custom XR Projects</a></li><li><a href="/solutions/ar-live-presentations/">AR Live Presentations</a></li><li><a href="/solutions/events/">Events</a></li><li><a href="/solutions/mygeoverse-events/">MyGeoVerse Events</a></li><li><a href="/solutions/mygeoverse-brands/">MyGeoVerse Brands</a></li><li><a href="/solutions/mygeoverse-eng/">MyGeoVerse Advertising Platform</a></li><li><a href="/solutions/mygeoverse/">MyGeoVerse Reklam Platformu</a></li></ul>
     </div>
     <div class="footer-col">
       <h2 class="footer-head">Company</h2>
@@ -256,4 +249,3 @@ legacyUrl: /mobile-app/
 <script src="/assets/js/reveal.498f0480.js" defer></script>
 </body>
 </html>
-
