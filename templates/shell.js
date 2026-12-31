@@ -1,6 +1,6 @@
 // The shell: head, header, navigation, footer. One file, used by every page (L2).
 // Nothing else in the codebase is allowed to emit a header or a footer.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { escapeHtml } from '../src/lib/sanitize.js';
 import { plaintext } from '../src/lib/richtext.js';
 import { getType } from '../src/lib/types.js';
@@ -193,9 +193,27 @@ function organizationLd(site, baseUrl) {
  *  picture from the page instead, so a shared link uses the JPEG copy beside the cover
  *  (tools/responsive-images.js writes it) when there is one. */
 const ROOT = new URL('../', import.meta.url);
+const onDisk = (src) => ['', 'public/'].map((dir) => new URL(dir + src.slice(1), ROOT)).find(existsSync);
 export function shareable(src) {
   const jpg = src.replace(/\.webp$/, '-share.jpg');
-  return jpg !== src && ['', 'public/'].some((dir) => existsSync(new URL(dir + jpg.slice(1), ROOT))) ? jpg : src;
+  return jpg !== src && onDisk(jpg) ? jpg : src;
+}
+
+/** Width and height of a PNG or JPEG from its header. WhatsApp shows the large
+ *  picture in a preview only when the page states them. null when unknown. */
+export function imageSize(src) {
+  const file = onDisk(src);
+  if (!file) return null;
+  const b = readFileSync(file);
+  if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  for (let i = 2; i + 9 < b.length; i += 2 + b.readUInt16BE(i + 2)) {
+    if (b[i] !== 0xff) return null;
+    const marker = b[i + 1];
+    // A start-of-frame marker (C0 to CF, except C4, C8 and CC) holds the size.
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+  }
+  return null;
 }
 
 /**
@@ -210,7 +228,10 @@ export function page({
   const fullTitle = pageTitle(title, site.name);
   const canonical = absolute(baseUrl, url);
   // A link shared without a picture looks broken, so the grey default stands in.
-  const ogImage = absolute(baseUrl, shareable(cover || site.defaultCover || '/brand/default-cover.webp'));
+  const ogSrc = shareable(cover || site.defaultCover || '/brand/default-cover.webp');
+  const ogImage = absolute(baseUrl, ogSrc);
+  const ogSize = imageSize(ogSrc);
+  const ogMime = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp' }[ogSrc.split('.').pop().toLowerCase()];
   const ld = [...organizationLd(site, baseUrl), ...jsonLd];
   return `<!doctype html>
 <html lang="${escapeHtml(lang)}">
@@ -226,7 +247,7 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow" />\n' : ''}<meta pr
 <meta property="og:description" content="${escapeHtml(metaDescription(description || site.description))}" />
 <meta property="og:url" content="${escapeHtml(canonical)}" />
 ${ogImage ? `<meta property="og:image" content="${escapeHtml(ogImage)}" />
-<meta property="og:image:alt" content="${escapeHtml(coverAlt || title)}" />
+${ogMime ? `<meta property="og:image:type" content="${ogMime}" />\n` : ''}${ogSize ? `<meta property="og:image:width" content="${ogSize[0]}" />\n<meta property="og:image:height" content="${ogSize[1]}" />\n` : ''}<meta property="og:image:alt" content="${escapeHtml(coverAlt || title)}" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="${escapeHtml(ogImage)}" />
 ` : '<meta name="twitter:card" content="summary" />\n'}<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />

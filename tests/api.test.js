@@ -284,3 +284,10 @@ test('a shared link shows the JPEG copy of a WebP cover, since link previews sho
   assert.equal(shareable('/assets/2026/12/alfred-hq-a-93acb984.png'), '/assets/2026/12/alfred-hq-a-93acb984.png');
   assert.equal(shareable('/assets/none/missing.webp'), '/assets/none/missing.webp');
 });
+
+test('the shared picture states its size, read from the file, so WhatsApp shows it large', async () => {
+  const { imageSize } = await import('../templates/shell.js');
+  assert.deepEqual(imageSize('/assets/2022/06/nft-summit-istanbul-2022-0-03d138d7-share.jpg'), [729, 291]);
+  assert.deepEqual(imageSize('/assets/2026/12/alfred-hq-a-93acb984.png'), [1840, 1840]);
+  assert.equal(imageSize('/assets/none/missing.jpg'), null);
+});

@@ -23,6 +23,9 @@ h1, h2, h3, h4 {
   line-height: 1.15;
   color: var(--c-navy);
   margin: 0 0 var(--s-4);
+  /* A long word ("Accomplishments") is wider than a 360 px phone at heading size. */
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 h1 { font-size: var(--fs-3xl); }
@@ -408,6 +411,9 @@ img, svg { max-width: 100%; height: auto; }
 .article > * { grid-column: text; }
 .article-cover { grid-column: full; }
 .article > .hero { grid-column: full; }
+/* The form sheet sizes the page, not its content: in the reading column a phone got a
+   246 px card with 48 px of nothing either side. */
+.article > .form-layout { grid-column: full; width: 100%; }
 /* The opening of an article gets the page's full column, not the reading column:
    a title set at 48 px inside 820 px wraps into three cramped lines while 600 px of
    paper sits either side of it. The body below still reads at 820. */
@@ -656,7 +662,9 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
 .form button[type="submit"] { margin-top: var(--s-4); }
 
 /* ---------- Footer ---------- */
-.site-footer { background: var(--c-navy); color: #fff; padding: var(--s-8) 0 var(--s-5); margin-top: var(--s-8); }
+/* overflow-x: the full-width line above the copyright is 100vw, which counts the
+   scrollbar and would make every page scroll sideways. */
+.site-footer { background: var(--c-navy); color: #fff; padding: var(--s-8) 0 var(--s-5); margin-top: var(--s-8); overflow-x: clip; }
 .site-footer a { color: #fff; }
 /* The mark keeps its own colours: blue X, navy R, orange band. On the navy
    footer the navy R would vanish, and painting the whole mark white lost the
@@ -748,23 +756,30 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
   .nav-item { border-bottom: 1px solid var(--c-line); }
   .nav-link { min-height: 48px; }
   .nav-link::after { display: none; }
-  /* Panels become indented lists that are always open (10.2). */
+  /* Panels become indented lists that are always open (10.2). The desktop
+     centring (translate) and the panel's own scroll box go, or the list sits half
+     off the screen in a scroll box of its own. */
   .nav-panel {
     position: static;
     opacity: 1;
     visibility: visible;
     transform: none;
+    translate: none;
+    max-height: none;
+    overflow: visible;
     box-shadow: none;
     border: 0;
     padding: 0 0 var(--s-3) var(--s-4);
     min-width: 0;
   }
+  /* Titles only: with every summary the menu is screens long on a phone. */
+  .np-summary { display: none; }
 }
 @media (max-width: 700px) {
   .grid, .grid-2 { grid-template-columns: 1fr; }
   .footer-grid { grid-template-columns: 1fr; }
   .field-row { grid-template-columns: 1fr; }
-  .form-main { padding: var(--s-5); }
+  .form-main { padding: var(--s-4); }
   h1 { font-size: var(--fs-2xl); }
   .hero { padding: var(--s-7) 0; }
   .section { padding: var(--s-7) 0; }

@@ -2,7 +2,7 @@
   "name": "xr-masters-site",
   "version": "0.1.0",
   "private": true,
-  "description": "xr-masters.com \u2014 static site generated from markdown and block JSON",
+  "description": "xr-masters.com — static site generated from markdown and block JSON",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -18,7 +18,8 @@
     "migrate": "node src/migrate/run.js",
     "lighthouse": "node tools/lighthouse.js",
     "images:responsive": "node tools/responsive-images.js",
-    "video-posters": "node tools/fetch-video-posters.js"
+    "video-posters": "node tools/fetch-video-posters.js",
+    "viewports": "node tools/viewport-check.js"
   },
   "devDependencies": {
     "lighthouse": "^13.8.0",

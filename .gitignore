@@ -16,3 +16,4 @@ tools/generated/hashes-*.json
 
 # The knowledge graph: generated from the sources, rebuildable with /graphify.
 graphify-out/
+tools/generated/viewports/
