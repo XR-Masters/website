@@ -20,6 +20,7 @@ export function renderHome(ctx) {
     width: 2000, height: 884, lazy: false, priority: true
   })}</div>` : ''}
   <div class="hero-model" data-model="hero"></div>
+  <noscript><style>.hero .hero-image { opacity: 1; }</style></noscript>
   <div class="wrap hero-inner">
     ${hero.eyebrow ? `<p class="eyebrow">${plaintext(hero.eyebrow)}</p>` : ''}
     <h1>${plaintext(hero.headline)}</h1>

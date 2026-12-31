@@ -9,7 +9,7 @@ import {
   SphereGeometry, CapsuleGeometry, CylinderGeometry, ConeGeometry, TorusGeometry, RingGeometry,
   CircleGeometry, IcosahedronGeometry, LatheGeometry, ShapeGeometry, Shape, BufferGeometry,
   Float32BufferAttribute, Vector2, MeshPhysicalMaterial, MeshBasicMaterial, PointsMaterial,
-  CanvasTexture, AdditiveBlending, DoubleSide, DirectionalLight, HemisphereLight, PointLight,
+  CanvasTexture, TextureLoader, PlaneGeometry, AdditiveBlending, DoubleSide, DirectionalLight, HemisphereLight, PointLight,
   PMREMGenerator, SRGBColorSpace, ACESFilmicToneMapping
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -100,6 +100,17 @@ function start() {
   coreLight.position.set(0, 0.2, 0.7);
   agent.add(coreLight);
   agent.add(mesh(new TorusGeometry(0.4, 0.035, 12, 48), trim, 0, -0.55, 0).rotateX(Math.PI / 2));
+
+  // The XR Masters mark on its belly, from the same file the site's header uses.
+  const mark = new TextureLoader().load('/brand/xr-masters-mark.webp');
+  mark.colorSpace = SRGBColorSpace;
+  mark.anisotropy = 8;
+  // Unlit, so the brand colours stay the brand colours under the scene's lights.
+  const badge = mesh(new PlaneGeometry(0.48, 0.47), new MeshBasicMaterial({
+    map: mark, transparent: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2
+  }), 0, -0.29, 0.372);
+  badge.rotation.x = 0.19; // leans with the shell, which widens towards the shoulders
+  agent.add(badge);
 
   // Hover thruster instead of legs: it floats above the map.
   const thruster = mesh(new ConeGeometry(0.3, 0.45, 40, 1, true), joint, 0, -1.15, 0);
@@ -449,6 +460,7 @@ function start() {
   function stop() {
     visible = false;
     hero.classList.remove('is-live', 'is-draggable');
+    hero.classList.add('no-scene');
     canvas.remove();
     watcher.disconnect();
     sizes.disconnect();

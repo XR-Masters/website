@@ -358,8 +358,14 @@ img, svg { max-width: 100%; height: auto; }
 .hero-model { position: absolute; inset: 0; z-index: -2; overflow: hidden; }
 .model-live { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 900ms var(--ease); }
 .hero.is-live .model-live { opacity: 1; }
+/* Where the 3D is coming, the photograph never flashes up first: the banner shows
+   the backdrop the scene is drawn on. no-scene (templates/reveal.js) and the
+   noscript in the banner bring the photograph back when the 3D is not coming. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero:not(.no-scene) .hero-image { opacity: 0; }
+  .hero:not(.no-scene) { background: radial-gradient(ellipse at 72% 45%, var(--c-blue) 0%, var(--c-navy) 48%, var(--c-navy) 100%); }
+}
 .hero.is-live .hero-image { opacity: 0; transition: opacity 900ms var(--ease); }
-.hero.is-live { background: radial-gradient(ellipse at 72% 45%, var(--c-blue) 0%, var(--c-navy) 48%, var(--c-navy) 100%); }
 /* The scene is lit for itself: the scrim stays behind the words only. */
 .hero.is-live::after { background: linear-gradient(to right, rgba(0, 28, 44, 0.82) 0%, rgba(0, 28, 44, 0.45) 38%, rgba(0, 28, 44, 0) 62%); }
 @media (max-width: 899px) {

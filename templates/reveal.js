@@ -70,13 +70,18 @@
 // The live 3D of the home banner (templates/3d/hero.js), fetched after the page has
 // finished, and only when the visitor has not asked for less motion or less data.
 // The photograph underneath is the banner until then, and without it.
+// While it comes, the banner shows its own backdrop, not the photograph (site.css);
+// the photograph comes back, by the no-scene class, whenever the 3D will not.
 (function () {
   var src = document.currentScript && document.currentScript.getAttribute('data-scene');
-  if (!src || !document.querySelector('[data-model]') || !window.WebGL2RenderingContext) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (navigator.connection && navigator.connection.saveData) return;
-  function get() { import(src).catch(function () {}); }
-  window.addEventListener('load', function () {
-    if (window.requestIdleCallback) requestIdleCallback(get, { timeout: 1500 }); else setTimeout(get, 300);
-  });
+  var host = document.querySelector('[data-model]');
+  var hero = host && host.closest('.hero');
+  if (!hero) return;
+  function photo() { if (!hero.classList.contains('is-live')) hero.classList.add('no-scene'); }
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var saving = navigator.connection && navigator.connection.saveData;
+  if (!src || !window.WebGL2RenderingContext || reduced || saving) { photo(); return; }
+  import(src).catch(photo);
+  // A slow line or a slow machine: after six seconds the photograph, not an empty banner.
+  setTimeout(photo, 6000);
 })();
