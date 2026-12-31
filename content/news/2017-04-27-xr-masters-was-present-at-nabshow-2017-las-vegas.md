@@ -5,7 +5,7 @@ type: news
 date: 2017-04-27
 updated: 2021-12-20
 teaser: "NABShow 2017 took place in Las Vegas Convention Center between 22-27 April and XR-Masters’ Founder and President Ali C. Hantal was also there with a very busy schedule. During an interview, Ali…"
-cover: /assets/2020/12/education-technologies-summit-2017-ankara-0-ed1f7ea4.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /xr-masters-was-present-at-nabshow-2017-las-vegas/
 ---

@@ -5,7 +5,7 @@ type: news
 date: 2017-05-05
 updated: 2021-12-20
 teaser: "Hello everyone, today we invite you to spend a few minutes with us in our Istanbul office. Above you can join us while our VR engineers are test running a VR project they have been working on…"
-cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /xr-masters-insider-interactive-car-showroom/
 ---

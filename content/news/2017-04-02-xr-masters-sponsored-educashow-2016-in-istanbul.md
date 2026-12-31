@@ -5,7 +5,7 @@ type: news
 date: 2017-04-02
 updated: 2021-12-20
 teaser: "Innovators, producers, buyers and users from around the world has been meeting at the annual Educashow for 9 years to showcase, review and the test the latest educational technology and supplies…"
-cover: /assets/2020/12/anaugmentedholidaymessage-0-e6563e7e.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /xr-masters-sponsored-educashow-2016-in-istanbul/
 ---

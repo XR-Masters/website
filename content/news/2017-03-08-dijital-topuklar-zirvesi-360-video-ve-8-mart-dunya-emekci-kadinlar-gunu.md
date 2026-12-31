@@ -5,7 +5,7 @@ type: news
 date: 2017-03-08
 updated: 2021-09-05
 teaser: "We wish a happy March 8th, World Women’s Day to all women out there, leaving a mark in every aspect of today’s modern life. We invite you to join the 360 VR experience of Turkey’s first summit to…"
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /dijital-topuklar-zirvesi-360-video-ve-8-mart-dunya-emekci-kadinlar-gunu/
 ---

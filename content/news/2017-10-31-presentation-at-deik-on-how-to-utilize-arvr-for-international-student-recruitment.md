@@ -5,7 +5,7 @@ type: news
 date: 2017-10-31
 updated: 2021-12-20
 teaser: XR-Masters Founder & CEO Ali C. Hantal attended the board meeting of DEIK – Turkey’s Higher Education Business Council (under the Ministry of Economy) and gave a presentation on ‘how to utilize…
-cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /presentation-at-deik-on-how-to-utilize-arvr-for-international-student-recruitment/
 ---

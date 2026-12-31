@@ -5,7 +5,7 @@ type: news
 date: 2015-12-31
 updated: 2026-09-05
 teaser: Oculus just announced that they need more time before they release Oculus Touch. The new plan now is to ship Touch in the second half of 2016. Pre-orders will open a few months prior to launch…
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /update-on-oculus-touch-ship-date/
 ---

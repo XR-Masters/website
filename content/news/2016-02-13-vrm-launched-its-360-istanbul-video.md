@@ -5,7 +5,7 @@ type: news
 date: 2016-02-13
 updated: 2026-09-05
 teaser: Thank you to XRM Team for this great work ! Please watch our 360 Istanbul Video version 1.0 More videos are on the way. Please visit our site again soon.
-cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /vrm-launched-its-360-istanbul-video/
 ---

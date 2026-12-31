@@ -5,7 +5,7 @@ type: news
 date: 2014-01-18
 updated: 2026-09-05
 teaser: Our Founder and Ali C. Hantal was at Las Vegas for CES with Dincer Karaca to cover CES for his famous technology show “Silikon Vadisi” (Silicon Valley) on Milliyet.TV. Milliyet TV is the online…
-cover: /assets/2020/12/education-technologies-summit-2017-ankara-0-ed1f7ea4.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /join-us-at-ces-2014-we-are-trying-oculus-rift-2/
 ---

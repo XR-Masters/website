@@ -5,7 +5,7 @@ type: news
 date: 2016-05-22
 updated: 2021-07-25
 teaser: "The NAFSA 2016 Annual Conference & Expo in Denver, Colorado, proved to be the international education event of the year. International education professionals from more than 100 countries gathered…"
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /the-nafsa-2016-annual-conference-expo-hosted-xr-masters-president-as-speaker/
 ---

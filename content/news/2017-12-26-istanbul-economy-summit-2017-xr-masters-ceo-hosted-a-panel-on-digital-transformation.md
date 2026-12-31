@@ -5,7 +5,7 @@ type: news
 date: 2017-12-26
 updated: 2021-12-20
 teaser: Istanbul Economy Summit at Çırağan Palace took place yesterday and XR-Masters CEO Ali C. Hantal hosted and moderated the 4th panel of the day titled “Industry 4.0 and Digital Transformation”…
-cover: /assets/2020/12/anaugmentedholidaymessage-0-e6563e7e.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /istanbul-economy-summit-2017-xr-masters-ceo-hosted-a-panel-on-digital-transformation/
 ---

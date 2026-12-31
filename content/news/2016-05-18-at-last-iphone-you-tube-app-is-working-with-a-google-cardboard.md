@@ -5,7 +5,7 @@ type: news
 date: 2016-05-18
 updated: 2021-07-25
 teaser: It has been a long wait for iPhone users (like me) to be able to start viewing a 360 videos using a Cardboard. You Tube’ s iPhone app is almost a year behind than You Tube Android app. Just to…
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /assets/2016/05/at-last-iphone-you-tube-app-is-working-with-a-google-cardboard-1-f5adfbf2.webp
 coverAlt: ""
 legacyUrl: /at-last-iphone-you-tube-app-is-working-with-a-google-cardboard/
 ---

@@ -5,7 +5,7 @@ type: news
 date: 2017-01-22
 updated: 2021-07-25
 teaser: "XR-Masters Founder and CEO Ali Hantal is the guest of Dinçer Karaca’s Silikon Vadisi TV Show tonight at 02:00 Turkish Standard Time on Show TV. The duo will talk about AR/VR presence at CES this…"
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /a-chat-about-arvr-technologies-at-ces-2017/
 ---

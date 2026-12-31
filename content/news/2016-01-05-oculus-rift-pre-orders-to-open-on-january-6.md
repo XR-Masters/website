@@ -5,7 +5,7 @@ type: news
 date: 2016-01-05
 updated: 2026-09-05
 teaser: "The company officially announced the date for the pre-orders for their Oculus Rift VR Head Mounted Display (HMD) to open ! “Today, we’re excited to announce that pre-orders for Rift will open on…"
-cover: /assets/2020/12/anaugmentedholidaymessage-0-e6563e7e.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /oculus-rift-pre-orders-to-open-on-january-6/
 ---

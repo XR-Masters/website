@@ -5,7 +5,7 @@ type: news
 date: 2018-05-19
 updated: 2021-12-20
 teaser: "TEF Istanbul – Code The Education took place at May 19th – 20th at Istanbul Congress Center. The event was aimed to enrich the relationship and support between various institutions, organizations…"
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /tef-istanbul-code-the-education-event/
 ---

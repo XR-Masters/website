@@ -5,7 +5,7 @@ type: news
 date: 2019-01-15
 updated: 2021-12-20
 teaser: "XR-Masters was present at Microsoft’s Pavillion at Efficiency & Technology Fair at Congressium in Ankara. See our booth below. For future event communications, contact us below. Let’s talk!"
-cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /xr-masters-at-microsofts-pavillion-at-efficiency-technology-fair/
 ---

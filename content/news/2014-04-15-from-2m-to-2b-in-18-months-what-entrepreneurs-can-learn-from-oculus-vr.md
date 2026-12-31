@@ -5,7 +5,7 @@ type: news
 date: 2014-04-15
 updated: 2026-09-05
 teaser: "Peter Diamandis says in his post on linked-in: “As I’m sure you’ve already read, Facebook recently acquired Oculus Virtual Reality for $2 billion. This is a huge deal… and here’s why: Brief…"
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /from-2m-to-2b-in-18-months-what-entrepreneurs-can-learn-from-oculus-vr/
 ---

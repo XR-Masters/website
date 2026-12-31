@@ -5,7 +5,7 @@ type: news
 date: 2017-12-01
 updated: 2021-12-20
 teaser: "Ruffles Hotel, Istanbul payed homage to this years ‘Microsoft Education Technologies Summit’ with a whole day full of expert speakers and over 1200 education professionals visited the summit from…"
-cover: /assets/2020/12/anaugmentedholidaymessage-0-e6563e7e.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /xr-masters-promoted-hololens-to-attendants-at-microsoft-education-technologies-summit-2017/
 ---

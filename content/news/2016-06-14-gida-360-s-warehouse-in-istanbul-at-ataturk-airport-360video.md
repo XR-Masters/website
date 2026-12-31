@@ -5,7 +5,7 @@ type: news
 date: 2016-06-14
 updated: 2021-07-25
 teaser: Ev dışı tüketim sektörünün öncü ve yenilikçi firması olan Gıda360 müşterimizin 360 Videosu
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /gida-360-s-warehouse-in-istanbul-at-ataturk-airport-360video/
 lang: tr

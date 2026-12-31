@@ -5,7 +5,7 @@ type: news
 date: 2016-02-13
 updated: 2021-07-25
 teaser: "Ali C. Hantal, XR-Masters Founder and Chairman of Mezun Group, will be part of two important discussions at the EURIE Higher Education Summit in Istanbul Feb 17-19, 2016. On Feb 18 at 11 am Mr…"
-cover: /assets/2020/12/education-technologies-summit-2017-ankara-0-ed1f7ea4.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /distinguished-guest-speaker-at-eurie-2016/
 ---

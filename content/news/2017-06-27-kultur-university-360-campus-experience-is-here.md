@@ -5,7 +5,7 @@ type: news
 date: 2017-06-27
 updated: 2021-12-20
 teaser: "As Rector Prof. Dr. Erhan Güzel describes in his message to the world, T.C. Istanbul Kultur University is ‘an institution that prioritizes entrepreneurship, innovative thinking and creativity and…"
-cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /kultur-university-360-campus-experience-is-here/
 ---

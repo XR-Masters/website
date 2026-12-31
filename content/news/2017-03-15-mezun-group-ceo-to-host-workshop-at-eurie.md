@@ -5,7 +5,7 @@ type: news
 date: 2017-03-15
 updated: 2021-12-20
 teaser: XR-Masters CEO and Mezun Group Chairman Ali C. Hantal will be hosting the “Creating & Tracking Successful Online Marketing Activities including AR/VR solutions” workshop at the 2017 EURIE Eurasia…
-cover: /assets/2020/12/education-technologies-summit-2017-ankara-0-ed1f7ea4.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /mezun-group-ceo-to-host-workshop-at-eurie/
 ---

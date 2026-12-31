@@ -5,7 +5,7 @@ type: news
 date: 2017-12-22
 updated: 2021-12-20
 teaser: "Yesterday XR-Masters team was invited to Microsoft Turkey Offices located at Levent Istanbul for the “Enter the new year in a new world: Design your own world in Minecraft” award ceremony to…"
-cover: /assets/2020/12/anaugmentedholidaymessage-0-e6563e7e.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /hololens-demonstration-at-microsofts-minecraft-education-ed-themed-contest-award-ceremony/
 ---

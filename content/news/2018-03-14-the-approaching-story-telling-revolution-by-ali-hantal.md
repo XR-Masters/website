@@ -5,7 +5,7 @@ type: news
 date: 2018-03-14
 updated: 2021-12-20
 teaser: XR-Masters CEO Ali Hantal took the stage at Boğaziçi Tech Summit this year to talk about ‘The Approaching Story Telling Revolution’. The presentation was streamed live in 360 at vrm.tv and can be…
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /the-approaching-story-telling-revolution-by-ali-hantal/
 ---

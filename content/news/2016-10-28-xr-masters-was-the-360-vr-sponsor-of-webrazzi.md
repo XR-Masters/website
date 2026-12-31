@@ -4,7 +4,7 @@ slug: xr-masters-was-the-360-vr-sponsor-of-webrazzi
 type: news
 date: 2016-10-28
 updated: 2021-07-25
-cover: /assets/2020/12/anaugmentedholidaymessage-0-e6563e7e.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /xr-masters-was-the-360-vr-sponsor-of-webrazzi/
 draft: true

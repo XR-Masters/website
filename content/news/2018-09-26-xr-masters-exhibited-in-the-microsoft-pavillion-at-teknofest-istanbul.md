@@ -5,7 +5,7 @@ type: news
 date: 2018-09-26
 updated: 2021-12-20
 teaser: "XRM team exhibited within the Microsoft pavilion at the TEKNOFEST ISTANBUL Aerospace and Technology Festival which took place on Sep 20-23 2018, at the Istanbul New Airport complex. The TEKNOFEST…"
-cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /xr-masters-exhibited-in-the-microsoft-pavillion-at-teknofest-istanbul/
 ---

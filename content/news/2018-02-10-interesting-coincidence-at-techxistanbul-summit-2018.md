@@ -5,7 +5,7 @@ type: news
 date: 2018-02-10
 updated: 2021-12-20
 teaser: "TechXistanbul Summit, sponsored by XR-Masters, took place at Bahcesehir University Besiktas Campus in Istanbul on Jan 16, 2018. An interesting coincidence happened at “Artificial Intelligence &…"
-cover: /assets/2020/12/anaugmentedholidaymessage-0-e6563e7e.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /interesting-coincidence-at-techxistanbul-summit-2018/
 ---

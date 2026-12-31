@@ -5,7 +5,7 @@ type: news
 date: 2018-06-02
 updated: 2021-12-20
 teaser: "XR-Masters became the first company providing both VR and AR content for Turkcell, Turkey’s largest mobile phone operator, which became the first Turkish company to be listed on NYSE 16 years ago…"
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /spotlight-ar-field-app-for-turkcell/
 ---

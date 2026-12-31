@@ -5,7 +5,7 @@ type: news
 date: 2017-08-14
 updated: 2021-12-20
 teaser: Hasan Kalyoncu University stands as a strong institution with the purpose of helping with rising of quality human capital required for both the City of Gaziantep and Turkey as a whole in a global…
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /hasan-kalyoncu-university-360-vr-campus-tour/
 ---

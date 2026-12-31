@@ -5,7 +5,7 @@ type: news
 date: 2018-04-26
 updated: 2021-12-20
 teaser: "We are proud to announce that Turkey’s first AR&VR hybrid mobile application IAU AR Reader is launched both on Apple App Store and Google Play. The app, developed for Istanbul Aydın University…"
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /turkeys-first-hybrid-arvr-mobile-app-for-istanbul-aydin-university/
 ---

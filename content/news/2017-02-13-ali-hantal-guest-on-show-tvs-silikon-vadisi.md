@@ -5,7 +5,7 @@ type: news
 date: 2017-02-13
 updated: 2021-09-05
 teaser: "XR-Masters Founder & CEO and Mezun Group Founder & Chairman Ali C. Hantal was the guest to Show Tv’s ‘Silikon Vadisi’, hosted by Dinçer Karaca. The broadcast took place in CES, Las Vegas where Ali…"
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /ali-hantal-guest-on-show-tvs-silikon-vadisi/
 ---

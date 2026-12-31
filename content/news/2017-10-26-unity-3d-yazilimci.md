@@ -5,7 +5,7 @@ type: news
 date: 2017-10-26
 updated: 2021-12-20
 teaser: "Genel Nitelikler Takım çalışmasına uygun ve paylaşımcı ruha sahip İş takip süreçlerine uyum sağlayacak, sorumluluk sahibi Meraklı ve araştırmacı yönü güçlü Analitik düşünebilen ve algoritma…"
-cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /unity-3d-yazilimci/
 lang: tr

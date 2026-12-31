@@ -5,7 +5,7 @@ type: news
 date: 2018-03-30
 updated: 2021-12-20
 teaser: "Ali Hantal was the moderator for the panel titled: ‘Trends shaping with open communication and digital technology’ at Istanbul Economy Summit this year. Panel speakers: Ali C. Hantal – XR-Masters…"
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /xr-masters-ceo-moderated-the-panel-at-istanbul-economy-summit/
 ---

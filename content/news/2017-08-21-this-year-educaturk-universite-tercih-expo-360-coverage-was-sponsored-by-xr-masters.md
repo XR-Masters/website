@@ -5,7 +5,7 @@ type: news
 date: 2017-08-21
 updated: 2021-12-20
 teaser: XR-Masters was the 360 Live Coverage Sponsor for Educaturk University Selection Expo. XR-Masters team also powered Mezun Reality booth with AR & VR presentations this weekend at Istanbul Lütfi…
-cover: /assets/2020/12/anaugmentedholidaymessage-0-e6563e7e.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /this-year-educaturk-universite-tercih-expo-360-coverage-was-sponsored-by-xr-masters/
 ---

@@ -5,7 +5,7 @@ type: news
 date: 2016-01-03
 updated: 2026-09-05
 teaser: "A few days ago, Samsung shared a few items that they’d be showing on the floor at CES in Las Vegas. One of them, which barely caused a blip on the radar was the “rink.” It’s Samsung’s motion…"
-cover: /assets/2020/12/anaugmentedholidaymessage-0-e6563e7e.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /samsungs-rink-motion-controllers-for-gear-vr-look-pretty-great/
 ---

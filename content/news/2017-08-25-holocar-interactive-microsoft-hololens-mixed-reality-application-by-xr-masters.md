@@ -5,7 +5,7 @@ type: news
 date: 2017-08-25
 updated: 2021-12-20
 teaser: "As the company states in their website: ‘Microsoft HoloLens is the first self-contained, holographic computer, enabling you to engage with your digital content and interact with holograms in the…"
-cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /holocar-interactive-microsoft-hololens-mixed-reality-application-by-xr-masters/
 ---

@@ -5,7 +5,7 @@ type: news
 date: 2017-08-30
 updated: 2021-12-20
 teaser: "Augmented reality offers us interactions with digital that we thought impossible prior to its invention. Today you can hold a brand new sports car in your palm, rotate it, run the engine, open the…"
-cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+cover: /assets/video-posters/Gyo7MMq6i0U.webp
 coverAlt: ""
 legacyUrl: /ar-car-app-live-on-stores/
 ---

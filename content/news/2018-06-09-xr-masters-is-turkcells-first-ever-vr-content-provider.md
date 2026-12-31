@@ -5,7 +5,7 @@ type: news
 date: 2018-06-09
 updated: 2023-05-10
 teaser: "XR-Masters became the first company providing both VR and AR content for Turkcell, Turkey’s largest mobile phone operator, which became the first Turkish company to be listed on NYSE 16 years ago…"
-cover: /assets/2018/08/immersive-data-delivery-holo-dashroom-0-de06f15a.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /xr-masters-is-turkcells-first-ever-vr-content-provider/
 ---

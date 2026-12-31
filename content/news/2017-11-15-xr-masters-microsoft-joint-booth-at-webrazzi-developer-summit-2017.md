@@ -5,7 +5,7 @@ type: news
 date: 2017-11-15
 updated: 2021-12-20
 teaser: XR-Masters & Microsoft organized a joint Workshop at Webrazzi Developer Summit 2017. XR-Masters CEO Ali Hantal started the “How to Develop For HoloLens” workshop and talked about the…
-cover: /assets/2020/12/education-technologies-summit-2017-ankara-0-ed1f7ea4.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /xr-masters-microsoft-joint-booth-at-webrazzi-developer-summit-2017/
 ---

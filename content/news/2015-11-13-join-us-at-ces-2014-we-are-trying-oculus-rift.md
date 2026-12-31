@@ -5,7 +5,7 @@ type: news
 date: 2015-11-13
 updated: 2026-09-05
 teaser: "Our founder and CEO Ali C. Hantal was on Milliyet TV (One of Turkey’s most visited websites) to talk about our most recent initiative, “VR Exhibitions” with Silikon Vadisi.TV’s Dincer Karaca…"
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /join-us-at-ces-2014-we-are-trying-oculus-rift/
 ---

@@ -5,7 +5,7 @@ type: news
 date: 2018-02-23
 updated: 2021-12-20
 teaser: "Boğaziçi Techsummit, organized by COMPEC at Boğaziçi University for the 9th year took place from 23rd to 25th of February and we are proud to be the AR&VR sponsors of the event this year. The…"
-cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /xr-masters-is-the-ar-vr-sponsor-of-bogazici-techsummit-this-year/
 ---

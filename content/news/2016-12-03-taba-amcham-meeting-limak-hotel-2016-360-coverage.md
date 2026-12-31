@@ -5,7 +5,7 @@ type: news
 date: 2016-12-03
 updated: 2021-07-25
 teaser: "Limak Hotel İstanbul hosted the November 15, 2016 meeting of Turkish American Business Association, American Chamber of Commerce in Turkey where outstanding names in Turkish-American community…"
-cover: /assets/2020/12/education-technologies-summit-2017-ankara-0-ed1f7ea4.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /taba-amcham-meeting-limak-hotel-2016-360-coverage/
 ---

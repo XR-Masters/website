@@ -5,7 +5,7 @@ type: news
 date: 2016-02-20
 updated: 2021-07-25
 teaser: Eurasian Higher Education Summit (EURIE 2016) was held in Istanbul between 17-19 February 2016. XR-Masters was one of the silver sponsors and was present at the event with three booths. EURIE 2016…
-cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /beylikduzu-water-front-istanbul-360-video-by-xr-masters/
 ---

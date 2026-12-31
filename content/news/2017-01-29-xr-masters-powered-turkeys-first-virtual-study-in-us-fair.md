@@ -5,7 +5,7 @@ type: news
 date: 2017-01-29
 updated: 2021-07-25
 teaser: "The American Embassy, Education USA and Fulbright Commission collaborated to bring to life the very first virtual student recruitment fair in Turkey. Mezun Group and ISE World organized the fair…"
-cover: /assets/2020/12/education-technologies-summit-2017-ankara-0-ed1f7ea4.webp
+cover: /assets/video-posters/1q2EXxXvr9k.webp
 coverAlt: ""
 legacyUrl: /xr-masters-powered-turkeys-first-virtual-study-in-us-fair/
 ---

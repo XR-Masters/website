@@ -5,7 +5,7 @@ type: news
 date: 2016-01-06
 updated: 2026-09-05
 teaser: "[vc_row][vc_column][vc_column_text css_animation=”appear”]It is that time of the year again and we are flying to Vegas for 3 days ! We checked the conference schedule and not surprisingly VR is…"
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /we-are-ready-for-ces-2016-this-year/
 ---

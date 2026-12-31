@@ -5,7 +5,7 @@ type: news
 date: 2015-12-23
 updated: 2026-09-05
 teaser: "Here is a great article from makeuseof.com about ways to utilize VR technology to drastically improve our life standarts including simulations, training, education and more: Clich here to visit…"
-cover: /assets/2020/12/education-technologies-summit-2017-ankara-0-ed1f7ea4.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /5-amazing-non-gaming-ways-people-are-using-oculus-rift/
 ---

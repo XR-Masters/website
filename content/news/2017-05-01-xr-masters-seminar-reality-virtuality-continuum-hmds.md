@@ -5,7 +5,7 @@ type: news
 date: 2017-05-01
 updated: 2021-12-20
 teaser: XR-Masters CEO & President Ali C. Hantal gave a seminar about “Reality-Virtuality Continuum & HMDs” at Acıbadem Doğa High school with Dincer Karaca. We would like to thank to all the students at…
-cover: /assets/2020/12/education-technologies-summit-2017-ankara-0-ed1f7ea4.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /xr-masters-seminar-reality-virtuality-continuum-hmds/
 ---

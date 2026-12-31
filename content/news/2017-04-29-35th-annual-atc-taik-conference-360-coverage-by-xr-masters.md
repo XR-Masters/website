@@ -5,7 +5,7 @@ type: news
 date: 2017-04-29
 updated: 2021-12-20
 teaser: "35th Annual Conference on US-Turkey Relations, with the attendance of high level officials from both sides, took place in DC between Oct 30th – Nov 1st, 2016. Speakers discussed the future of the…"
-cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /35th-annual-atc-taik-conference-360-coverage-by-xr-masters/
 ---

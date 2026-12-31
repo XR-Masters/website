@@ -5,7 +5,7 @@ type: news
 date: 2017-03-27
 updated: 2021-12-20
 teaser: "2017 EURIE Eurasian Higher Education Summit took place in Istanbul Lutfi Kırdar ICEC, 22-24 March. With the AR&VR technologies finding more and more place in the industry, Mezun Reality was also…"
-cover: /assets/2020/12/education-technologies-summit-2017-ankara-0-ed1f7ea4.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /xr-masters-powered-mezun-reality-booth-at-eurie-2017/
 ---

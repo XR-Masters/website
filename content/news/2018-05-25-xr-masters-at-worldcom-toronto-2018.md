@@ -5,7 +5,7 @@ type: news
 date: 2018-05-25
 updated: 2021-12-20
 teaser: "XR-Masters CEO presented on “Riding the Next Disruptive Wave” at the 30th Annual Worldcom Tehcnology in Global Communications Conference in Toronto, May 12th. Riding the Next Disruptive Wave…"
-cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /xr-masters-at-worldcom-toronto-2018/
 ---

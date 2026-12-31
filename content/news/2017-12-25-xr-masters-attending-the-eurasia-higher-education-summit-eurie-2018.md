@@ -5,7 +5,7 @@ type: news
 date: 2017-12-25
 updated: 2021-12-20
 teaser: "As every year so far, XR-Masters attended the 2018 EURIE Eurasia Higher Education Summit, which is taking place at Istanbul Lütfi Kırdar ICEC during February 14-16 2018. XR-Masters &Mezun joint…"
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /xr-masters-attending-the-eurasia-higher-education-summit-eurie-2018/
 ---

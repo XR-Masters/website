@@ -5,7 +5,7 @@ type: news
 date: 2017-09-01
 updated: 2021-12-20
 teaser: The value that AR technology adds to all kinds of projects is huge and that is even stronger for construction and real estate sectors. Both these markets befedit hugely from 3d digital designs of…
-cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+cover: /assets/video-posters/F-K08H3MHy4.webp
 coverAlt: ""
 legacyUrl: /ar-chitect-app-is-up-and-ready/
 ---

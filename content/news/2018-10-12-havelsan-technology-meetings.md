@@ -5,7 +5,7 @@ type: news
 date: 2018-10-12
 updated: 2021-12-20
 teaser: "The first of the Technology Meetings organized by Havelsan with The Turkish Information and Communication Technologies Authority (BTK) Bsupport was held on October 12, 2018 in Ankara Regional…"
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /havelsan-technology-meetings/
 ---

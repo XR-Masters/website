@@ -5,7 +5,7 @@ type: news
 date: 2018-09-02
 updated: 2021-12-20
 teaser: "The great revolution in technology will profoundly affect our way of education, among the generations and living in the world. What should we expect? How can we clear the uncertainty and the fog…"
-cover: /assets/2020/12/cocacola-poc-0-03209f22.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /education-in-industry-4-0-and-technology-seminar/
 ---

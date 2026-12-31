@@ -5,7 +5,7 @@ type: news
 date: 2018-03-09
 updated: 2021-12-20
 teaser: "Ali Hantal talked about the Future of VR Market and the article is live at Turk Avenue. View the article at : turkavenue.com"
-cover: /assets/2020/12/anaugmentedholidaymessage-0-e6563e7e.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /turk-avenue-article-on-future-of-vr-market-with-ali-hantal/
 ---

@@ -5,7 +5,7 @@ type: news
 date: 2017-11-10
 updated: 2021-12-20
 teaser: TABA-AmCham delegation finished their 3 day visit to Washington DC which mainly focused on to better trade relations between Turkey and United States and work towards a solution. The delegation…
-cover: /assets/2020/12/hololens-2-de-ne-yenilik-var-0-b9b3522a.webp
+cover: /brand/default-cover.webp
 coverAlt: ""
 legacyUrl: /3-day-taba-amcham-delegation-to-washington-dc-ended/
 ---
