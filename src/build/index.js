@@ -74,7 +74,8 @@ export function build(options = {}) {
   const ctx = {
     ...collected,
     baseUrl,
-    shell: { cssHref, jsHref, sceneHref }
+    // The footer's newsletter form posts only where a form service is connected.
+    shell: { cssHref, jsHref, sceneHref, newsletterAction: collected.formsConnected ? '/newsletter/' : '' }
   };
 
   const files = [];

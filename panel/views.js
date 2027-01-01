@@ -402,28 +402,33 @@ async function showDashboard() {
 
 /* ---------- the editor ---------- */
 
-/* Templates per type; a new item opens with the first. A picture or video left
-   empty is dropped on save, so a template never blocks publishing. Solutions have
-   the old panel's three; projects and news its "New Blog Post" (text, video, text). */
+/* Templates per type; a new item opens with the first, which is the one XR Masters
+   asked for (the title and teaser are fields above the blocks). A picture or video
+   left empty is dropped on save, so a template never blocks publishing. */
 const CTA = ['cta', { title: "Let's Discover Your Business' Potential Together", button: { label: 'Contact Us', href: '/contact-us/', variant: 'primary' } }];
-const POST = [['text'], ['video'], ['text']];
 const TEMPLATES = {
   solutions: {
-    Standard: [['heading'], ['text'], ['text'], CTA],
-    Showcase: [['heading'], ['text'], ['image'], ['text'], ['gallery'], CTA],
+    Standard: [['image'], ['text'], ['gallery']],
+    'With contact band': [['heading'], ['text'], ['text'], CTA],
     Demo: [['heading'], ['text'], ['video'], ['quote'], ['text'], CTA]
   },
   projects: {
-    Standard: POST,
+    Standard: [['image'], ['text']],
+    'Text and video': [['text'], ['video'], ['text']],
     'Case study': [['text'], ['heading', { level: 2, html: 'The challenge' }], ['text'],
       ['heading', { level: 2, html: 'What we built' }], ['text'], ['gallery'], ['video'],
       ['heading', { level: 2, html: 'The result' }], ['text']]
   },
-  news: { Standard: POST, Long: [['text'], ['image'], ['text'], ['video'], ['text']] }
+  news: {
+    Standard: [['text'], ['video'], ['text'], ['image'], ['text']],
+    Short: [['text'], ['video'], ['text']]
+  }
 };
 const toBlocks = (list) => list.map(([t, props]) => newBlock(t, defaultProps(t, structuredClone(props || {}))));
 const starterBlocks = (type) => toBlocks(Object.values(TEMPLATES[type] || {})[0] || []);
 const filled = (b) => !((b.type === 'gallery' && !b.props?.items?.length) || (b.type === 'video' && !b.props?.id && !b.props?.src) || (b.type === 'image' && !b.props?.src));
+/** What is saved: the filled blocks, inside columns too. */
+const saved = (blocks) => blocks.filter(filled).map((b) => (b.type === 'columns' ? { ...b, props: { ...b.props, columns: b.props.columns.map((col) => col.filter(filled)) } } : b));
 /* What a writer reads instead of the validator's "[cover]: is required". */
 const NEEDS = {
   teaser: 'Teaser: write 40–200 characters in the Teaser box, or start the page with a longer paragraph',
@@ -504,7 +509,7 @@ async function showEditor(type, slug) {
     });
     return res.ok ? res.text() : null;
   }
-  const bodyText = () => (type === 'page' ? doc.blocks[0].props.html : JSON.stringify({ blocks: doc.blocks.filter(filled) }));
+  const bodyText = () => (type === 'page' ? doc.blocks[0].props.html : JSON.stringify({ blocks: saved(doc.blocks) }));
 
   function drawBlocks() {
     if (type === 'page') {

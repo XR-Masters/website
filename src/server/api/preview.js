@@ -37,7 +37,7 @@ export function previewHtml(payload, { baseUrl = process.env.PUBLIC_URL || 'http
     ...collected,
     index: [item, ...collected.index.filter((i) => !(i.type === type && i.slug === slug))],
     baseUrl,
-    shell: assets()
+    shell: { ...assets(), newsletterAction: collected.formsConnected ? '/newsletter/' : '' }
   };
   const rendered = type === 'page' ? renderStatic(item, ctx) : renderItem(item, ctx);
   return { html: rendered.html, warnings: rendered.warnings };

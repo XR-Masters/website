@@ -112,7 +112,8 @@ const BLOCK_MENU = [
   { type: 'stat', label: 'Stat', hint: 'A number, written out' },
   { type: 'divider', label: 'Divider', hint: '---' },
   { type: 'spacer', props: { size: 'm' }, label: 'Spacer', hint: 'Breathing room' },
-  { type: 'cta', label: 'CTA band', hint: 'Title, text and a button' }
+  { type: 'cta', label: 'CTA band', hint: 'Title, text and a button' },
+  { type: 'columns', label: 'Columns', hint: 'Two columns side by side' }
 ];
 
 let blockSeq = 0;
@@ -129,6 +130,7 @@ function defaultProps(type, props) {
   if (type === 'button') { base.label = base.label ?? ''; base.href = base.href ?? '/contact-us/'; base.variant = base.variant ?? 'secondary'; }
   if (type === 'faq') base.items = base.items ?? [{ q: '', a: '' }];
   if (type === 'stat') { base.value = base.value ?? ''; base.label = base.label ?? ''; }
+  if (type === 'columns') { base.ratio = base.ratio ?? 'even'; base.columns = base.columns ?? [[newBlock('text', { html: '' })], [newBlock('image', { src: '', alt: '' })]]; }
   if (type === 'cta') { base.title = base.title ?? ''; base.text = base.text ?? ''; base.button = base.button ?? { label: 'Talk to us', href: '/contact-us/', variant: 'primary' }; }
   return base;
 }
@@ -261,6 +263,30 @@ function renderBlockEditor(block, ctx) {
         el('input', { type: 'text', value: p.text || '', placeholder: 'One sentence', oninput: (e) => set('text', e.target.value) }),
         el('input', { type: 'text', value: p.button?.label || '', placeholder: 'Button label', oninput: (e) => { p.button = { ...p.button, label: e.target.value }; ctx.touch(); } }),
         el('input', { type: 'text', value: p.button?.href || '', placeholder: 'Button link', oninput: (e) => { p.button = { ...p.button, href: e.target.value }; ctx.touch(); } }));
+    case 'columns': {
+      // Two columns, side by side on a wide screen and stacked on a phone. Each holds
+      // its own blocks; columns inside columns are not allowed (6.5).
+      const INNER = BLOCK_MENU.filter((m) => !['columns', 'cta', 'faq'].includes(m.type));
+      const column = (blocks, c) => el('div', { class: 'b-col' },
+        el('p', { class: 'b-col-head' }, c === 0 ? 'Left column' : 'Right column'),
+        ...blocks.map((inner, i) => el('div', { class: 'b-col-block' },
+          renderBlockEditor(inner, ctx),
+          el('button', { type: 'button', class: 'btn quiet', onclick: () => { blocks.splice(i, 1); ctx.touch(); ctx.redraw(); } }, 'Remove'))),
+        el('select', {
+          'aria-label': 'Add a block to this column',
+          onchange: (e) => {
+            const item = INNER[Number(e.target.value)];
+            if (!item) return;
+            blocks.push(newBlock(item.type, defaultProps(item.type, item.props || {})));
+            ctx.touch(); ctx.redraw();
+          }
+        }, el('option', { value: '' }, '+ Add a block'), ...INNER.map((m, i) => el('option', { value: String(i) }, m.label))));
+      return el('div', { class: 'b-columns' },
+        el('label', {}, 'Widths ',
+          el('select', { onchange: (e) => { set('ratio', e.target.value); ctx.redraw(); } },
+            ...[['even', 'Half and half'], ['3-2', 'Left wider'], ['2-3', 'Right wider']].map(([v, l]) => el('option', { value: v, selected: (p.ratio || 'even') === v }, l)))),
+        el('div', { class: 'b-col-row', 'data-ratio': p.ratio || 'even' }, ...(p.columns || [[], []]).slice(0, 2).map(column)));
+    }
     case 'divider':
       return el('hr', { class: 'b-divider' });
     case 'spacer':

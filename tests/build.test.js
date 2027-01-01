@@ -314,3 +314,26 @@ test('the home banner carries the live 3D: a place for it, and the script that f
   assert.ok(scene, 'the script tag names the 3D bundle');
   assert.ok(existsSync(path.join(DIST, scene[1].slice(1))), 'the 3D bundle is in dist');
 });
+
+test('every page ends with the newsletter sign-up, and without a form service it offers the email instead of a dead form', () => {
+  for (const rel of ['index.html', 'about-us/index.html', 'news/index.html']) {
+    const html = read(rel);
+    assert.match(html, /class="wrap footer-newsletter"/, `${rel} has the newsletter sign-up`);
+    assert.match(html, /<h2 class="footer-newsletter-head">Join Our Newsletter<\/h2>/);
+  }
+  const footer = read('index.html');
+  assert.ok(!/footer-newsletter-form" method="post"/.test(footer), 'no form that posts nowhere');
+  assert.match(footer, /mailto:[^"]+\?subject=Newsletter/);
+});
+
+test('with a form service the footer posts to /newsletter/, and that post is accepted as the newsletter form', async () => {
+  const { footer } = await import('../templates/shell.js');
+  const html = footer({ site: collect().site, index: [], newsletterAction: '/newsletter/' });
+  assert.match(html, /<form class="footer-newsletter-form" method="post" action="\/newsletter\/">/);
+  for (const name of ['name', 'email', 'consent', 'company_website']) assert.match(html, new RegExp(`name="${name}"`));
+  const { validateSubmission } = await import('../src/build/render-form.js');
+  const form = collect().forms.forms.find((f) => f.slug === 'newsletter');
+  const ok = validateSubmission(form, { name: 'Ada Lovelace', email: 'ada@example.com', consent: 'yes', company_website: '', opened_at: '0' });
+  assert.deepEqual(ok.errors, {});
+  assert.equal(ok.spam, null);
+});

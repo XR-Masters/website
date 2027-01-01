@@ -105,7 +105,7 @@ test('the whole site works with JavaScript disabled (R1)', async () => {
   }
   await page.getByRole('link', { name: 'Contact', exact: true }).first().click();
   await page.waitForURL('**/contact-us/');
-  assert.ok(await page.locator('form').isVisible(), 'the form must exist without JavaScript');
+  assert.ok(await page.locator('main form').isVisible(), 'the form must exist without JavaScript');
   await context.close();
 });
 
@@ -148,7 +148,7 @@ test('an article never recommends the page the reader is on (L3)', async () => {
 test('a form with a missing field comes back with an error summary that focuses (11.2)', async () => {
   const { context, page } = await open('/contact-us/');
   await page.locator('#f-name').fill('');
-  await page.locator('button[type="submit"]').click();
+  await page.locator('main button[type="submit"]').click();
   await page.waitForSelector('.form-error', { timeout: 15000 });
   const links = await page.locator('.form-error a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
   assert.ok(links.includes('#f-name'), 'the summary must link to the empty field');

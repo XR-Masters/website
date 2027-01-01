@@ -6,7 +6,7 @@ import { plaintext } from '../lib/richtext.js';
 import { image, button } from '../lib/blocks.js';
 import { newest, bySection, solutionsInOrder } from '../lib/index-query.js';
 import { page } from '../../templates/shell.js';
-import { card, section, logoStrip, newsletterBand } from '../../templates/components.js';
+import { card, section, logoStrip } from '../../templates/components.js';
 
 export function renderHome(ctx) {
   const { site, index } = ctx;
@@ -75,8 +75,7 @@ export function renderHome(ctx) {
   });
 
   const main = [
-    heroHtml, solutionsHtml, featuredHtml, recentHtml, clientsHtml,
-    newsletterBand(site)
+    heroHtml, solutionsHtml, featuredHtml, recentHtml, clientsHtml
   ].filter(Boolean).join('\n');
 
   return {

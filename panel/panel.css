@@ -176,3 +176,12 @@ td details ul { margin: 6px 0 0 16px; padding: 0; font-size: 12px; color: var(--
 .template-picker .btn { margin-top: .4rem; }
 /* Pages are edited as HTML. */
 .code-editor { width: 100%; min-height: 50vh; font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre; tab-size: 2; resize: vertical; }
+
+/* The columns block: its two columns side by side, each a small list of blocks. */
+.b-columns > label { font-size: 13px; }
+.b-col-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.b-col-row[data-ratio="3-2"] { grid-template-columns: 3fr 2fr; }
+.b-col-row[data-ratio="2-3"] { grid-template-columns: 2fr 3fr; }
+.b-col { border: 1px dashed var(--c-line); border-radius: var(--radius); padding: 8px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.b-col-head { margin: 0; font-size: 12px; font-weight: 600; opacity: .7; }
+.b-col-block { border-bottom: 1px solid var(--c-line); padding-bottom: 8px; }

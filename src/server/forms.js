@@ -83,7 +83,7 @@ export async function handleFormPost(pathname, rawBody, { env = process.env, ip 
       // server is the endpoint - whatever is configured. Anything else hands
       // somebody who just typed a message a page with no form on it.
       formsEndpoint: `/${form.slug}/`,
-      shell: assets()
+      shell: { ...assets(), newsletterAction: formsEndpoint(env) ? '/newsletter/' : '' }
     }, { values, errors });
     return {
       status: 422,

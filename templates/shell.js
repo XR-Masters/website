@@ -92,7 +92,42 @@ export function header({ site, nav, index, currentUrl }) {
 </header>`;
 }
 
-export function footer({ site, index }) {
+/** The newsletter sign-up the old site had in its footer on every page: name, email
+ *  and a button, posted to /newsletter/ like the form page (11.2), plus the consent
+ *  box the privacy rules ask for. Until a form service is connected it offers the
+ *  email address instead, never a form that goes nowhere. */
+function newsletterSignup(site, action) {
+  const n = site.newsletter;
+  if (!n) return '';
+  const email = site.contact.email;
+  const body = action ? `<form class="footer-newsletter-form" method="post" action="${escapeHtml(action)}">
+      <input type="hidden" name="form" value="newsletter" />
+      <input type="hidden" name="opened_at" value="0" />
+      <div class="honeypot" aria-hidden="true">
+        <label for="nl-company_website">Leave this field empty</label>
+        <input id="nl-company_website" name="company_website" type="text" tabindex="-1" autocomplete="off" />
+      </div>
+      <label class="sr-only" for="nl-name">Name</label>
+      <input id="nl-name" name="name" type="text" placeholder="Name" required minlength="2" autocomplete="name" />
+      <label class="sr-only" for="nl-email">Email</label>
+      <input id="nl-email" name="email" type="email" placeholder="Email" required autocomplete="email" />
+      <button class="btn btn-primary" type="submit">${plaintext(n.cta?.label || 'Join Our Newsletter')}</button>
+      <label class="footer-newsletter-consent" for="nl-consent">
+        <input id="nl-consent" name="consent" type="checkbox" value="yes" required />
+        <span>${plaintext(n.consent || 'Yes, send me the XR Masters newsletter.')} <a href="/privacy-policy/">Privacy policy</a></span>
+      </label>
+    </form>`
+    : `<p class="footer-newsletter-form"><a class="btn btn-primary" href="mailto:${escapeHtml(email)}?subject=Newsletter">${plaintext(n.cta?.label || 'Join Our Newsletter')}</a></p>`;
+  return `<div class="wrap footer-newsletter">
+    <div>
+      <h2 class="footer-newsletter-head">${plaintext(n.title)}</h2>
+      ${n.text ? `<p class="footer-newsletter-text">${plaintext(n.text)}</p>` : ''}
+    </div>
+    ${body}
+  </div>`;
+}
+
+export function footer({ site, index, newsletterAction = '' }) {
   const solutions = solutionsInOrder(index).map((s) =>
     `<li><a href="${escapeHtml(s.url)}">${plaintext(s.title)}</a></li>`).join('');
   // The old site carried its press coverage above the footer menus on every page,
@@ -113,6 +148,7 @@ export function footer({ site, index }) {
   const col = (links) => links.map((l) =>
     `<li>${/^https?:/.test(l.href) ? link(l.href, l.label) : `<a href="${escapeHtml(l.href)}">${plaintext(l.label)}</a>`}</li>`).join('');
   return `<footer class="site-footer">
+  ${newsletterSignup(site, newsletterAction)}
   ${mediaBand}
   <div class="wrap footer-grid">
     <div class="footer-col footer-brand">
@@ -221,7 +257,7 @@ export function imageSize(src) {
  * this codebase (L1).
  */
 export function page({
-  site, nav, index, baseUrl, cssHref, jsHref, sceneHref,
+  site, nav, index, baseUrl, cssHref, jsHref, sceneHref, newsletterAction = '',
   url, title, description, cover, coverAlt, ogType = 'website',
   noindex = false, bodyClass = '', main, jsonLd = [], lang = 'en'
 }) {
@@ -265,7 +301,7 @@ ${header({ site, nav, index, currentUrl: url })}
 <main id="main" class="site-main">
 ${main}
 </main>
-${footer({ site, index })}
+${footer({ site, index, newsletterAction })}
 <script src="${escapeHtml(jsHref)}"${sceneHref ? ` data-scene="${escapeHtml(sceneHref)}"` : ''} defer></script>
 </body>
 </html>

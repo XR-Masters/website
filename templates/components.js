@@ -115,18 +115,6 @@ export function ctaBand(site) {
 </aside>`;
 }
 
-export function newsletterBand(site) {
-  const n = site.newsletter;
-  if (!n) return '';
-  return `<section class="section section-mist newsletter reveal">
-  <div class="wrap">
-    <h2>${plaintext(n.title)}</h2>
-    ${n.text ? `<p class="lede">${plaintext(n.text)}</p>` : ''}
-    ${button({ ...n.cta, variant: 'secondary' })}
-  </div>
-</section>`;
-}
-
 /** Logo strip (8.4.6). A brand with no logo file is skipped, never a broken image. */
 export function logoStrip(clients) {
   const items = clients.filter((c) => c.logo).map((c) => {

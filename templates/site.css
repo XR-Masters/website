@@ -612,7 +612,6 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
 .cta-band .lede { margin-bottom: var(--s-5); }
 .cta-band .btn-secondary { color: #fff; border-color: #fff; }
 
-.newsletter .btn { margin-top: var(--s-4); }
 
 /* ---------- Forms (8.4.7) ----------
    A contact page is a conversation, not a column of boxes down the middle of an
@@ -709,6 +708,22 @@ hr.divider { border: 0; border-top: 1px solid var(--c-line); margin: var(--s-7) 
    whole footer. */
 /* Press coverage, where the old site kept it: above the footer menus, on every
    page. These covers are magazines - portrait, and never cropped. */
+/* The newsletter sign-up at the top of every footer, as on the old site. */
+.footer-newsletter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--s-6); align-items: center; padding-bottom: var(--s-7); margin-bottom: var(--s-7); border-bottom: 1px solid rgba(110, 193, 228, 0.3); }
+.footer-newsletter-head { margin: 0; color: #fff; font-size: var(--fs-xl); }
+.footer-newsletter-text { margin: var(--s-2) 0 0; color: var(--c-sky); }
+.footer-newsletter-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--s-3); margin: 0; }
+.footer-newsletter-form input[type="text"], .footer-newsletter-form input[type="email"] {
+  min-height: 48px; padding: 0 var(--s-4); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; min-width: 0;
+}
+.footer-newsletter-form input::placeholder { color: rgba(255, 255, 255, 0.7); }
+.footer-newsletter-consent { grid-column: 1 / -1; display: flex; gap: var(--s-2); align-items: flex-start; font-size: var(--fs-s); color: rgba(255, 255, 255, 0.85); }
+.footer-newsletter-consent input { margin-top: 0.2em; accent-color: var(--c-orange); }
+@media (max-width: 899px) {
+  .footer-newsletter { grid-template-columns: 1fr; }
+  .footer-newsletter-form { grid-template-columns: 1fr; }
+}
 .footer-media { padding-bottom: var(--s-7); margin-bottom: var(--s-7); border-bottom: 1px solid rgba(110, 193, 228, 0.3); }
 .footer-media-head { margin: 0 0 var(--s-5); color: #fff; font-size: var(--fs-xl); }
 .footer-media-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-6); }
